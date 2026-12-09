@@ -1,4 +1,4 @@
-import { randomFrom } from "./environments.mjs?v=3d34d20d753b";
+import { randomFrom } from "./environments.mjs?v=76096207f921";
 
 const best = (xs) => xs.indexOf(Math.max(...xs));
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);

@@ -5,27 +5,37 @@ const pending = new Map();
 
 function browserCall(route, body) {
   if (!worker) {
-    document.querySelector("#compute").textContent =
-      "Первый запуск: загружаем Python и модели в браузер (около 18 МБ).";
-    worker = new Worker(new URL("./worker.js?v=3d34d20d753b", import.meta.url));
+    const status = document.querySelector("#compute");
+    function reset(error) {
+      for (const job of pending.values()) job.reject(error);
+      pending.clear();
+      worker?.terminate();
+      worker = null;
+      status.hidden = true;
+    }
+    worker = new Worker(new URL("./worker.js?v=76096207f921", import.meta.url));
     worker.onmessage = ({ data }) => {
+      if (data.bootError) {
+        reset(Error(data.bootError));
+        return;
+      }
+      if (data.phase) {
+        status.textContent = data.phase;
+        status.hidden = data.ready === true;
+        return;
+      }
       const job = pending.get(data.id);
       if (!job) return;
       pending.delete(data.id);
       if (data.error) job.reject(Error(data.error));
       else job.resolve(data.result);
     };
-    worker.onerror = () => {
-      for (const job of pending.values())
-        job.reject(
-          Error(
-            "Не удалось запустить вычисления. Обновите страницу и повторите.",
-          ),
-        );
-      pending.clear();
-      worker.terminate();
-      worker = null;
-    };
+    worker.onerror = () =>
+      reset(
+        Error(
+          "Не удалось запустить вычисления. Проверьте соединение и повторите.",
+        ),
+      );
   }
   return new Promise((resolve, reject) => {
     const id = ++sequence;
@@ -59,20 +69,25 @@ async function packedFile(path) {
 }
 
 export async function request(route, body) {
+  const mission = body.mission ?? "burst";
   if (
     portable &&
     body.seed === 42 &&
-    (body.mission ?? "burst") === "burst" &&
+    ["burst", "rollout", "fanout"].includes(mission) &&
     Array.isArray(body.moves) &&
-    body.moves.length === 0
+    body.moves.length <= 1 &&
+    body.moves.every((a) => [0, 8, 16, 32, 64, 128].includes(a))
   ) {
-    if (route === "episode-preview")
-      return packedFile("./episode/42-preview.json");
+    const prefix = mission === "burst" ? "42" : mission + "-42";
+    if (route === "episode-preview" && !body.moves.length)
+      return packedFile(`./episode/${prefix}-preview.json`);
     if (
       route === "episode-step" &&
       [0, 8, 16, 32, 64, 128].includes(body.batch)
     )
-      return packedFile(`./episode/42-step-${body.batch}.json`);
+      return packedFile(
+        `./episode/${prefix}-step-${[...body.moves, body.batch].join(".")}.json`,
+      );
   }
   if (
     portable &&

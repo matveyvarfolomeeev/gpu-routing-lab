@@ -3,8 +3,8 @@ import {
   missionHeading,
   mountProtocol,
   telemetry,
-} from "./gpu-protocol.js?v=3d34d20d753b";
-import { request } from "./transport.js?v=3d34d20d753b";
+} from "./gpu-protocol.js?v=76096207f921";
+import { request } from "./transport.js?v=76096207f921";
 
 const msFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 const countFormat = new Intl.NumberFormat("ru-RU");
