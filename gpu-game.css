@@ -1,0 +1,780 @@
+/* The turn begins with telemetry, then a single bank of mutually exclusive moves. */
+#gpu-game {
+  --gg-ink: #223b31;
+  --gg-paper: #fffef9;
+  --gg-rule: #d7dace;
+  --gg-dim: #526055;
+  --gg-mint: #a7d6b2;
+  --gg-copper: #ae5738;
+  color: var(--gg-ink);
+  padding-block: 10px 38px;
+  min-width: 0;
+  scroll-margin-top: 16px;
+}
+#gpu-game .gg-round {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--gg-dim);
+  margin: 4px 0 16px;
+}
+.gg-round > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.gg-round i {
+  display: block;
+  width: 17px;
+  height: 3px;
+  background: #d3d8ca;
+  border-radius: 4px;
+}
+.gg-round i.now {
+  background: #a7593d;
+}
+.gg-round i.done {
+  background: #396d58;
+}
+.gg-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  align-items: center;
+  gap: clamp(20px, 5vw, 68px);
+}
+#gpu-game h2,
+#gpu-game h3,
+#gpu-game h4 {
+  font-family: var(--display, Georgia, serif);
+  color: var(--gg-ink);
+}
+#gpu-game h2 {
+  font-size: clamp(35px, 4.2vw, 60px);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+  margin: 0;
+}
+#gpu-game h2:focus {
+  outline: 0;
+}
+#gpu-game h3 {
+  font-size: clamp(24px, 2.4vw, 36px);
+  line-height: 1.15;
+  font-weight: 450;
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+#gpu-game h4 {
+  font-size: clamp(17px, 1.5vw, 22px);
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+#gpu-game p {
+  line-height: 1.5;
+  color: var(--gg-dim);
+  margin: 8px 0;
+}
+#gpu-game small {
+  font-size: 12px;
+  color: var(--gg-dim);
+}
+.gg-intro > p {
+  font-size: clamp(15px, 1.25vw, 18px);
+  max-width: 45ch;
+}
+.gg-deadline {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--gg-dim);
+  margin: 14px 0 0;
+}
+.gg-deadline b {
+  font-weight: 600;
+  color: var(--gg-ink);
+  font-size: 20px;
+  letter-spacing: -0.04em;
+}
+#gpu-game .gg-tape {
+  min-width: 0;
+  margin: 0;
+  border-radius: 14px;
+  background: #1e3c33;
+  color: #f5f4e8;
+  padding: clamp(16px, 2.6vw, 30px);
+  box-shadow: inset 0 0 0 1px #132f25;
+}
+.gg-tape figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gg-tape figcaption strong {
+  font-family: var(--display, Georgia, serif);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.gg-tape figcaption > span {
+  font-size: 11px;
+  color: #c4d2c2;
+}
+.gg-record {
+  display: flex;
+  height: 75px;
+  border-block: 1px solid #6c8374;
+  margin: 17px 0 0;
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0,
+    transparent calc(25% - 1px),
+    #aec7ae22 calc(25% - 1px),
+    #aec7ae22 25%
+  );
+}
+.gg-bins {
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  min-width: 0;
+  height: 100%;
+}
+.gg-bins i {
+  height: var(--height);
+  flex: 1;
+  background: var(--gg-mint);
+  border-radius: 1px 1px 0 0;
+}
+.gg-past {
+  flex: 0 0 var(--past);
+  padding: 3px 4px 0 0;
+}
+.gg-future {
+  position: relative;
+  display: grid;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  border-left: 2px solid #ffe4a8;
+  background: repeating-linear-gradient(
+    130deg,
+    transparent 0,
+    transparent 6px,
+    #c3d6c519 6px,
+    #c3d6c519 7px
+  );
+}
+.gg-future.disclosed {
+  display: block;
+  background: transparent;
+  padding: 3px 0 0 3px;
+}
+.gg-future i {
+  background: #e5ad8b;
+}
+.gg-unknown {
+  color: #d0dfcf;
+  text-align: center;
+  padding: 3px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.gg-axis {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  color: #c2d3c4;
+  font-size: 11px;
+  padding-top: 5px;
+}
+.gg-axis b {
+  position: absolute;
+  left: var(--past);
+  transform: translateX(-50%);
+  color: #ffe4a8;
+  font-weight: 550;
+}
+.gg-tapefoot {
+  border-top: 1px solid #597568;
+  padding-top: 11px;
+  margin-top: 15px;
+  color: #ccd8c9;
+  font-size: 12px;
+}
+.gg-tapefoot b {
+  color: #f6f7ec;
+}
+.gg-choice,
+.gg-review {
+  margin-top: clamp(22px, 3vw, 38px);
+  border-top: 1px solid var(--gg-rule);
+  padding-top: 18px;
+}
+.gg-picks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+  margin: 17px 0 9px;
+}
+#gpu-game button.gg-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  min-width: 0;
+  gap: 1px;
+  background: #fdfcf7;
+  border: 1px solid #adb9a8;
+  border-radius: 9px;
+  padding: 12px clamp(8px, 1.25vw, 18px) 11px;
+  color: var(--gg-ink);
+  transition:
+    background 0.16s,
+    border-color 0.16s,
+    transform 0.16s;
+}
+#gpu-game button.gg-pick:hover:enabled,
+#gpu-game button.gg-pick:focus-visible {
+  border-color: #30634e;
+  background: #e6eddf;
+  transform: translateY(-2px);
+}
+#gpu-game .gg-pick strong {
+  font-size: clamp(16px, 1.4vw, 20px);
+  line-height: 1.2;
+  font-family: var(--display, Georgia, serif);
+  font-weight: 550;
+  letter-spacing: -0.03em;
+}
+#gpu-game .gg-pick small {
+  color: #445546;
+}
+.gg-duration {
+  width: 100%;
+  height: 4px;
+  margin-top: 9px;
+  background: #e2e7db;
+  border-radius: 3px;
+}
+.gg-duration i {
+  height: 100%;
+  display: block;
+  background: #668771;
+  min-width: 2px;
+  border-radius: 3px;
+}
+.gg-duration.idle i {
+  background: #ac876c;
+}
+.gg-pick:disabled {
+  opacity: 0.55;
+}
+.gg-outcomes {
+  display: flex;
+  gap: clamp(14px, 2.8vw, 40px);
+  margin-top: 16px;
+}
+.gg-outcomes > div {
+  display: flex;
+  flex-direction: column;
+}
+.gg-outcomes b {
+  font: 500 clamp(23px, 2.8vw, 38px) / 1.07 var(--display, Georgia, serif);
+  letter-spacing: -0.04em;
+}
+#gpu-game .gg-outcomes b small {
+  font: 400 16px/1.1 system-ui;
+}
+.gg-outcomes span {
+  font-size: 12px;
+  color: var(--gg-dim);
+  margin-top: 4px;
+}
+.gg-agents {
+  margin-top: 12px;
+  border-top: 1px solid var(--gg-rule);
+}
+.gg-agent {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.7fr) minmax(130px, 0.65fr) minmax(
+      0,
+      1.9fr
+    );
+  column-gap: clamp(12px, 2vw, 32px);
+  align-items: start;
+  padding: 17px 0;
+  border-bottom: 1px solid var(--gg-rule);
+}
+.gg-agent-label small,
+.gg-agent-choice small {
+  display: block;
+  margin-top: 4px;
+}
+.gg-agent-choice b {
+  color: #365e49;
+  font-size: 18px;
+  line-height: 1.2;
+}
+#gpu-game .gg-agent.same .gg-agent-label small {
+  color: #34664d;
+  font-weight: 650;
+}
+#gpu-game .gg-agent-reason > p {
+  margin: 0;
+  color: #333d33;
+  font-size: 14px;
+}
+#gpu-game details.gg-scores {
+  margin: 6px 0 0;
+}
+#gpu-game .gg-scores summary {
+  color: #405f50;
+  font-size: 12px;
+  font-weight: 550;
+}
+.gg-scores dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(62px, 1fr));
+  gap: 4px;
+  margin: 7px 0 0;
+}
+.gg-scores dl > div {
+  background: #e9ede2;
+  padding: 5px 6px;
+  border-radius: 4px;
+  text-align: center;
+}
+.gg-scores dl > div.chosen {
+  background: #dce7d7;
+  box-shadow: inset 0 0 0 1px #78957b;
+}
+.gg-scores dt {
+  font-size: 10px;
+  font-weight: 600;
+}
+.gg-scores dd {
+  margin: 0;
+  font-size: 13px;
+}
+#gpu-game details.gg-variants {
+  margin: 12px 0 0;
+  border: 1px solid var(--gg-rule);
+  border-radius: 8px;
+  background: #fffef9;
+  padding: 12px 16px;
+}
+#gpu-game .gg-variants > summary {
+  color: var(--gg-ink);
+  min-height: 23px;
+}
+.gg-variants label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+#gpu-game .gg-variants select {
+  width: auto;
+}
+.gg-variants [data-alternate-result] {
+  display: grid;
+  grid-template-columns: 0.75fr 1.25fr;
+  align-items: center;
+  gap: 22px;
+  margin-top: 14px;
+}
+.gg-variants .gg-outcomes {
+  margin: 0;
+}
+.gg-continue {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 17px;
+}
+#gpu-game button.gg-primary {
+  background: #264d3e;
+  color: white;
+  border: 1px solid #264d3e;
+  border-radius: 24px;
+  padding: 10px 18px;
+  font: 600 15px/1.3 system-ui;
+  min-height: 43px;
+}
+#gpu-game button.gg-primary span {
+  margin-left: 10px;
+}
+#gpu-game button.gg-primary:hover:enabled {
+  background: #193b2e;
+}
+.gg-finale > p {
+  font-size: 16px;
+}
+.gg-finale .gg-table-wrap {
+  overflow-x: auto;
+  margin: 18px 0;
+}
+.gg-finale table {
+  width: 100%;
+  border-collapse: collapse;
+  line-height: 1.45;
+}
+.gg-finale th,
+.gg-finale td {
+  text-align: right;
+  padding: 8px 9px;
+  border-bottom: 1px solid var(--gg-rule);
+}
+.gg-finale th:first-child {
+  text-align: left;
+}
+.gg-finale caption {
+  text-align: left;
+  color: var(--gg-dim);
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.gg-finale tr.player {
+  background: #e1eadc;
+}
+.gg-past-rounds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 18px;
+}
+#gpu-game .gg-past-rounds button {
+  font-size: 13px;
+  padding: 7px 11px;
+}
+.gg-notice {
+  margin: 12px 0;
+  max-width: 66ch;
+  color: var(--gg-ink);
+}
+#gpu-game .gg-notice button {
+  margin-left: 10px;
+}
+@media (min-width: 700px) {
+  .gg-reveal,
+  .gg-finale {
+    animation: gg-appear 0.24s ease-out;
+  }
+}
+@keyframes gg-appear {
+  from {
+    transform: translateY(3px);
+    opacity: 0.5;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@media (max-width: 750px) {
+  .gg-spread {
+    gap: 16px;
+    grid-template-columns: 1fr 1.1fr;
+  }
+  .gg-agents {
+    margin-top: 9px;
+  }
+  .gg-agent {
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .gg-agent-choice {
+    text-align: right;
+  }
+  .gg-agent-reason {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 580px) {
+  #gpu-game {
+    padding-top: 6px;
+  }
+  .gg-spread {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+  .gg-round {
+    margin-bottom: 10px;
+  }
+  #gpu-game h2 br {
+    display: none;
+  }
+  #gpu-game h2 {
+    font-size: clamp(31px, 8.8vw, 40px);
+  }
+  .gg-intro > p {
+    font-size: 15px;
+  }
+  .gg-deadline {
+    margin: 4px 0 0;
+  }
+  .gg-tape figcaption strong {
+    font-size: 18px;
+  }
+  .gg-tape figcaption > span {
+    font-size: 10px;
+  }
+  .gg-record {
+    height: 44px;
+    margin-top: 9px;
+  }
+  .gg-tapefoot {
+    margin-top: 8px;
+    padding-top: 6px;
+  }
+  .gg-choice,
+  .gg-review {
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+  .gg-picks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 10px;
+  }
+  #gpu-game button.gg-pick {
+    padding: 10px 11px;
+  }
+  .gg-variants [data-alternate-result] {
+    grid-template-columns: 1fr;
+  }
+  .gg-finale th,
+  .gg-finale td {
+    font-size: 12px;
+    padding: 7px 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gg-reveal,
+  .gg-finale {
+    animation: none;
+  }
+  #gpu-game button.gg-pick {
+    transition: none;
+  }
+}
+.gg-operation {
+  position: relative;
+  min-height: 16px;
+  border-bottom: 1px solid #6c8374;
+}
+.gg-operation > span {
+  display: block;
+  width: var(--past);
+  padding-right: 7px;
+  text-align: right;
+  font-size: 10px;
+  color: #d4dfd1;
+}
+.gg-operation > i {
+  position: absolute;
+  height: 6px;
+  left: var(--past);
+  top: 5px;
+  background: #ffe4a8;
+  border-radius: 1px;
+  min-width: 1px;
+}
+#gpu-game .gg-case-note {
+  margin-top: 16px;
+  font-size: 13px;
+  border: 1px solid var(--gg-rule);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: #445546;
+}
+.gg-lineup {
+  display: none;
+}
+#gpu-game details.gg-dual {
+  margin-top: 14px;
+  padding: 13px 16px;
+  border: 1px solid var(--gg-rule);
+  border-radius: 8px;
+  background: #fffef9;
+}
+#gpu-game details.gg-dual > summary {
+  color: var(--gg-ink);
+}
+.gg-dual label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+#gpu-game .gg-dual select {
+  width: auto;
+  max-width: 100%;
+}
+.gg-dual .gg-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 15px;
+  font-size: 12px;
+  color: var(--gg-dim);
+  margin-top: 18px;
+}
+.gg-key span::before {
+  content: "";
+  width: 10px;
+  height: 7px;
+  background: #668b72;
+  display: inline-block;
+  margin-right: 5px;
+}
+.gg-key span:nth-child(2)::before {
+  background: #c4845e;
+}
+.gg-key span:nth-child(3)::before {
+  background: #425c78;
+}
+#gpu-game p.gg-event-times {
+  font-size: 13px;
+  margin: 6px 0 15px;
+}
+.gg-track {
+  margin: 12px 0;
+}
+.gg-trackhead,
+.gg-tracksum {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+}
+.gg-trackhead {
+  font-size: 14px;
+}
+.gg-trackhead span,
+.gg-tracksum {
+  font-size: 12px;
+  color: var(--gg-dim);
+}
+.gg-trackbody {
+  position: relative;
+  margin: 5px 0;
+  padding: 4px 0;
+  background: #eff0e8;
+  border-radius: 4px;
+}
+.gg-bars {
+  height: 9px;
+  position: relative;
+  margin: 2px 0;
+}
+.gg-bars i {
+  display: block;
+  height: 100%;
+  position: absolute;
+}
+.gg-bars .batch {
+  background: #668b72;
+}
+.gg-bars .idle {
+  border-block: 1px dotted #8f9484;
+  background: #dddccc;
+}
+.gg-bars .wait {
+  background: #c4845e;
+}
+.gg-bars .serve {
+  background: #425c78;
+}
+.gg-trackbody > .arrival,
+.gg-trackbody > .due,
+.gg-trackbody > .seek {
+  position: absolute;
+  top: -2px;
+  height: calc(100% + 4px);
+  pointer-events: none;
+}
+.gg-trackbody > .arrival {
+  border-left: 1px dotted #575e52;
+}
+.gg-trackbody > .due {
+  border-left: 2px dashed #7e452f;
+}
+.gg-trackbody > .seek {
+  left: var(--gg-cursor);
+  border-left: 2px solid #25372a;
+}
+.gg-tracksum span {
+  font-weight: 550;
+}
+.gg-transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+#gpu-game .gg-transport button {
+  font-size: 13px;
+  padding: 6px 11px;
+}
+.gg-transport input {
+  min-width: 80px;
+  flex: 1;
+}
+.gg-transport output {
+  color: var(--gg-ink);
+  font-size: 13px;
+  min-width: 5.5em;
+  text-align: right;
+}
+@media (max-width: 750px) {
+  .gg-lineup {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    margin: 11px 0 0;
+    padding: 8px 0 0;
+    border-top: 1px solid var(--gg-rule);
+  }
+  .gg-lineup dt {
+    color: var(--gg-dim);
+    font-size: 10px;
+  }
+  .gg-lineup dd {
+    margin: 3px 0 0;
+    font-weight: 650;
+    font-size: 13px;
+    color: var(--gg-ink);
+  }
+}
+.gg-observation {
+  margin: 18px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--gg-rule);
+}
+.gg-observation summary {
+  font-size: 14px;
+  color: var(--gg-dim);
+  cursor: pointer;
+}
+.gg-observation p {
+  max-width: 76ch;
+  font-size: 14px;
+  margin: 12px 0 0;
+}
+.gg-observation .gg-table-wrap {
+  max-width: 680px;
+}
+.gg-observation table th:not(:first-child),
+.gg-observation td {
+  text-align: center;
+}

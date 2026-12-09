@@ -419,5 +419,63 @@ body[data-tab="train"] #lab #playback {
   scroll-margin-top: 24px;
 }
 
-#lab .gpu-verdict {margin:0 0 16px;font-weight:600;color:#304c3c}
-#lab .gpu-decision-why {margin:12px 0}
+#lab .gpu-verdict {
+  margin: 0 0 16px;
+  font-weight: 600;
+  color: #304c3c;
+}
+#lab .gpu-decision-why {
+  margin: 12px 0;
+}
+/* A compact mode switch leaves the actual decision at the top of the game. */
+body[data-tab="game"] #lab {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  align-items: center;
+}
+body[data-tab="game"] #lab .gpu-head {
+  margin: 8px 0 16px;
+}
+body[data-tab="game"] #gpu-heading {
+  font: 500 clamp(23px, 2.1vw, 32px) / 1.16 var(--display);
+  letter-spacing: -0.04em;
+  margin: 8px 0 0;
+}
+body[data-tab="game"] #gpu-intro {
+  display: none;
+}
+body[data-tab="game"] #lab .gpu-tabs {
+  grid-column: 2;
+  margin: 8px 0;
+}
+body[data-tab="game"] #gpu-game {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--edge);
+  padding-top: clamp(18px, 2.5vw, 36px);
+}
+body[data-tab="game"] #lab #status:empty {
+  display: none;
+}
+@media (max-width: 620px) {
+  body[data-tab="game"] #lab {
+    display: block;
+  }
+  body[data-tab="game"] #lab .gpu-head {
+    display: flex;
+    align-items: center;
+    margin: 10px 0;
+  }
+  body[data-tab="game"] #lab .gpu-head > div {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+  }
+  body[data-tab="game"] #gpu-heading {
+    margin: 0;
+    font-size: 21px;
+  }
+  body[data-tab="game"] #lab .gpu-tabs {
+    margin: 12px 0 15px;
+  }
+}

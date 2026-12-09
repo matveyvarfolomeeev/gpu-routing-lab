@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Lab Lora";
-  src: url("./Lora.ttf") format("truetype");
+  src: url("./Lora.ttf?v=f7314ed59e32") format("truetype");
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;
@@ -124,35 +124,7 @@ header.masthead .page-links a[aria-current="page"] {
   font-size: 21px;
   line-height: 1;
 }
-.trail-cover {
-  margin: 0;
-  align-self: center;
-  position: relative;
-}
-.trail-cover img {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-.trail-cover figcaption {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  margin: 4px 0 0;
-}
-.ink-route {
-  width: 19px;
-  border-top: 3px solid #af6044;
-  border-radius: 2px;
-}
-.ink-route.around {
-  border-color: #50786a;
-  margin-left: 12px;
-}
+
 .other-studies {
   border-top: 1px solid #b9bdb0;
   padding-top: 23px;
@@ -274,14 +246,7 @@ header.masthead .page-links a[aria-current="page"] {
     min-height: 44px;
     font-size: 14px;
   }
-  .trail-cover {
-    width: min(95%, 440px);
-    margin: 0 auto;
-  }
-  .trail-cover figcaption {
-    font-size: 11px;
-    margin-top: 0;
-  }
+
   .study-index {
     grid-template-columns: 1fr;
   }
@@ -310,4 +275,136 @@ header.masthead .page-links a[aria-current="page"] {
   .study-entry img {
     transition: none;
   }
+}
+/* Opening spread: the hardware plate and a measured strip of the first observation. */
+.opening-game {
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: clamp(20px, 4vw, 70px);
+  padding: clamp(38px, 4vw, 68px) 0;
+}
+.opening-game .lead-text h1 {
+  font-size: clamp(65px, 6.8vw, 104px);
+  font-weight: 425;
+  letter-spacing: -0.072em;
+  line-height: 0.98;
+}
+.opening-game .lead-text h1 em {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  color: #496450;
+  letter-spacing: -0.065em;
+}
+.game-format {
+  display: block;
+  color: #59645b;
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.hardware-cover {
+  width: 100%;
+  margin: 0;
+  align-self: center;
+  position: relative;
+}
+.hardware-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: 50% 70%;
+  animation: arrive-atlas 740ms cubic-bezier(0.15, 0.55, 0.3, 1) both;
+}
+@keyframes arrive-atlas {
+  from {
+    transform: translateY(12px);
+    opacity: 0.2;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.instrument {
+  max-width: 330px;
+  margin: 6px auto 0;
+  color: #45554c;
+  padding: 8px 0 0;
+}
+.instrument-label,
+.instrument-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  gap: 10px;
+}
+.instrument-label > span:first-child {
+  font-weight: 600;
+}
+.instrument-line {
+  position: relative;
+  height: 12px;
+  margin: 5px 0;
+  border-bottom: 1px solid #939f91;
+  background: repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(10% - 1px),
+      #d4d7cb calc(10% - 1px) 10%
+    )
+    bottom/100% 4px no-repeat;
+}
+.instrument-line i {
+  position: absolute;
+  width: 3px;
+  bottom: 0;
+  height: 9px;
+  border-radius: 1px 1px 0 0;
+  background: #3f7058;
+  transform: translateX(-1px);
+}
+.instrument-foot {
+  font-size: 11px;
+}
+.instrument-line:after {
+  content: "";
+  position: absolute;
+  right: 0;
+  height: 12px;
+  border-right: 2px solid #a34a28;
+}
+@media (max-width: 750px) {
+  .opening-game .lead-text h1 {
+    font-size: clamp(50px, 8.5vw, 68px);
+  }
+}
+@media (max-width: 640px) {
+  .opening-game {
+    grid-template-columns: 1fr;
+    gap: 15px;
+    padding: 27px 0 22px;
+  }
+  .hardware-cover {
+    width: min(94%, 400px);
+    margin: auto;
+  }
+  .instrument {
+    margin-top: 0;
+    max-width: 280px;
+  }
+  .game-format {
+    margin-top: 8px;
+  }
+  .opening-game .lead-text p {
+    margin: 13px 0 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hardware-cover img {
+    animation: none;
+  }
+}
+
+h1[tabindex="-1"]:focus,
+#experiments h2[tabindex="-1"]:focus {
+  outline: none;
 }

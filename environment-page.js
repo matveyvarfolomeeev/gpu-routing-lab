@@ -1,5 +1,7 @@
 import {
   Bandit,
+  BanditGame,
+  GridGame,
   Grid,
   moves,
   cols,
@@ -7,7 +9,7 @@ import {
   start,
   goal,
   winRates,
-} from "./environments.mjs";
+} from "./environments.mjs?v=f7314ed59e32";
 
 const arms = ["A", "B", "C"];
 const format = (v, d = 2) =>
@@ -158,12 +160,11 @@ function banditDetails(agent) {
   return `${reason} Выплата автомата ${arms[d.action]} равна ${d.reward}.<div class="ex-formula">Q ← ${format(d.before)} + (${d.reward} − ${format(d.before)}) / ${agent.counts[d.action]} = ${format(agent.values[d.action])}</div>`;
 }
 
-export function environmentPage(el, mode) {
+function trainingPage(el, mode) {
   const bandit = mode === "bandit";
   const policies = bandit ? banditPolicies : gridPolicies;
   const budget = bandit ? 100 : 10000;
-  el.innerHTML = `<a href="#home" class="ex-back">← Все среды</a>
-  <div class="ex-heading"><h1>${bandit ? "Три автомата" : "Тропа у обрыва"}</h1>
+  el.innerHTML = `<div class="ex-heading"><h2>Как агенты учатся с нуля</h2>
   <p>${bandit ? "Как найти самый щедрый автомат? Сравните агента, который оценивает выплаты, и агента, который учит вероятности действий. У каждого 100 попыток." : "Прямая дорога к выходу проходит вдоль обрыва. Два агента учатся ходить по одному полю. Посмотрите, кто решит отойти от края."}</p></div>
   <div class="ex-action"><button type="button" class="ex-main-action" data-primary></button><span data-progress></span></div>
   <div class="ex-facts"><span>${bandit ? "Выигрыш <b>+1</b>" : "Обычный шаг <b>−1</b>"}</span><span>${bandit ? "Пустая попытка <b>0</b>" : "Падение <b>−100</b>"}</span><span>${bandit ? "У каждого агента свой опыт" : "Падение возвращает на старт"}</span></div>
@@ -302,7 +303,7 @@ export function environmentPage(el, mode) {
     form.querySelectorAll("input,button").forEach((v) => (v.disabled = true));
     let lastPaint = -Infinity;
     function tick(now) {
-      if (el.hidden || document.hidden) {
+      if (el.closest("[hidden]") || document.hidden) {
         stop();
         render();
         return;
@@ -361,4 +362,194 @@ export function environmentPage(el, mode) {
     }).observe(el.querySelector(".ex-boards"));
   }
   handleSettings();
+}
+const direction = ["вверх", "вправо", "вниз", "влево"];
+const labels = {
+  epsilon: "ε-жадная стратегия",
+  reinforce: "REINFORCE",
+  ucb: "UCB1",
+  greedy: "Жадная стратегия",
+};
+const cellName = (cell) =>
+  String.fromCharCode(65 + (cell % cols)) + (rows - Math.floor(cell / cols));
+const scoreText = (n) => (n > 0 ? "+" + n : String(n).replace("-", "−"));
+function gridFigure(game) {
+  const d = game.result;
+  const next = d ? d.player.next : game.state;
+  const cells = Array.from({ length: rows * cols }, (_, cell) => {
+    const cliff = cell > start && cell < goal;
+    const tokens = d
+      ? [
+          ...(next === cell ? ["вы"] : []),
+          ...d.replies.flatMap((r, i) =>
+            r.next === cell ? [i === 0 ? "Q" : "S"] : [],
+          ),
+        ]
+      : [];
+    const label = cell === goal ? "В" : cell === start ? "С" : "";
+    return `<span class="turn-square${cliff ? " hazard" : ""}${cell === game.state ? " origin" : ""}${game.visits.includes(cell) ? " visited" : ""}">
+      ${label ? `<small>${label}</small>` : ""}${cell === game.state ? '<i class="pawn"></i>' : ""}
+      ${tokens.length ? `<b class="landing">${tokens.join("·")}</b>` : ""}</span>`;
+  }).join("");
+  return `<div class="turn-grid" role="img" aria-label="Поле восемь на четыре. Точка решения ${cellName(game.state)}, выход H1, обрыв от B1 до G1. ${d ? "Ваш ход ведёт в " + cellName(next) : ""}">
+    <div class="turn-columns">${Array.from("ABCDEFGH", (s) => `<span>${s}</span>`).join("")}</div>
+    <div class="turn-rows">${[4, 3, 2, 1].map((n) => `<span>${n}</span>`).join("")}</div><div class="turn-squares">${cells}</div></div>
+    <p class="turn-key"><i class="key-pawn"></i>Точка решения <i class="key-goal">В</i>Выход <i class="key-cliff"></i>Обрыв</p>
+    ${d ? '<small class="turn-key">Метки показывают клетки после хода. Q — Q-learning, S — SARSA.</small>' : ""}`;
+}
+function banditFigure(game) {
+  const { history, result } = game;
+  return `<div class="tape-view">${arms
+    .map((letter, j) => {
+      const tape = history.filter((h) => h.action === j),
+        wins = tape.filter((h) => h.reward).length;
+      return `<div class="tape-line"><b>${letter}</b><div><span>Выигрыши · ${wins} из ${tape.length}</span>
+      <div class="tape-dots" aria-hidden="true">${tape.map((h) => `<i class="${h.reward ? "hit" : ""}"></i>`).join("")}</div></div>
+      <strong>${tape.length ? percent(wins / tape.length) : "—"}</strong></div>`;
+    })
+    .join(
+      "",
+    )}</div><p class="turn-key"><i class="key-win"></i>Выигрыш <i class="key-empty"></i>Пустая попытка</p>
+    ${result ? `<p class="turn-tape-outcome">Выплата в этой попытке · ${arms.map((l, i) => `${l} ${scoreText(result.rewards[i])}`).join(" / ")}</p>` : ""}`;
+}
+function equalBest(values) {
+  const best = Math.max(...values);
+  return values.flatMap((v, i) => (v === best ? [i] : []));
+}
+function gridReply(reply) {
+  const best = equalBest(reply.values);
+  let reason;
+  if (reply.explore)
+    reason = `Сработала разведка с ε = 0,1. Агент случайно выбрал ${direction[reply.action]}, оценка хода ${format(reply.values[reply.action])}.`;
+  else if (best.length > 1)
+    reason = `У ходов ${best.map((i) => moves[i]).join(" и ")} одинаковый максимум Q (${format(reply.values[reply.action])}). Агент выбрал один из них случайно.`;
+  else
+    reason = `Для хода ${moves[reply.action]} оценка Q = ${format(reply.values[reply.action])} выше, чем для остальных направлений.`;
+  return `<article class="judge-row"><div><b>${reply.method}</b><strong>${moves[reply.action]} ${direction[reply.action]}</strong></div><p>${reason} После хода — ${cellName(reply.next)}, награда ${scoreText(reply.reward)}. ${reply.done ? "Выход достигнут." : `Вероятность упасть следующим ходом при этой политике: ${format(100 * reply.nextFallRisk, 1)}%.`}</p>
+    <details><summary>Четыре оценки Q</summary><p class="judge-numbers">${moves.map((m, i) => `<span>${m} ${format(reply.values[i])}</span>`).join("")}</p><p>${reply.method === "SARSA" ? "При обучении SARSA включала в цель оценку следующего реально выбранного хода, в том числе случайного." : "При обучении Q-learning включал в цель лучшую оценку следующей клетки. Поэтому на кратчайшем пути он может предпочитать ход рядом с обрывом."}</p></details></article>`;
+}
+function banditReply(reply, rewards) {
+  const j = reply.action,
+    best = equalBest(reply.values);
+  let reason;
+  if (reply.method === "reinforce")
+    reason = `Выбор сделан по распределению вероятностей: ${arms.map((arm, i) => arm + " " + percent(reply.probabilities[i])).join(", ")}. Предыдущие выплаты меняли предпочтения политики.`;
+  else if (reply.firstVisit)
+    reason =
+      "У этого автомата ещё нет наблюдений. UCB1 сначала пробует каждый автомат.";
+  else if (reply.bonuses)
+    reason = `Средняя выплата ${format(reply.values[j])} плюс бонус за неопределённость ${format(reply.bonuses[j])} дают ${format(reply.scores[j])} — наибольшую оценку UCB1.`;
+  else if (reply.explore)
+    reason = `Сработала разведка с ε = 0,1. Автомат ${arms[j]} выбран случайно среди трёх.`;
+  else if (best.length > 1)
+    reason = `У ${best.map((i) => arms[i]).join(", ")} одинаковый максимум средней выплаты (${format(reply.values[j])}). Разрешая ничью, агент случайно выбрал ${arms[j]}.`;
+  else
+    reason = `У автомата ${arms[j]} наибольшая средняя выплата в общем журнале — ${format(reply.values[j])}. ${reply.method === "epsilon" ? "На этом ходу разведка не сработала." : ""}`;
+  let extra = "";
+  if (reply.credit) {
+    const d = reply.credit;
+    extra = `<details><summary>Как обучилась эта политика</summary><p>Последняя попытка в журнале — ${arms[d.arm]}, выплата ${d.reward}. До неё средняя награда была ${format(d.baseline)}. Преимущество ${format(d.reward - d.baseline)} изменило вероятность ${arms[d.arm]} с ${format(100 * d.before, 1)}% до ${format(100 * d.after, 1)}%.</p></details>`;
+  } else if (reply.scores) {
+    extra = `<details><summary>Сравнить оценки с бонусом</summary><p class="judge-numbers">${arms.map((letter, i) => `<span>${letter}: ${format(reply.values[i])} + ${format(reply.bonuses[i])} = ${format(reply.scores[i])}</span>`).join("")}</p></details>`;
+  }
+  return `<article class="judge-row"><div><b>${labels[reply.method]}</b><strong>${arms[j]} <small>· ${scoreText(rewards[j])}</small></strong></div><p>${reason}</p>${extra}</article>`;
+}
+
+function playPage(el, bandit) {
+  const gameFactory = () => (bandit ? new BanditGame() : new GridGame());
+  let game = gameFactory();
+  function draw() {
+    const result = game.result;
+    const final = bandit ? result?.done : result?.player.done;
+    const title = bandit
+      ? `Попытка ${game.index + 1} из ${game.rounds}`
+      : `Ход ${game.steps + (result ? 0 : 1)} · клетка ${cellName(game.state)}`;
+    const question = bandit
+      ? "Какой автомат сыграть?"
+      : "В какую сторону пойти?";
+    const choices = bandit ? arms : moves;
+    const intent = bandit
+      ? "Перед вами прошлые выплаты. Выберите один автомат, чтобы получить +1 за выигрыш. В каждом раунде у автоматов новые шансы."
+      : "Дойдите до выхода в H1. Шаг стоит −1, падение стоит −100 и возвращает в A1. Вы и оба агента начинаете ход из отмеченной клетки.";
+    const explanation = bandit
+      ? "Все четыре стратегии видели общий журнал. Он собран политикой REINFORCE, остальные вычислили оценки по тем же попыткам. Выплата каждого автомата для текущего хода одинакова у игрока и всех агентов."
+      : "Агенты прошли по 10 000 обучающих шагов с одинаковым seed. Теперь они выбирают из вашей клетки по своим сохранённым оценкам. Разведка включена (ε = 0,1). В следующем ходе все снова будут оценивать вашу позицию.";
+    const answer = result
+      ? bandit
+        ? result.rewards[result.action]
+          ? `Автомат ${arms[result.action]} принёс +1`
+          : `Автомат ${arms[result.action]} дал 0`
+        : result.player.done
+          ? "Вы достигли выхода"
+          : result.player.reward === -100
+            ? "Вы сорвались с края"
+            : result.player.next === game.state
+              ? "На пути граница поля"
+              : `Вы переходите в ${cellName(result.player.next)}`
+      : "";
+    let story = "";
+    if (result) {
+      if (bandit) {
+        story = `Суммарная награда: ${game.score}. ${final ? "Итог шести ситуаций приведён ниже." : "Одна выплата случайна. Сравните, чем агенты руководствовались до неё."}`;
+      } else {
+        const agreement = result.replies
+          .filter((r) => r.action === result.action)
+          .map((r) => r.method);
+        story = `Награда за ход ${scoreText(result.player.reward)}. ${agreement.length ? "Ваш выбор совпал с " + agreement.join(" и ") + "." : "Агенты предложили другие ходы."}`;
+      }
+    }
+    const panel = result
+      ? `<div class="turn-answer" data-player-reveal><h3 tabindex="-1">${answer}</h3><p>${story}</p></div>`
+      : `<div class="turn-input"><h3 tabindex="-1" data-turn-prompt>${question}</h3><div class="move-choices ${bandit ? "slot-choices" : ""}">${choices.map((s, i) => `<button data-player-choice="${i}" aria-label="${bandit ? "Выбрать автомат " + s : "Пойти " + direction[i]}"><b>${s}</b>${bandit ? "" : `<small>${direction[i]}</small>`}</button>`).join("")}</div><small>После выбора откроются решения агентов.</small></div>`;
+    const card = result
+      ? `<div class="turn-ruling"><div><h3>Что выбрали агенты</h3><p>Та же ${bandit ? "история выплат" : "клетка"}, тот же ход.</p></div><div>${result.replies.map((r) => (bandit ? banditReply(r, result.rewards) : gridReply(r))).join("")}</div></div>
+     ${final && bandit ? `<div class="turn-score"><b>Итог за шесть попыток</b><p>Вы: ${game.score} · ${result.replies.map((r, i) => labels[r.method] + ": " + game.scores[i]).join(" · ")}</p></div>` : ""}
+     <button class="ex-main-action turn-next" data-player-next>${final ? "Сыграть заново" : bandit ? "Следующая ситуация →" : "Сделать следующий ход →"}</button>`
+      : "";
+    el.innerHTML = `<div class="turn-topline"><span>${title}</span><b>${bandit ? "Выигрыши" : "Награда"} · ${format(game.score)}</b></div>
+      <div class="turn-stage"><div class="turn-art">${bandit ? banditFigure(game) : gridFigure(game)}</div>
+      <div class="turn-prompt"><p>${intent}</p>${panel}</div></div>${card}
+      <details class="turn-protocol"><summary>Что знают агенты?</summary><p>${explanation}</p>${bandit ? `<p>Полный журнал в порядке попыток (автомат и выплата): ${game.history.map((h) => arms[h.action] + "·" + h.reward).join("　")}</p>` : ""}</details>`;
+    el.querySelectorAll("[data-player-choice]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          game.choose(Number(b.dataset.playerChoice));
+          draw();
+          const head = el.querySelector("[data-player-reveal] h3");
+          head.focus({ preventScroll: true });
+          head.scrollIntoView({ block: "nearest" });
+        }),
+    );
+    const advance = el.querySelector("[data-player-next]");
+    if (advance)
+      advance.onclick = () => {
+        if (final) game = gameFactory();
+        else game.next();
+        draw();
+        el.querySelector("[data-turn-prompt]").focus({ preventScroll: true });
+        el.scrollIntoView({ block: "start" });
+      };
+  }
+  draw();
+}
+
+export function environmentPage(el, mode) {
+  const bandit = mode === "bandit";
+  el.innerHTML = `<a href="#home" class="ex-back">← Все среды</a>
+    <div class="ex-heading"><h1>${bandit ? "Три автомата" : "Тропа у обрыва"}</h1><p>${bandit ? "Выберите автомат по истории выплат. Потом узнайте, что из тех же данных заключили четыре стратегии." : "Сначала решаете вы. Затем Q-learning и SARSA показывают, куда пошли бы из той же клетки и почему."}</p></div>
+    <div class="turn-mode" role="group" aria-label="Режим опыта"><button data-turn-mode="play" aria-pressed="true">Мой ход</button><button data-turn-mode="train" aria-pressed="false">Обучение агентов</button></div>
+    <div data-turn-game></div><div data-turn-training hidden></div>`;
+  const game = el.querySelector("[data-turn-game]"),
+    training = el.querySelector("[data-turn-training]");
+  playPage(game, bandit);
+  for (const btn of el.querySelectorAll("[data-turn-mode]"))
+    btn.onclick = () => {
+      training.hidden = btn.dataset.turnMode !== "train";
+      game.hidden = !training.hidden;
+      if (!training.hidden && !training.childElementCount)
+        trainingPage(training, mode);
+      el.querySelectorAll("[data-turn-mode]").forEach((b) =>
+        b.setAttribute("aria-pressed", String(b === btn)),
+      );
+    };
 }

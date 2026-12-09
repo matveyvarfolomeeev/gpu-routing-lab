@@ -1,6 +1,7 @@
-import { environmentPage } from "./environment-page.js";
-import { course } from "./lesson.js";
-import { request, closeSession } from "./transport.js";
+import { initGpuGame } from "./gpu-game.js?v=f7314ed59e32";
+import { environmentPage } from "./environment-page.js?v=f7314ed59e32";
+import { course } from "./lesson.js?v=f7314ed59e32";
+import { request, closeSession } from "./transport.js?v=f7314ed59e32";
 const $ = (id) => document.getElementById(id),
   num = (id) => Number($(id).value);
 const names = {
@@ -25,7 +26,7 @@ let rates = [],
   busy = false,
   loop = false,
   sessions = [],
-  tab = "compare";
+  tab = "game";
 let dragIndex = null;
 let prior = null;
 let compared = null,
@@ -882,17 +883,44 @@ $("budget").onchange = () =>
     await refreshPrediction();
     learning();
   });
-for (const b of document.querySelectorAll("#lab [data-tab]"))
-  b.onclick = () => {
-    tab = b.dataset.tab;
-    document.body.dataset.tab = tab;
-    for (const btn of document.querySelectorAll("#lab [data-tab]"))
-      btn.setAttribute("aria-pressed", String(btn === b));
-    $("compare").hidden = tab !== "compare";
-    $("train").hidden = tab !== "train";
-    show(tab === "compare" ? compared : trained);
-    if (tab === "train") learning();
+const gpuRoutes = { lab: "game", compare: "compare", train: "train" };
+const modeIntro = {
+  game: [
+    "Пульт GPU",
+    "В очереди пока пусто. На каждом ходу вы решаете, сколько фоновой работы успеет сделать видеокарта до прихода запросов.",
+  ],
+  compare: [
+    "Одна GPU, две задачи",
+    "Сравните политики на одном полном потоке запросов. Затем разберите момент, в который одна успела к дедлайну, а другая опоздала.",
+  ],
+  train: [
+    "Обучение планировщика",
+    "Начните с нуля или из чекпойнта. Проверьте, как меняются стратегия и её результат после первых обновлений.",
+  ],
+};
+function showGpuMode(next) {
+  const changed = tab !== next;
+  tab = next;
+  document.body.dataset.tab = tab;
+  for (const btn of document.querySelectorAll("#lab [data-tab]"))
+    btn.setAttribute("aria-pressed", String(btn.dataset.tab === tab));
+  $("compare").hidden = tab !== "compare";
+  $("train").hidden = tab !== "train";
+  $("gpu-game").hidden = tab !== "game";
+  $("traffic-options").hidden = tab === "game";
+  $("status").hidden = tab === "game";
+  [$("gpu-heading").textContent, $("gpu-intro").textContent] = modeIntro[tab];
+  if (changed)
+    show(tab === "compare" ? compared : tab === "train" ? trained : null);
+  if (tab === "game") initGpuGame($("gpu-game"));
+  if (tab === "train") learning();
+  if (tab === "compare") editor();
+}
+for (const btn of document.querySelectorAll("#lab [data-tab]")) {
+  btn.onclick = () => {
+    location.hash = btn.dataset.tab === "game" ? "lab" : btn.dataset.tab;
   };
+}
 $("gpu-inspector").addEventListener("toggle", () => {
   if ($("gpu-inspector").open) {
     $("archive").dataset.key = "";
@@ -908,7 +936,7 @@ preset();
 ready();
 function screen() {
   const route = location.hash.slice(1);
-  const lab = route === "lab",
+  const lab = Object.hasOwn(gpuRoutes, route),
     lessons = route === "course",
     gpu = lab || lessons;
   $("hub").hidden = gpu || route === "grid" || route === "bandit";
@@ -920,23 +948,34 @@ function screen() {
     if (!page.hidden && !page.childElementCount) environmentPage(page, name);
   }
   const atHome = !$("hub").hidden;
+  if (atHome) drawOpeningTrace();
+  const pageName = {
+    lab: "Ваш ход на GPU",
+    compare: "Сравнение GPU-стратегий",
+    train: "Обучение агента",
+    course: "Практикум GPU",
+    grid: "Тропа у обрыва",
+    bandit: "Три автомата",
+  }[route];
+  document.title = pageName
+    ? pageName + " · RL Лаборатория"
+    : "RL Лаборатория — сначала ваш ход";
   $("home-link").hidden = !atHome;
   $("course-link").hidden = $("lab-link").hidden = !gpu;
   $("lab-link").setAttribute("aria-current", lab ? "page" : "false");
   $("course-link").setAttribute("aria-current", lessons ? "page" : "false");
   if (lab) {
-    editor();
-    if (tab === "train") learning();
-    else render();
+    showGpuMode(gpuRoutes[route]);
   } else {
     stop();
   }
 }
 course(async (family, value) => {
-  location.hash = "lab";
+  const route =
+    family === "fixed" || family === "evaluate" ? "compare" : "train";
+  location.hash = route;
   screen();
   if (family === "fixed" || family === "evaluate") {
-    document.querySelector('[data-tab="compare"]').click();
     $("preset").value = "peak";
     preset();
     if (family === "fixed") {
@@ -949,7 +988,6 @@ course(async (family, value) => {
     }
     return;
   }
-  document.querySelector('[data-tab="train"]').click();
   $("family").value = family;
   $("family").dispatchEvent(new Event("change"));
   $("source").value = "new";
@@ -974,21 +1012,41 @@ course(async (family, value) => {
     $("gpu-inspector").scrollIntoView({ block: "start" });
   });
 });
-let enterTrail = false;
-$("start-trail").addEventListener("click", (event) => {
-  enterTrail =
-    !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
-});
 window.addEventListener("hashchange", () => {
   screen();
+  const destination =
+    location.hash === "#experiments"
+      ? $("experiments")
+      : document.querySelector(
+          "#hub:not([hidden]), #school:not([hidden]), #lab:not([hidden]), .sandbox:not([hidden])",
+        );
+  const heading = destination?.querySelector("h1, h2");
+  if (heading && !document.activeElement?.matches("[data-tab]")) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
   if (location.hash === "#experiments") $("experiments").scrollIntoView();
   else window.scrollTo(0, 0);
-  if (enterTrail && location.hash === "#grid") {
-    $("grid-page").querySelector("[data-primary]")?.click();
-  }
-  enterTrail = false;
 });
 screen();
 window.addEventListener("pagehide", (e) => {
   if (!e.persisted) for (const id of sessions) closeSession(id);
 });
+
+async function drawOpeningTrace() {
+  const strip = $("home-tape");
+  if (strip.dataset.requested) return;
+  strip.dataset.requested = "true";
+  try {
+    const preview = await request("duel-preview", { seed: 42, round: 0 });
+    $("tape-window").textContent = fmt(preview.recent_count, 0) + " за 50 мс";
+    for (const time of preview.history_ms) {
+      const tick = document.createElement("i");
+      tick.style.left = 100 + time * 2 + "%";
+      strip.querySelector(".instrument-line").append(tick);
+    }
+    strip.hidden = false;
+  } catch {
+    delete strip.dataset.requested;
+  }
+}

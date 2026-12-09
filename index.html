@@ -3,84 +3,107 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link rel="icon" href="./mark.png" />
+    <link rel="icon" href="./mark.png?v=f7314ed59e32" />
     <meta
       name="description"
-      content="Три среды для экспериментов с обучением с подкреплением. Сравните стратегии разведки, Q-learning и SARSA, затем исследуйте планирование GPU с Double DQN и PPO."
+      content="Три среды для экспериментов с обучением с подкреплением. Сначала выберите ход сами. Затем сравните его с настоящими решениями Q-learning, Double DQN и PPO и узнайте, что увидел каждый агент."
     />
     <title>RL Лаборатория — как агент учится выбирать</title>
-    <link rel="stylesheet" href="./style.css" />
-    <link rel="stylesheet" href="./lesson.css" />
+    <link rel="stylesheet" href="./style.css?v=f7314ed59e32" />
+    <link rel="stylesheet" href="./lesson.css?v=f7314ed59e32" />
     <link
       rel="preload"
-      href="./Lora.ttf"
+      href="./Lora.ttf?v=f7314ed59e32"
       as="font"
       type="font/ttf"
       crossorigin
     />
-    <link rel="stylesheet" href="./atlas.css" />
-    <link rel="stylesheet" href="./environments.css" />
-    <link rel="stylesheet" href="./course.css" />
-    <link rel="stylesheet" href="./gpu.css" />
+    <link rel="stylesheet" href="./atlas.css?v=f7314ed59e32" />
+    <link rel="stylesheet" href="./environments.css?v=f7314ed59e32" />
+    <link rel="stylesheet" href="./course.css?v=f7314ed59e32" />
+    <link rel="stylesheet" href="./gpu.css?v=f7314ed59e32" />
+    <link rel="stylesheet" href="./gpu-game.css?v=f7314ed59e32" />
   </head>
   <body>
     <header class="masthead">
       <a class="wordmark" href="#home" aria-label="RL Лаборатория, главная"
-        ><img src="./mark.png" width="32" height="32" alt="" />RL Лаборатория</a
+        ><img src="./mark.png?v=f7314ed59e32" width="32" height="32" alt="" />RL Лаборатория</a
       >
       <div class="page-links">
         <a id="home-link" href="#experiments">Другие опыты</a
         ><a id="course-link" href="#course" hidden>Уроки GPU</a
-        ><a id="lab-link" href="#lab" hidden>Симулятор GPU</a>
+        ><a id="lab-link" href="#lab" hidden>Игра на GPU</a>
       </div>
     </header>
     <main id="hub" class="atlas">
-      <div class="lead-story">
+      <div class="lead-story opening-game">
         <div class="lead-text">
-          <h1>
-            Как агент<br />учится выбирать<span aria-hidden="true">?</span>
-          </h1>
+          <h1>Сначала<br /><em>ваш ход.</em></h1>
           <p>
-            Два агента идут к одной цели. Один рискует у края обрыва, другой
-            ищет обход. Посмотрите, как они этому научились.
+            Видеокарта свободна. Подождать следующий запрос или запустить
+            обучение? Решите сами, затем откройте ходы Q-learning, Double DQN и
+            PPO.
           </p>
-          <a class="atlas-start" id="start-trail" href="#grid"
-            >Запустить первый опыт <span aria-hidden="true">→</span></a
+          <a class="atlas-start" href="#lab"
+            >Сделать первый ход <span aria-hidden="true">→</span></a
+          >
+          <span class="game-format"
+            >6 ситуаций на измеренном профиле Tesla T4</span
           >
         </div>
-        <figure class="trail-cover">
+        <figure class="hardware-cover">
           <img
-            src="./trail.webp"
-            width="1217"
-            height="818"
+            src="./accelerator.webp?v=f7314ed59e32"
+            width="1274"
+            height="876"
             fetchpriority="high"
-            alt="Рельефная модель обрыва с двумя тропами от стартовой фишки до цели."
+            alt="Модель ускорителя в разрезе: кремниевый кристалл, плата и контакты."
           />
-          <figcaption>
-            <span class="ink-route direct"></span>Вдоль края
-            <span class="ink-route around"></span>В обход
+          <figcaption class="instrument" id="home-tape" hidden>
+            <div class="instrument-label">
+              <span>Приходы перед первым ходом</span
+              ><span id="tape-window"></span>
+            </div>
+            <div class="instrument-line" aria-hidden="true"></div>
+            <div class="instrument-foot">
+              <span>−50 мс</span><span>Ваше решение</span>
+            </div>
           </figcaption>
         </figure>
       </div>
       <div id="experiments" class="other-studies">
-        <h2>Другие опыты</h2>
+        <h2>Ещё две среды для игры</h2>
         <div class="study-index">
-          <a href="#bandit" class="study-entry"
-            ><img src="./bandit.webp" width="520" height="307" alt="" />
+          <a href="#grid" class="study-entry"
+            ><img
+              src="./trail.webp?v=f7314ed59e32"
+              width="1217"
+              height="818"
+              loading="lazy"
+              alt=""
+            />
             <div>
-              <h3>Три автомата</h3>
+              <h3>Тропа у обрыва</h3>
               <p>
-                Когда стоит попробовать действие, которое пока кажется хуже?
+                Сделать короткий шаг у края или уйти в обход? Сравните с
+                Q-learning и SARSA.
               </p>
             </div>
             <span class="link-arrow" aria-hidden="true">↗</span></a
           >
-          <a href="#lab" class="study-entry"
-            ><img src="./chip.webp" width="520" height="330" alt="" />
+          <a href="#bandit" class="study-entry"
+            ><img
+              src="./bandit.webp?v=f7314ed59e32"
+              width="520"
+              height="307"
+              loading="lazy"
+              alt=""
+            />
             <div>
-              <h3>Общая GPU</h3>
+              <h3>Три автомата</h3>
               <p>
-                Сколько фоновой работы можно выполнить, пока запрос ждёт ответа?
+                Довериться прошлым выигрышам или рискнуть? Проверьте интуицию
+                против четырёх стратегий.
               </p>
             </div>
             <span class="link-arrow" aria-hidden="true">↗</span></a
@@ -102,19 +125,20 @@
       <div class="gpu-head">
         <div>
           <a href="#experiments" class="gpu-back">← Все среды</a>
-          <h1>Одна GPU, две задачи</h1>
-          <p>
-            Пока запросов нет, на видеокарте учится фоновая модель. Какой объём
-            работы ей дать, чтобы следующий запрос успел получить ответ?
+          <h1 id="gpu-heading">Кому отдать GPU?</h1>
+          <p id="gpu-intro">
+            В очереди пока пусто. На каждом ходу вы решаете, сколько фоновой
+            работы успеет сделать видеокарта до прихода запросов.
           </p>
         </div>
       </div>
       <nav class="gpu-tabs" aria-label="Режим работы">
-        <button data-tab="compare" aria-pressed="true">
-          Сравнение стратегий</button
-        ><button data-tab="train" aria-pressed="false">Обучение агента</button>
+        <button data-tab="game" aria-pressed="true">Ваш ход</button>
+        <button data-tab="compare" aria-pressed="false">Сравнить</button>
+        <button data-tab="train" aria-pressed="false">Обучить</button>
       </nav>
-      <section id="compare">
+      <div id="gpu-game"></div>
+      <section id="compare" hidden>
         <div class="gpu-experiment">
           <div class="gpu-lead">
             <h2>Кто успеет к дедлайну?</h2>
@@ -168,7 +192,7 @@
         </details>
         <div id="ranges"></div>
       </section>
-      <details class="gpu-disclosure gpu-settings" id="traffic-options">
+      <details class="gpu-disclosure gpu-settings" id="traffic-options" hidden>
         <summary>Изменить нагрузку и дедлайн</summary>
         <p>
           Выберите готовый профиль. На вкладке сравнения можно нарисовать свой
@@ -376,6 +400,6 @@
         </details>
       </section>
     </main>
-    <script type="module" src="./app.js"></script>
+    <script type="module" src="./app.js?v=f7314ed59e32"></script>
   </body>
 </html>

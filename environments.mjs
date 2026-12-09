@@ -19,7 +19,8 @@ function pick(values, epsilon, rng) {
 export const winRates = [0.35, 0.55, 0.75];
 
 export class Bandit {
-  constructor(seed = 42, method = "epsilon") {
+  constructor(seed = 42, method = "epsilon", rates = winRates) {
+    this.rates = rates.slice();
     this.method = method;
     this.rng = randomFrom(seed);
     this.streams = [19, 53, 97].map((k) => randomFrom(seed + k));
@@ -64,8 +65,12 @@ export class Bandit {
   step(epsilon) {
     const choice = this.choose(epsilon);
     const { action } = choice;
+    const reward = Number(this.streams[action]() < this.rates[action]);
+    this.observe(choice, reward);
+  }
+  observe(choice, reward) {
+    const { action } = choice;
     const before = this.values[action];
-    const reward = Number(this.streams[action]() < winRates[action]);
     this.values[action] += (reward - before) / ++this.counts[action];
     if (choice.probabilities) {
       // The baseline uses only rewards observed before this draw.
@@ -112,12 +117,14 @@ export class Grid {
     this.steps = this.episodes = this.falls = this.total = 0;
     this.last = null;
   }
+  chooseAt(state, epsilon) {
+    return pick(this.q[state], epsilon, this.rng);
+  }
   step(epsilon, gamma) {
     const state = this.state;
-    const { action, explore } =
-      this.pending ?? pick(this.q[state], epsilon, this.rng);
+    const { action, explore } = this.pending ?? this.chooseAt(state, epsilon);
     const t = transition(state, action);
-    const nextChoice = t.done ? null : pick(this.q[t.next], epsilon, this.rng);
+    const nextChoice = t.done ? null : this.chooseAt(t.next, epsilon);
     const future = t.done
       ? 0
       : this.method === "SARSA"
@@ -158,5 +165,145 @@ export class Grid {
       s = t.next;
     }
     return { path, status: s === goal ? "выход" : "цикл" };
+  }
+}
+export class GridGame {
+  constructor(seed = 42) {
+    this.agents = ["Q-learning", "SARSA"].map(
+      (method) => new Grid(method, seed),
+    );
+    for (let i = 0; i < 10000; i++) this.agents.forEach((a) => a.step(0.1, 1));
+    this.reset();
+  }
+  reset() {
+    this.state = start - cols;
+    this.steps = this.score = this.falls = 0;
+    this.visits = [this.state];
+    this.result = null;
+  }
+  choose(action) {
+    if (
+      this.result ||
+      !Number.isInteger(action) ||
+      action < 0 ||
+      action >= moves.length
+    )
+      return;
+    const player = transition(this.state, action);
+    const replies = this.agents.map((agent) => {
+      const values = agent.q[this.state].slice();
+      const chosen = agent.chooseAt(this.state, 0.1);
+      const outcome = transition(this.state, chosen.action);
+      const nextValues = agent.q[outcome.next];
+      const best = Math.max(...nextValues);
+      const ties = nextValues.filter((v) => v === best).length;
+      const nextFallRisk = outcome.done
+        ? 0
+        : nextValues.reduce((p, v, a) => {
+            if (transition(outcome.next, a).reward !== -100) return p;
+            return p + 0.1 / moves.length + (v === best ? 0.9 / ties : 0);
+          }, 0);
+      return {
+        method: agent.method,
+        values,
+        ...chosen,
+        ...outcome,
+        nextFallRisk,
+      };
+    });
+    this.score += player.reward;
+    this.falls += Number(player.reward === -100);
+    this.steps++;
+    this.result = { action, player, replies };
+  }
+  next() {
+    if (!this.result || this.result.player.done) return;
+    this.state = this.result.player.next;
+    this.visits.push(this.state);
+    this.result = null;
+  }
+}
+
+// Each case gives all advisers the same public history. That history is sampled
+// on-policy by REINFORCE; value-based advisers can estimate Q from the same pulls.
+const banditCases = [
+  [150, 20, [0.35, 0.55, 0.75]],
+  [2050, 8, [0.75, 0.55, 0.35]],
+  [83, 12, [0.55, 0.35, 0.75]],
+  [720, 28, [0.35, 0.75, 0.55]],
+  [14, 9, [0.55, 0.75, 0.35]],
+  [338, 36, [0.75, 0.35, 0.55]],
+];
+export class BanditGame {
+  constructor() {
+    this.index = 0;
+    this.score = 0;
+    this.scores = [0, 0, 0, 0];
+    this.openCase();
+  }
+  openCase() {
+    const [seed, n, rates] = banditCases[this.index];
+    this.agents = ["epsilon", "reinforce", "ucb", "greedy"].map(
+      (method) => new Bandit(seed, method, rates),
+    );
+    const logger = this.agents[1];
+    this.history = [];
+    for (let i = 0; i < n; i++) {
+      logger.step(0.1);
+      const { action, reward } = logger.last;
+      this.history.push({ action, reward });
+      this.agents.forEach((a) => {
+        if (a !== logger) a.observe({ action }, reward);
+      });
+    }
+    this.rounds = banditCases.length;
+    this.result = null;
+  }
+  choose(action) {
+    if (
+      this.result ||
+      !Number.isInteger(action) ||
+      action < 0 ||
+      action >= winRates.length
+    )
+      return;
+    const logger = this.agents[1];
+    const replies = this.agents.map((agent) => {
+      const reply = {
+        method: agent.method,
+        values: agent.values.slice(),
+        ...agent.choose(0.1),
+      };
+      if (agent.method === "reinforce") {
+        const last = agent.last;
+        reply.credit = {
+          arm: last.action,
+          reward: last.reward,
+          baseline: last.baseline,
+          before: last.probabilities[last.action],
+          after: reply.probabilities[last.action],
+        };
+      }
+      return reply;
+    });
+    // Counterfactuals use the next unused reward for each arm on the common tape.
+    const rewards = logger.streams.map((draw, i) =>
+      Number(draw() < logger.rates[i]),
+    );
+    this.score += rewards[action];
+    replies.forEach((reply, i) => {
+      this.scores[i] += rewards[reply.action];
+    });
+    this.result = {
+      action,
+      replies,
+      rewards,
+      done: this.index === this.rounds - 1,
+    };
+  }
+  next() {
+    if (!this.result || this.result.done) return;
+    this.index++;
+    this.openCase();
   }
 }
