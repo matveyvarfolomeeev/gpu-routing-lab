@@ -6,24 +6,66 @@
     <link rel="icon" href="data:," />
     <meta
       name="description"
-      content="Научитесь выбирать действия агента RL и проверяйте гипотезы в симуляторе общей GPU. Пять опытов с Q-learning, Double DQN и PPO."
+      content="Три среды для экспериментов с обучением с подкреплением. Сравните стратегии разведки, Q-learning и SARSA, затем исследуйте планирование GPU с Double DQN и PPO."
     />
-    <title>GPURouting · Практикум по обучению с подкреплением</title>
+    <title>RL Лаборатория · Интерактивные среды</title>
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./lesson.css" />
   </head>
   <body>
     <header>
-      <a class="brand" href="#course"
-        ><strong>GPU<span>Routing</span></strong
-        ><small>Лаборатория RL</small></a
+      <a class="brand" href="#home"
+        ><strong>RL<span> Лаборатория</span></strong></a
       >
       <div class="page-links">
-        <a id="course-link" href="#course">Практикум</a
-        ><a id="lab-link" href="#lab">Симулятор</a>
+        <a id="home-link" href="#home">Все среды</a
+        ><a id="course-link" href="#course" hidden>Уроки GPU</a
+        ><a id="lab-link" href="#lab" hidden>Симулятор GPU</a>
       </div>
     </header>
-    <div id="school" class="school" tabindex="-1">
+    <div id="hub" class="school">
+      <div class="intro env-intro">
+        <div>
+          <h1>Как агент учится выбирать?</h1>
+          <p>
+            Сделайте прогноз, запустите две стратегии в одной среде и
+            проследите, как награда меняет следующее решение.
+          </p>
+        </div>
+      </div>
+      <h2 class="env-heading">Выберите среду</h2>
+      <div class="env-catalog">
+        <a href="#bandit"
+          ><small>Разведка и использование опыта</small>
+          <h2>Три автомата</h2>
+          <p>
+            Откуда узнать, что другой автомат выгоднее, если всё время выбирать
+            знакомый?
+          </p>
+          <b>Сравнить стратегии →</b></a
+        >
+        <a href="#grid"
+          ><small>Последовательность решений</small>
+          <h2>Тропа у обрыва</h2>
+          <p>
+            Почему Q-learning и SARSA могут выбрать разные пути к одному выходу?
+          </p>
+          <b>Пройти маршрут →</b></a
+        >
+        <a href="#course"
+          ><small>Планирование под нагрузкой</small>
+          <h2>Общая GPU</h2>
+          <p>
+            Когда отдать GPU обучению, если в любой момент может прийти запрос с
+            дедлайном?
+          </p>
+          <b>Исследовать планировщик →</b></a
+        >
+      </div>
+    </div>
+    <div id="bandit-page" class="school sandbox" hidden></div>
+    <div id="grid-page" class="school sandbox" hidden></div>
+    <div id="school" hidden class="school" tabindex="-1">
       <div class="intro">
         <div>
           <h1>Кому отдать GPU?</h1>

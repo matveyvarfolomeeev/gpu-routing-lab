@@ -1,3 +1,4 @@
+import { environmentPage } from "./environment-page.js";
 import { course } from "./lesson.js";
 import { request, closeSession } from "./transport.js";
 const $ = (id) => document.getElementById(id),
@@ -768,11 +769,25 @@ window.addEventListener("resize", () => {
 preset();
 ready();
 function screen() {
-  const lab = location.hash === "#lab";
+  const route = location.hash.slice(1);
+  const lab = route === "lab",
+    lessons = route === "course",
+    gpu = lab || lessons;
+  $("hub").hidden = gpu || route === "grid" || route === "bandit";
+  $("school").hidden = !lessons;
   $("lab").hidden = !lab;
-  $("school").hidden = lab;
+  for (const name of ["bandit", "grid"]) {
+    const page = $(name + "-page");
+    page.hidden = route !== name;
+    if (!page.hidden && !page.childElementCount) environmentPage(page, name);
+  }
+  $("course-link").hidden = $("lab-link").hidden = !gpu;
+  $("home-link").setAttribute(
+    "aria-current",
+    $("hub").hidden ? "false" : "page",
+  );
   $("lab-link").setAttribute("aria-current", lab ? "page" : "false");
-  $("course-link").setAttribute("aria-current", lab ? "false" : "page");
+  $("course-link").setAttribute("aria-current", lessons ? "page" : "false");
   if (lab) {
     editor();
     if (tab === "train") learning();

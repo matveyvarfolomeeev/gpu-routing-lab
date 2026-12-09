@@ -304,4 +304,114 @@ main:focus,
   font-size: 14px;
 }
 
-.module-nav button[aria-current="step"]:hover { background:#1738af;color:white }
+.module-nav button[aria-current="step"]:hover {
+  background: #1738af;
+  color: white;
+}
+
+.env-intro {
+  display: block;
+}
+.env-intro h1 {
+  max-width: 22ch;
+}
+.env-heading {
+  margin: 28px 0 14px;
+}
+.env-catalog {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.env-catalog a {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  color: var(--ink);
+  text-decoration: none;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.env-catalog a:hover {
+  border-color: var(--blue);
+}
+.env-catalog b,
+.sandbox > a {
+  color: var(--blue);
+}
+.env-catalog b {
+  margin-top: auto;
+}
+.sandbox h1 {
+  margin-top: 14px;
+}
+.sandbox > p {
+  margin: 8px 0 18px;
+  max-width: 82ch;
+}
+.env-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.env-pair section {
+  min-width: 0;
+}
+.env-pair h2 {
+  margin-bottom: 6px;
+}
+.env-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+  margin: 12px 0;
+}
+.env-grid span {
+  background: #edf1f8;
+  text-align: center;
+  padding: 6px 0;
+  border-radius: 4px;
+  color: #425270;
+}
+.env-grid .path {
+  background: #b3eadb;
+  color: #134c3c;
+}
+.env-grid .cliff {
+  background: #f8dfcf;
+  color: #793b22;
+}
+.env-grid .agent {
+  background: #244bd3;
+  color: white;
+}
+.experiment-hint {
+  margin-top: 12px;
+}
+.next-env {
+  display: inline-block;
+  margin: 15px 0;
+}
+.sandbox details {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}
+.sandbox details p {
+  margin-top: 8px;
+}
+.sandbox input {
+  max-width: 12em;
+}
+@media (max-width: 750px) {
+  .env-catalog,
+  .env-pair {
+    grid-template-columns: 1fr;
+  }
+  .env-catalog a {
+    padding: 18px;
+  }
+}

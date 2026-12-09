@@ -1,5 +1,5 @@
-# GPURouting
+# RL Лаборатория
 
-[Открыть интерактивный практикум](https://matveyvarfolomeeev.github.io/gpu-routing-lab/)
+[Выбрать среду](https://matveyvarfolomeeev.github.io/gpu-routing-lab/)
 
-Пять опытов по планированию GPU, Q-learning, Double DQN и PPO. Работает в браузере без учётной записи. Папка runtime содержит Pyodide с пакетами, simulator.zip — Python-код симулятора и численные данные.
+Три автомата для изучения разведки, тропа у обрыва для сравнения SARSA и Q-learning, общая GPU с чекпойнтами Q-learning, Double DQN и PPO. Все эксперименты работают в браузере.
