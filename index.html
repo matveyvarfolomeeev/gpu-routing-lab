@@ -3,31 +3,61 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link rel="icon" href="./mark.png?v=f7314ed59e32" />
+    <link rel="icon" href="./mark.png?v=2e2434f9bd3a" />
     <meta
       name="description"
-      content="Три среды для экспериментов с обучением с подкреплением. Сначала выберите ход сами. Затем сравните его с настоящими решениями Q-learning, Double DQN и PPO и узнайте, что увидел каждый агент."
+      content="Сыграйте целый эпизод на GPU, пройдите тропу у обрыва и проверьте свои решения против настоящих RL-агентов. Пять сред для изучения обучения с подкреплением."
     />
-    <title>RL Лаборатория — как агент учится выбирать</title>
-    <link rel="stylesheet" href="./style.css?v=f7314ed59e32" />
-    <link rel="stylesheet" href="./lesson.css?v=f7314ed59e32" />
+    <title>RL Лаборатория — сначала ваш ход</title>
+    <meta name="author" content="Матвей Варфоломеев" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:title" content="RL Лаборатория — сначала ваш ход" />
+    <meta
+      property="og:description"
+      content="Выберите действие, посмотрите, как меняется среда, и сравните свой ход с решениями RL-агентов. Интерактивный практикум Матвея Варфоломеева."
+    />
+    <meta
+      property="og:url"
+      content="https://matveyvarfolomeeev.github.io/gpu-routing-lab/"
+    />
+    <link
+      rel="canonical"
+      href="https://matveyvarfolomeeev.github.io/gpu-routing-lab/"
+    />
+    <meta
+      property="og:image"
+      content="https://matveyvarfolomeeev.github.io/gpu-routing-lab/social-preview.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="RL Лаборатория. Игровая модель видеокарты и пять сред для обучения с подкреплением."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="./style.css?v=2e2434f9bd3a" />
+    <link rel="stylesheet" href="./lesson.css?v=2e2434f9bd3a" />
     <link
       rel="preload"
-      href="./Lora.ttf?v=f7314ed59e32"
+      href="./Lora.woff2?v=2e2434f9bd3a"
       as="font"
-      type="font/ttf"
+      type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="./atlas.css?v=f7314ed59e32" />
-    <link rel="stylesheet" href="./environments.css?v=f7314ed59e32" />
-    <link rel="stylesheet" href="./course.css?v=f7314ed59e32" />
-    <link rel="stylesheet" href="./gpu.css?v=f7314ed59e32" />
-    <link rel="stylesheet" href="./gpu-game.css?v=f7314ed59e32" />
+    <link rel="stylesheet" href="./atlas.css?v=2e2434f9bd3a" />
+    <link rel="stylesheet" href="./environments.css?v=2e2434f9bd3a" />
+    <link rel="stylesheet" href="./course.css?v=2e2434f9bd3a" />
+    <link rel="stylesheet" href="./gpu.css?v=2e2434f9bd3a" />
+    <link rel="stylesheet" href="./gpu-game.css?v=2e2434f9bd3a" />
+    <link rel="stylesheet" href="./episode-game.css?v=2e2434f9bd3a" />
+    <link rel="stylesheet" href="./worlds.css?v=2e2434f9bd3a" />
+    <link rel="stylesheet" href="./publication.css?v=2e2434f9bd3a" />
   </head>
   <body>
     <header class="masthead">
       <a class="wordmark" href="#home" aria-label="RL Лаборатория, главная"
-        ><img src="./mark.png?v=f7314ed59e32" width="32" height="32" alt="" />RL Лаборатория</a
+        ><img src="./mark.png?v=2e2434f9bd3a" width="32" height="32" alt="" />RL Лаборатория</a
       >
       <div class="page-links">
         <a id="home-link" href="#experiments">Другие опыты</a
@@ -40,70 +70,94 @@
         <div class="lead-text">
           <h1>Сначала<br /><em>ваш ход.</em></h1>
           <p>
-            Видеокарта свободна. Подождать следующий запрос или запустить
-            обучение? Решите сами, затем откройте ходы Q-learning, Double DQN и
-            PPO.
+            Управляйте видеокартой во время всплеска запросов. Пока идёт фоновый
+            батч, новые запросы ждут. Проследите за очередью и сравните свои
+            решения с ходами агентов.
           </p>
           <a class="atlas-start" href="#lab"
-            >Сделать первый ход <span aria-hidden="true">→</span></a
+            >Сыграть целый эпизод <span aria-hidden="true">→</span></a
           >
-          <span class="game-format"
-            >6 ситуаций на измеренном профиле Tesla T4</span
+          <a class="first-lesson" href="#bandit"
+            >Впервые в RL? Начните с трёх автоматов</a
           >
         </div>
         <figure class="hardware-cover">
           <img
-            src="./accelerator.webp?v=f7314ed59e32"
+            src="./accelerator.webp?v=2e2434f9bd3a"
             width="1274"
             height="876"
             fetchpriority="high"
             alt="Модель ускорителя в разрезе: кремниевый кристалл, плата и контакты."
           />
-          <figcaption class="instrument" id="home-tape" hidden>
-            <div class="instrument-label">
-              <span>Приходы перед первым ходом</span
-              ><span id="tape-window"></span>
-            </div>
-            <div class="instrument-line" aria-hidden="true"></div>
-            <div class="instrument-foot">
-              <span>−50 мс</span><span>Ваше решение</span>
-            </div>
+          <figcaption class="object-caption">
+            Общая GPU <span aria-hidden="true">/</span> Профиль Tesla T4
           </figcaption>
         </figure>
       </div>
       <div id="experiments" class="other-studies">
-        <h2>Ещё две среды для игры</h2>
+        <h2>Какой вопрос исследуем дальше?</h2>
         <div class="study-index">
-          <a href="#grid" class="study-entry"
+          <a href="#bandit" class="study-entry"
             ><img
-              src="./trail.webp?v=f7314ed59e32"
-              width="1217"
-              height="818"
-              loading="lazy"
+              src="./bandit.webp?v=2e2434f9bd3a"
+              width="160"
+              height="110"
               alt=""
+              loading="lazy"
             />
             <div>
-              <h3>Тропа у обрыва</h3>
+              <small>Разведка</small>
+              <h3>Три автомата</h3>
+              <p>Как найти лучший вариант, если ещё не всё попробовал?</p>
+            </div>
+            <span class="link-arrow" aria-hidden="true">↗</span></a
+          >
+          <a href="#drift" class="study-entry"
+            ><img
+              src="./drift.webp?v=2e2434f9bd3a"
+              width="160"
+              height="110"
+              alt=""
+              loading="lazy"
+            />
+            <div>
+              <small>Адаптация</small>
+              <h3>Смена ветра</h3>
+              <p>Как быстро забыть старый опыт, когда условия изменились?</p>
+            </div>
+            <span class="link-arrow" aria-hidden="true">↗</span></a
+          >
+          <a href="#horizon" class="study-entry"
+            ><img
+              src="./horizon.webp?v=2e2434f9bd3a"
+              width="160"
+              height="110"
+              alt=""
+              loading="lazy"
+            />
+            <div>
+              <small>Отложенная награда</small>
+              <h3>Маяк</h3>
               <p>
-                Сделать короткий шаг у края или уйти в обход? Сравните с
-                Q-learning и SARSA.
+                Взять награду сейчас или потратить несколько ходов на путь к
+                маяку?
               </p>
             </div>
             <span class="link-arrow" aria-hidden="true">↗</span></a
           >
-          <a href="#bandit" class="study-entry"
+          <a href="#grid" class="study-entry"
             ><img
-              src="./bandit.webp?v=f7314ed59e32"
-              width="520"
-              height="307"
-              loading="lazy"
+              src="./trail.webp?v=2e2434f9bd3a"
+              width="160"
+              height="110"
               alt=""
+              loading="lazy"
             />
             <div>
-              <h3>Три автомата</h3>
+              <small>Риск маршрута</small>
+              <h3>Тропа у обрыва</h3>
               <p>
-                Довериться прошлым выигрышам или рискнуть? Проверьте интуицию
-                против четырёх стратегий.
+                Почему Q-learning идёт вдоль края, а SARSA может выбрать обход?
               </p>
             </div>
             <span class="link-arrow" aria-hidden="true">↗</span></a
@@ -113,6 +167,8 @@
     </main>
     <div id="bandit-page" class="school sandbox" hidden></div>
     <div id="grid-page" class="school sandbox" hidden></div>
+    <div id="drift-page" class="school sandbox" hidden></div>
+    <div id="horizon-page" class="school sandbox" hidden></div>
     <div id="school" hidden class="school" tabindex="-1">
       <div class="story-top">
         <a href="#home">← Все среды</a><span>Общая GPU</span
@@ -133,11 +189,13 @@
         </div>
       </div>
       <nav class="gpu-tabs" aria-label="Режим работы">
-        <button data-tab="game" aria-pressed="true">Ваш ход</button>
+        <button data-tab="episode" aria-pressed="true">Эпизод</button>
+        <button data-tab="game" aria-pressed="false">Один ход</button>
         <button data-tab="compare" aria-pressed="false">Сравнить</button>
         <button data-tab="train" aria-pressed="false">Обучить</button>
       </nav>
-      <div id="gpu-game"></div>
+      <div id="episode-game"></div>
+      <div id="gpu-game" hidden></div>
       <section id="compare" hidden>
         <div class="gpu-experiment">
           <div class="gpu-lead">
@@ -400,6 +458,26 @@
         </details>
       </section>
     </main>
-    <script type="module" src="./app.js?v=f7314ed59e32"></script>
+    <footer class="author-footer">
+      <div class="byline">
+        <img src="./mark.png?v=2e2434f9bd3a" width="32" height="32" alt="" />
+        <div><span>Автор проекта</span><strong>Матвей Варфоломеев</strong></div>
+      </div>
+      <div class="author-links">
+        <a
+          href="https://t.me/matveyvarfolomeev"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Telegram ↗</a
+        ><a
+          href="https://github.com/matveyvarfolomeeev"
+          target="_blank"
+          rel="noopener noreferrer"
+          >GitHub ↗</a
+        ><button type="button" id="copy-mode">Скопировать ссылку</button
+        ><output id="share-note" aria-live="polite"></output>
+      </div>
+    </footer>
+    <script type="module" src="./app.js?v=2e2434f9bd3a"></script>
   </body>
 </html>

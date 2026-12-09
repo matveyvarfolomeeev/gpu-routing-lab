@@ -1,0 +1,251 @@
+@font-face {
+  font-family: "Golos";
+  src: url("./GolosText.woff2?v=2e2434f9bd3a") format("woff2");
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Lab Lora";
+  src: url("./Lora-Italic.woff2?v=2e2434f9bd3a") format("woff2");
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+}
+:root {
+  --body: "Golos", system-ui, sans-serif;
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.55;
+}
+body {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+body > main,
+body > .school {
+  width: 100%;
+}
+button,
+input,
+select {
+  font-family: var(--body);
+}
+.wordmark {
+  font-weight: 500;
+  letter-spacing: -0.05em;
+}
+.opening-game .lead-text h1,
+.opening-game .lead-text h1 em {
+  font-family: var(--display);
+  letter-spacing: -0.055em;
+  font-synthesis: none;
+}
+.opening-game .lead-text h1 {
+  line-height: 0.99;
+}
+.opening-game .lead-text p {
+  line-height: 1.55;
+  max-width: 39ch;
+}
+.first-lesson {
+  display: block;
+  width: fit-content;
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-underline-offset: 3px;
+  margin-top: 12px;
+}
+.first-lesson:hover {
+  color: var(--ink);
+}
+.object-caption {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  color: #5a6256;
+  font-size: 12px;
+  letter-spacing: 0.015em;
+}
+.object-caption span {
+  color: #838c7d;
+}
+.study-index {
+  column-gap: 30px;
+}
+.study-entry,
+.study-entry + .study-entry {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 19px 0;
+  grid-template-columns: clamp(100px, 10vw, 145px) 1fr auto;
+  gap: 18px;
+}
+.study-entry img {
+  height: 94px;
+  object-fit: contain;
+}
+.study-entry small {
+  display: block;
+  font: 550 12px/1.4 var(--body);
+  color: #516c5a;
+  margin: 0 0 3px;
+}
+.study-entry p {
+  max-width: 34ch;
+  line-height: 1.5;
+}
+.other-studies h2,
+.sandbox h1,
+.gpu-head h1,
+.lesson-head h1 {
+  text-wrap: balance;
+}
+.sandbox .ex-heading h1,
+#lab .gpu-head h1,
+#lab .gpu-lead h2,
+#lab #train > h2,
+#lab #comparison-story > h2,
+#lab .gpu-timeline h2 {
+  font-family: var(--display);
+}
+.author-footer {
+  border-top: 1px solid #c8cbbf;
+  background: #eeeee5;
+  color: #28392e;
+  margin-top: auto;
+  padding: 26px max(5vw, calc((100vw - 1200px) / 2));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+.byline {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.byline img {
+  height: 31px;
+  width: 31px;
+}
+.byline span {
+  display: block;
+  font-size: 0.76rem;
+  color: #596558;
+}
+.byline strong {
+  font: 500 20px/1.5 var(--display);
+  letter-spacing: -0.03em;
+}
+.author-links {
+  display: flex;
+  align-items: center;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  position: relative;
+}
+.author-links a,
+.author-links button {
+  color: #284b39;
+  font: 500 0.84rem/1.5 var(--body);
+  text-underline-offset: 4px;
+}
+.author-links a:hover,
+.author-links button:hover {
+  text-decoration: underline;
+}
+.author-links button {
+  background: transparent;
+  border: 1px solid #aeb9a6;
+  border-radius: 20px;
+  padding: 7px 12px;
+}
+#share-note:not(:empty) {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 5px);
+  color: white;
+  background: #2c4635;
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 4px;
+}
+body[data-tab="episode"] #lab {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  align-items: center;
+}
+body[data-tab="episode"] #lab .gpu-head {
+  margin: 8px 0 16px;
+}
+body[data-tab="episode"] #gpu-heading {
+  font: 500 clamp(23px, 2.1vw, 32px) / 1.16 var(--display);
+  letter-spacing: -0.04em;
+  margin: 8px 0 0;
+}
+body[data-tab="episode"] #gpu-intro {
+  display: none;
+}
+body[data-tab="episode"] #lab .gpu-tabs {
+  grid-column: 2;
+  margin: 8px 0;
+}
+body[data-tab="episode"] #episode-game {
+  grid-column: 1/-1;
+}
+@media (max-width: 720px) {
+  .author-footer {
+    padding: 22px 18px;
+  }
+  .author-links {
+    gap: 10px 16px;
+  }
+  .study-entry,
+  .study-entry + .study-entry {
+    grid-template-columns: 84px 1fr auto;
+    gap: 14px;
+    padding: 12px 0;
+  }
+  .study-index {
+    column-gap: 16px;
+  }
+}
+@media (max-width: 620px) {
+  body[data-tab="episode"] #lab {
+    display: block;
+  }
+  body[data-tab="episode"] #lab .gpu-head {
+    margin: 10px 0;
+  }
+  body[data-tab="episode"] #lab .gpu-head > div {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+  }
+  body[data-tab="episode"] #gpu-heading {
+    margin: 0;
+    font-size: 21px;
+  }
+  #lab nav.gpu-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+    gap: 0;
+  }
+  #lab nav.gpu-tabs button {
+    font-size: 13px;
+    padding: 8px 3px;
+    white-space: nowrap;
+    line-height: 1.5;
+  }
+  .first-lesson {
+    font-size: 13px;
+    margin-top: 9px;
+  }
+}

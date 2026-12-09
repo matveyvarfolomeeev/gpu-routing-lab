@@ -6,7 +6,7 @@ async function initialize() {
     indexURL: new URL("./runtime/", location.href).href,
   });
   await py.loadPackage("autograd");
-  const response = await fetch("./simulator.zip?v=f7314ed59e32");
+  const response = await fetch("./simulator.zip?v=2e2434f9bd3a");
   if (!response.ok) throw Error("Не удалось загрузить модель GPU.");
   py.unpackArchive(await response.arrayBuffer(), "zip", {
     extractDir: "/home/pyodide",

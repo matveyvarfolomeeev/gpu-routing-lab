@@ -1,0 +1,537 @@
+/* Player-driven episode: quiet typography, one instrument for each observed turn. */
+#episode-game {
+  --ep-ink: #223b31;
+  --ep-dim: #505f54;
+  --ep-line: #cfd7cc;
+  --ep-grn: #31614f;
+  --ep-warm: #ae623f;
+  color: var(--ep-ink);
+  min-width: 0;
+  grid-column: 1 / -1;
+  padding: clamp(14px, 2.8vw, 36px) 0 42px;
+}
+#episode-game * {
+  box-sizing: border-box;
+}
+#episode-game h2,
+#episode-game h3,
+#episode-game h4 {
+  font-family: var(--display, Georgia, serif);
+  font-weight: 450;
+  color: var(--ep-ink);
+  margin: 0;
+  letter-spacing: -0.043em;
+  line-height: 1.13;
+}
+#episode-game h2 {
+  font-size: clamp(34px, 4.2vw, 58px);
+  max-width: 20ch;
+  text-wrap: balance;
+}
+#episode-game h3 {
+  font-size: clamp(24px, 2.4vw, 36px);
+  text-wrap: balance;
+}
+#episode-game h4 {
+  font-size: 19px;
+}
+#episode-game [data-ep-focus]:focus {
+  outline: none;
+}
+#episode-game p {
+  color: var(--ep-dim);
+  margin: 9px 0;
+  max-width: 74ch;
+  line-height: 1.53;
+}
+#episode-game small {
+  color: var(--ep-dim);
+  font-size: 13px;
+}
+#episode-game .ep-progress {
+  margin: 0 0 clamp(16px, 2.4vw, 30px);
+}
+.ep-progress > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ep-dim);
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.ep-progress b,
+.ep-progress strong {
+  color: var(--ep-ink);
+  font-weight: 650;
+}
+.ep-progress-line {
+  height: 3px;
+  background: #d6dbcf;
+  position: relative;
+}
+.ep-progress-line i {
+  height: 100%;
+  display: block;
+  background: var(--ep-grn);
+}
+.ep-start,
+.ep-observed {
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  align-items: center;
+  gap: clamp(20px, 4vw, 58px);
+}
+.ep-start > div:first-child,
+.ep-turn-title {
+  min-width: 0;
+}
+#episode-game .ep-start p,
+.ep-turn-title p {
+  font-size: clamp(15px, 1.28vw, 18px);
+}
+#episode-game .ep-ready {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 4px 11px;
+  background: #ecefe5;
+  padding: clamp(22px, 3vw, 44px);
+  border: 1px solid #d2d9cb;
+  border-radius: 12px;
+}
+.ep-ready strong {
+  font: 500 clamp(20px, 2.4vw, 31px) / 1.2 var(--display, Georgia, serif);
+  letter-spacing: -0.04em;
+}
+.ep-ready span:last-child {
+  grid-column: 2;
+  font-size: 14px;
+  color: var(--ep-dim);
+}
+.ep-lamp {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #60916b;
+  margin-top: 8px;
+  box-shadow: 0 0 0 4px #dce5d5;
+}
+.ep-choices,
+.ep-comparison,
+.ep-log,
+.ep-finish,
+.ep-turn {
+  margin: clamp(18px, 2.7vw, 34px) 0;
+}
+.ep-choices,
+.ep-comparison,
+.ep-log {
+  border-top: 1px solid var(--ep-line);
+  padding-top: 18px;
+}
+#episode-game .ep-choices > p {
+  margin: 6px 0 14px;
+}
+.ep-picks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+}
+#episode-game .ep-pick {
+  background: #fffef9;
+  color: var(--ep-ink);
+  min-width: 0;
+  text-align: left;
+  padding: 13px clamp(8px, 1.1vw, 18px) 10px;
+  border: 1px solid #bdc9bc;
+  border-radius: 8px;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease;
+}
+#episode-game .ep-pick:hover:enabled {
+  background: #e8eee1;
+  border-color: #688973;
+}
+#episode-game .ep-pick:disabled {
+  opacity: 0.55;
+}
+.ep-pick strong,
+.ep-pick small {
+  display: block;
+}
+.ep-pick strong {
+  font: 500 clamp(15px, 1.5vw, 19px) / 1.3 var(--display, Georgia, serif);
+  white-space: nowrap;
+}
+.ep-pick small {
+  margin: 3px 0 8px;
+}
+.ep-pick > span {
+  display: block;
+  height: 3px;
+  background: #e2e7dc;
+}
+.ep-pick > span > i {
+  display: block;
+  height: 100%;
+  background: #639276;
+  min-width: 2px;
+}
+#episode-game .ep-protocol,
+#episode-game .ep-history-note {
+  font-size: 13px;
+}
+.ep-turn-title > span {
+  font-size: 13px;
+  color: #657064;
+  display: inline-block;
+  margin-bottom: 8px;
+}
+#episode-game .ep-replay {
+  margin: 0;
+  min-width: 0;
+  background: #18382f;
+  padding: clamp(14px, 1.8vw, 25px);
+  border-radius: 12px;
+  color: #f9f8ed;
+  box-shadow: inset 0 0 0 1px #16352c;
+}
+.ep-replay figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+}
+.ep-replay figcaption strong {
+  font: 500 clamp(16px, 1.55vw, 22px) / 1.2 var(--display, Georgia, serif);
+}
+.ep-replay figcaption span {
+  display: block;
+  font-size: 12px;
+  color: #c5d5c9;
+  margin-top: 3px;
+}
+.ep-replay figcaption output {
+  white-space: nowrap;
+  font-size: 12px;
+  color: #d2dfd3;
+}
+.ep-replay figcaption output b {
+  font-size: 19px;
+  color: #f8fae9;
+}
+.ep-replay canvas {
+  width: 100%;
+  display: block;
+  margin-top: 9px;
+}
+.ep-axis {
+  margin-left: 65px;
+  font-size: 11px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #bfd1c5;
+}
+.ep-transport {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+#episode-game .ep-transport button {
+  font-size: 12px;
+  padding: 5px 8px;
+  background: #294b40;
+  border-color: #6f897a;
+  color: #f8f6e8;
+}
+#episode-game .ep-transport button:hover:enabled {
+  background: #3a604d;
+}
+.ep-transport input {
+  width: 50px;
+  min-width: 50px;
+  flex: 1;
+  accent-color: #e4b580;
+}
+.ep-transport output {
+  min-width: 5.5ch;
+  text-align: right;
+  font-size: 12px;
+}
+#episode-game .ep-replay small {
+  font-size: 12px;
+  color: #d0ddcf;
+}
+.ep-lineup,
+.ep-totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 15px 0;
+  gap: 8px;
+  padding: 0;
+}
+.ep-lineup div,
+.ep-totals div {
+  border-top: 1px solid #bfccbc;
+  padding-top: 8px;
+  min-width: 0;
+}
+.ep-lineup dt,
+.ep-totals dt {
+  font-size: 13px;
+  color: var(--ep-dim);
+  line-height: 1.25;
+}
+.ep-lineup dd,
+.ep-totals dd {
+  margin: 4px 0 0;
+  color: var(--ep-ink);
+  font-size: clamp(16px, 1.75vw, 23px);
+  line-height: 1.3;
+}
+.ep-lineup .matched {
+  border-color: var(--ep-grn);
+}
+.ep-lineup .matched dd {
+  font-weight: 650;
+}
+#episode-game details summary {
+  cursor: pointer;
+  color: var(--ep-grn);
+  font-weight: 600;
+  min-height: 32px;
+  line-height: 1.5;
+  padding: 4px 0;
+}
+#episode-game details summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#episode-game details {
+  margin: 0;
+}
+.ep-advisers {
+  padding: 0 0 10px;
+}
+.ep-adviser-list article {
+  border-top: 1px solid var(--ep-line);
+  padding: 12px 0;
+  display: grid;
+  grid-template-columns: minmax(140px, 0.44fr) minmax(0, 1fr);
+  gap: 10px 24px;
+}
+.ep-adviser-list article > div b {
+  display: inline-block;
+  margin: 4px 4px 0 0;
+}
+#episode-game .ep-adviser-list p {
+  margin: 0;
+}
+.ep-adviser-list details {
+  grid-column: 2;
+}
+.ep-adviser-list dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0;
+}
+.ep-adviser-list dt {
+  font-size: 12px;
+}
+.ep-adviser-list dd {
+  margin: 0;
+}
+.ep-table {
+  overflow: auto;
+  max-width: 100%;
+  border-radius: 6px;
+}
+#episode-game table {
+  border-collapse: collapse;
+  font-size: 14px;
+  width: 100%;
+  white-space: nowrap;
+}
+#episode-game table th,
+#episode-game table td {
+  border-bottom: 1px solid var(--ep-line);
+  padding: 8px 11px;
+  text-align: right;
+}
+#episode-game table th:first-child {
+  text-align: left;
+}
+#episode-game table caption {
+  caption-side: top;
+  text-align: left;
+  color: var(--ep-dim);
+  font-size: 13px;
+  margin: 8px 0 5px;
+}
+.ep-table .is-you {
+  background: #e6eee0;
+}
+.ep-bottom,
+.ep-log-list {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ep-bottom button {
+  font-size: 13px;
+}
+.ep-log-list {
+  margin: 8px 0 14px;
+}
+.ep-log-list button {
+  text-align: left;
+  font-size: 13px;
+}
+.ep-log-list small {
+  display: block;
+}
+#episode-game .ep-log {
+  margin-top: 22px;
+}
+#episode-game .ep-finish {
+  background: #e8eee1;
+  border-radius: 11px;
+  padding: clamp(16px, 2.5vw, 31px);
+}
+#episode-game [data-ep-notice] {
+  color: #734124;
+}
+#episode-game [data-ep-notice] button {
+  margin-left: 6px;
+}
+@media (max-width: 800px) {
+  .ep-start,
+  .ep-observed {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+  #episode-game .ep-ready {
+    padding: 11px 16px;
+  }
+  .ep-lamp {
+    margin-top: 4px;
+  }
+  .ep-picks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #episode-game .ep-pick {
+    padding: 9px 10px;
+  }
+}
+@media (max-width: 540px) {
+  #episode-game h2 {
+    font-size: clamp(32px, 8.5vw, 44px);
+  }
+  .ep-lineup dt,
+  .ep-totals dt {
+    font-size: 12px;
+  }
+  .ep-lineup,
+  .ep-totals {
+    column-gap: 5px;
+  }
+  .ep-adviser-list article {
+    display: block;
+  }
+  #episode-game .ep-adviser-list p {
+    margin-top: 6px;
+  }
+  .ep-table {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ep-pick {
+    transition: none;
+  }
+}
+#episode-game .ep-signal {
+  margin: 4px 0 14px;
+  font-size: 13px;
+  color: var(--ep-dim);
+}
+#episode-game .ep-requests {
+  margin-top: 11px;
+}
+.ep-requests .ep-table {
+  max-height: 300px;
+  overflow: auto;
+}
+.ep-requests thead {
+  position: sticky;
+  top: 0;
+  background: #f6f4ee;
+}
+@media (max-width: 420px) {
+  .ep-transport {
+    column-gap: 5px;
+  }
+}
+#episode-game .ep-overlay {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid #536e60;
+  padding: 10px 0;
+  margin-top: 8px;
+  color: #d9e8d8;
+  font-size: 13px;
+  font-weight: 550;
+}
+#episode-game .ep-overlay select {
+  max-width: 100%;
+  width: auto;
+  color: #f4f4e9;
+  background: #2c4b40;
+  border-color: #789385;
+  font-size: 12px;
+  padding: 4px 7px;
+}
+.ep-overlay-legend:not([hidden]) {
+  display: flex;
+  gap: 9px 14px;
+  flex-wrap: wrap;
+  color: #f0f3e7;
+  font-size: 12px;
+}
+.ep-overlay-legend span:before {
+  content: "";
+  display: inline-block;
+  width: 17px;
+  border-top: 2px solid #c9dd92;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.ep-overlay-legend span + span:before {
+  border-top: 2px dashed #fac38e;
+}
+#episode-game [data-ep-overlay-note] {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #d0ddcf;
+}
+.ep-key-turn {
+  border-top: 1px solid #bec9ba;
+  margin-top: 18px;
+  padding-top: 16px;
+}
+#episode-game .ep-key-turn h3 {
+  font-size: clamp(21px, 2.1vw, 28px);
+}
+#episode-game .ep-key-turn button {
+  margin-top: 5px;
+}

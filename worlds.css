@@ -1,0 +1,436 @@
+.learning-world {
+  --w-green: #315f50;
+  --w-ink: #23352b;
+  --w-muted: #565f53;
+  --w-line: #cfd3c7;
+  max-width: 1160px;
+  margin: 0 auto 60px;
+  padding: clamp(20px, 4vw, 48px) clamp(18px, 4vw, 48px);
+  color: var(--w-ink);
+  font-variant-numeric: tabular-nums;
+}
+.world-back {
+  color: var(--w-green);
+  font-size: 14px;
+  text-decoration: none;
+}
+.world-back:hover,
+.world-how summary:hover {
+  text-decoration: underline;
+}
+.world-heading {
+  margin: 20px 0 25px;
+}
+.learning-world .world-heading h1 {
+  font: 400 clamp(44px, 6.1vw, 78px) / 1.02 var(--display, Georgia, serif);
+  letter-spacing: -0.055em;
+}
+.world-heading p {
+  max-width: 65ch;
+  color: var(--w-muted);
+  font-size: clamp(16px, 1.35vw, 19px);
+  margin: 14px 0 0;
+}
+.world-turn {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  border-top: 1px solid var(--w-line);
+  padding: 17px 0;
+}
+.world-turn > span:last-child {
+  margin-left: auto;
+  color: var(--w-green);
+  font-weight: 600;
+}
+.world-ticks {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+.world-ticks i {
+  width: 9px;
+  height: 4px;
+  background: #d6dbcd;
+  border-radius: 4px;
+}
+.world-ticks i.past {
+  background: #557d66;
+}
+.world-stage {
+  display: grid;
+  grid-template-columns: 1.04fr 1fr;
+  gap: clamp(20px, 4.5vw, 56px);
+  align-items: center;
+}
+.world-instrument {
+  margin: 0;
+  padding: clamp(16px, 2.4vw, 28px);
+  border-radius: 11px;
+  background: #253f37;
+  color: #f6f3df;
+  min-width: 0;
+}
+.world-instrument figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 9px;
+}
+.world-instrument figcaption strong {
+  font: 500 clamp(20px, 1.9vw, 29px) / 1.2 var(--display, Georgia, serif);
+  color: #fff8e6;
+  letter-spacing: -0.025em;
+}
+.world-instrument figcaption > span,
+.world-instrument small,
+.world-scale,
+.sea-stations {
+  font-size: 12px;
+  color: #d7e3d2;
+}
+.wind-legend {
+  display: flex;
+  gap: 18px;
+  margin: 17px 0 4px;
+  font-size: 12px;
+}
+.wind-legend span:before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: #a6c8a9;
+  margin-right: 6px;
+  border-radius: 6px;
+}
+.wind-legend span + span:before {
+  background: #e8ae85;
+  border-radius: 0;
+}
+.wind-graph {
+  display: flex;
+  gap: 8px;
+  margin: 9px 0;
+}
+.wind-ruler {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #d7e3d2;
+  text-align: right;
+}
+.wind-samples {
+  height: 112px;
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  align-items: end;
+  gap: 3px;
+  flex: 1;
+  background: repeating-linear-gradient(
+    to top,
+    #708b7c 0 1px,
+    transparent 1px 50%
+  );
+}
+.wind-samples i {
+  display: block;
+  position: relative;
+  min-height: 3px;
+  height: var(--pct);
+  background: #a6c8a9;
+  border-radius: 7px 7px 0 0;
+}
+.wind-samples i.coast {
+  background: #e8ae85;
+  border-radius: 0;
+}
+.world-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+}
+.sea-instrument {
+  background: #223e40;
+  isolation: isolate;
+  overflow: hidden;
+}
+.sea-map {
+  height: 112px;
+  position: relative;
+  isolation: isolate;
+}
+.sea-rays {
+  position: absolute;
+  inset: 23% 0 3%;
+  opacity: 0.36;
+  background: repeating-linear-gradient(
+    175deg,
+    transparent 0 9px,
+    #86a79c 9.5px 10px,
+    transparent 11px 22px
+  );
+  clip-path: polygon(
+    0 60%,
+    35% 33%,
+    52% 43%,
+    70% 22%,
+    100% 32%,
+    100% 100%,
+    0 100%
+  );
+}
+.sea-route {
+  position: absolute;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  left: 2%;
+  right: 2%;
+  bottom: 16%;
+  height: 2px;
+  background: repeating-linear-gradient(
+    to right,
+    #cfddcc 0 7px,
+    transparent 7px 12px
+  );
+}
+.sea-route i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  background: #253f40;
+  border: 2px solid #b9cbbd;
+  border-radius: 50%;
+  position: relative;
+}
+.sea-route .ship-at,
+.sea-route .just-docked {
+  background: #e8b28a;
+  border-color: #e8b28a;
+  box-shadow: 0 0 0 4px #729084;
+}
+.sea-route .ship-at:before {
+  content: "";
+  position: absolute;
+  bottom: 15px;
+  left: -9px;
+  width: 25px;
+  height: 11px;
+  background: #f0bb98;
+  clip-path: polygon(0 20%, 100% 0, 74% 100%, 22% 100%);
+}
+.sea-route .ship-at:after {
+  content: "";
+  position: absolute;
+  bottom: 24px;
+  left: 0;
+  width: 8px;
+  height: 7px;
+  background: #e6d9bb;
+}
+.sea-beacon {
+  position: absolute;
+  right: 1%;
+  bottom: 30%;
+  height: 52px;
+  width: 15px;
+  background: linear-gradient(
+    to bottom,
+    #edb595 0 17%,
+    #eee5ca 17% 43%,
+    #aa775b 43% 60%,
+    #eee5ca 60%
+  );
+  clip-path: polygon(
+    32% 0,
+    68% 0,
+    75% 14%,
+    75% 23%,
+    96% 100%,
+    4% 100%,
+    25% 23%,
+    25% 14%
+  );
+}
+.sea-stations {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.world-prompt h3,
+.world-verdict h3 {
+  font: 400 clamp(25px, 2.7vw, 38px) / 1.15 var(--display, Georgia, serif);
+  letter-spacing: -0.04em;
+  margin: 8px 0 14px;
+}
+.world-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.world-choices button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 13px;
+  background: #fcfaf2;
+  border-color: #aab8a7;
+  color: #284a39;
+  min-height: 48px;
+  text-align: left;
+}
+.world-choices button:hover:enabled {
+  background: #e7ecdf;
+  border-color: #557961;
+}
+.world-prompt small,
+.world-voices small {
+  display: block;
+  color: var(--w-muted);
+  font-size: 13px;
+  margin: 10px 0 0;
+}
+.world-verdict {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--w-line);
+}
+.world-verdict p,
+.world-voices p,
+.world-how p,
+.world-finale p {
+  max-width: 76ch;
+  color: var(--w-muted);
+  margin: 8px 0;
+  line-height: 1.55;
+}
+.world-voices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 18px 0;
+  border-block: 1px solid var(--w-line);
+}
+.world-voices article {
+  padding: 14px 18px 16px 0;
+  min-width: 0;
+}
+.world-voices article + article {
+  border-left: 1px solid var(--w-line);
+  padding-left: 22px;
+}
+.world-voices h4 {
+  margin: 0;
+  color: var(--w-muted);
+  font: 500 14px/1.35 system-ui;
+}
+.world-voices article > b {
+  display: block;
+  font: 400 clamp(23px, 2.4vw, 33px) / 1.2 var(--display, Georgia, serif);
+  margin-top: 6px;
+  color: var(--w-green);
+}
+.world-actions {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.learning-world .world-actions button.primary {
+  background: #2c5847;
+  border-color: #2c5847;
+  color: white;
+}
+.world-how {
+  margin: 18px 0 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--w-line);
+  font-size: 14px;
+}
+.world-how summary {
+  cursor: pointer;
+  color: var(--w-green);
+  font-weight: 550;
+}
+.learning-world section.world-finale {
+  background: #e9ecdf;
+  border: 0;
+  border-radius: 8px;
+  padding: 20px;
+}
+.world-finale h3 {
+  font: 400 29px var(--display, Georgia, serif);
+  margin: 0;
+}
+.world-scores {
+  display: flex;
+  gap: 24px;
+  margin: 12px 0;
+}
+.world-scores div {
+  display: grid;
+  gap: 3px;
+}
+.world-scores b {
+  font-size: 19px;
+}
+.world-scores span {
+  font-size: 13px;
+}
+@media (max-width: 720px) {
+  .world-stage {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .world-heading {
+    margin: 12px 0 16px;
+  }
+  .wind-samples,
+  .sea-map {
+    height: 90px;
+  }
+  .world-prompt h3 {
+    margin: 6px 0 9px;
+  }
+  .world-turn {
+    gap: 7px;
+  }
+  .world-ticks {
+    gap: 2px;
+  }
+  .world-ticks i {
+    width: 5px;
+  }
+  .world-voices {
+    grid-template-columns: 1fr;
+  }
+  .world-voices article + article {
+    padding: 14px 0;
+    border-left: 0;
+    border-top: 1px solid var(--w-line);
+  }
+  .world-choices button {
+    padding: 10px;
+  }
+  .world-instrument figcaption span {
+    font-size: 11px;
+  }
+  .world-verdict h3 {
+    margin: 4px 0 8px;
+  }
+}
+@media (max-width: 365px) {
+  .world-ticks {
+    display: none;
+  }
+  .world-instrument figcaption {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .world-turn {
+    font-size: 13px;
+  }
+}

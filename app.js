@@ -1,7 +1,9 @@
-import { initGpuGame } from "./gpu-game.js?v=f7314ed59e32";
-import { environmentPage } from "./environment-page.js?v=f7314ed59e32";
-import { course } from "./lesson.js?v=f7314ed59e32";
-import { request, closeSession } from "./transport.js?v=f7314ed59e32";
+import { initEpisodeGame } from "./episode-game.js?v=2e2434f9bd3a";
+import { initWorld } from "./worlds.js?v=2e2434f9bd3a";
+import { initGpuGame } from "./gpu-game.js?v=2e2434f9bd3a";
+import { environmentPage } from "./environment-page.js?v=2e2434f9bd3a";
+import { course } from "./lesson.js?v=2e2434f9bd3a";
+import { request, closeSession } from "./transport.js?v=2e2434f9bd3a";
 const $ = (id) => document.getElementById(id),
   num = (id) => Number($(id).value);
 const names = {
@@ -26,7 +28,7 @@ let rates = [],
   busy = false,
   loop = false,
   sessions = [],
-  tab = "game";
+  tab = "episode";
 let dragIndex = null;
 let prior = null;
 let compared = null,
@@ -883,8 +885,17 @@ $("budget").onchange = () =>
     await refreshPrediction();
     learning();
   });
-const gpuRoutes = { lab: "game", compare: "compare", train: "train" };
+const gpuRoutes = {
+  lab: "episode",
+  duel: "game",
+  compare: "compare",
+  train: "train",
+};
 const modeIntro = {
+  episode: [
+    "Эпизод на GPU",
+    "Вы управляете одной непрерывной очередью. Следующий ход начинается после вашего решения и обслуживания накопившихся запросов.",
+  ],
   game: [
     "Пульт GPU",
     "В очереди пока пусто. На каждом ходу вы решаете, сколько фоновой работы успеет сделать видеокарта до прихода запросов.",
@@ -907,18 +918,22 @@ function showGpuMode(next) {
   $("compare").hidden = tab !== "compare";
   $("train").hidden = tab !== "train";
   $("gpu-game").hidden = tab !== "game";
-  $("traffic-options").hidden = tab === "game";
-  $("status").hidden = tab === "game";
+  $("episode-game").hidden = tab !== "episode";
+  $("traffic-options").hidden = tab === "game" || tab === "episode";
+  $("status").hidden = tab === "game" || tab === "episode";
   [$("gpu-heading").textContent, $("gpu-intro").textContent] = modeIntro[tab];
   if (changed)
     show(tab === "compare" ? compared : tab === "train" ? trained : null);
+  if (tab === "episode") initEpisodeGame($("episode-game"));
   if (tab === "game") initGpuGame($("gpu-game"));
   if (tab === "train") learning();
   if (tab === "compare") editor();
 }
 for (const btn of document.querySelectorAll("#lab [data-tab]")) {
   btn.onclick = () => {
-    location.hash = btn.dataset.tab === "game" ? "lab" : btn.dataset.tab;
+    location.hash = Object.keys(gpuRoutes).find(
+      (route) => gpuRoutes[route] === btn.dataset.tab,
+    );
   };
 }
 $("gpu-inspector").addEventListener("toggle", () => {
@@ -939,18 +954,25 @@ function screen() {
   const lab = Object.hasOwn(gpuRoutes, route),
     lessons = route === "course",
     gpu = lab || lessons;
-  $("hub").hidden = gpu || route === "grid" || route === "bandit";
+  const worlds = ["bandit", "grid", "drift", "horizon"];
+  $("hub").hidden = gpu || worlds.includes(route);
   $("school").hidden = !lessons;
   $("lab").hidden = !lab;
-  for (const name of ["bandit", "grid"]) {
+  for (const name of worlds) {
     const page = $(name + "-page");
     page.hidden = route !== name;
-    if (!page.hidden && !page.childElementCount) environmentPage(page, name);
+    if (!page.hidden && !page.childElementCount) {
+      if (name === "drift" || name === "horizon") initWorld(page, name);
+      else environmentPage(page, name);
+    }
   }
   const atHome = !$("hub").hidden;
-  if (atHome) drawOpeningTrace();
+
   const pageName = {
-    lab: "Ваш ход на GPU",
+    lab: "Непрерывный эпизод на GPU",
+    duel: "Один ход на GPU",
+    drift: "Смена ветра",
+    horizon: "Маяк",
     compare: "Сравнение GPU-стратегий",
     train: "Обучение агента",
     course: "Практикум GPU",
@@ -1033,20 +1055,25 @@ window.addEventListener("pagehide", (e) => {
   if (!e.persisted) for (const id of sessions) closeSession(id);
 });
 
-async function drawOpeningTrace() {
-  const strip = $("home-tape");
-  if (strip.dataset.requested) return;
-  strip.dataset.requested = "true";
+const shareButton = $("copy-mode");
+let shareTimer;
+shareButton.addEventListener("click", async () => {
+  const url = new URL(location.pathname, location.origin);
+  url.hash = location.hash;
+  const note = $("share-note");
+  clearTimeout(shareTimer);
   try {
-    const preview = await request("duel-preview", { seed: 42, round: 0 });
-    $("tape-window").textContent = fmt(preview.recent_count, 0) + " за 50 мс";
-    for (const time of preview.history_ms) {
-      const tick = document.createElement("i");
-      tick.style.left = 100 + time * 2 + "%";
-      strip.querySelector(".instrument-line").append(tick);
-    }
-    strip.hidden = false;
+    await navigator.clipboard.writeText(url.href);
+    note.textContent = "Ссылка на этот режим скопирована";
   } catch {
-    delete strip.dataset.requested;
+    const input = document.createElement("input");
+    input.readOnly = true;
+    input.setAttribute("aria-label", "Ссылка на этот режим");
+    input.value = url.href;
+    note.replaceChildren(input);
+    input.select();
+    input.focus();
+    return;
   }
-}
+  shareTimer = setTimeout(() => note.replaceChildren(), 3200);
+});
