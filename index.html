@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ru" data-engine="wasm">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <meta
+      name="description"
+      content="Научитесь выбирать действия агента RL и проверяйте гипотезы в симуляторе общей GPU. Пять опытов с Q-learning, Double DQN и PPO."
+    />
+    <link rel="stylesheet" href="./lesson.css" />
+    <title>GPURouting · Практикум по обучению с подкреплением</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#course"
+        ><strong>GPU<span>Routing</span></strong
+        ><small>Лаборатория RL</small></a
+      >
+      <div class="page-links">
+        <a id="course-link" href="#course">Практикум</a
+        ><a id="lab-link" href="#lab">Симулятор</a>
+      </div>
+    </header>
+    <div id="school" class="school" tabindex="-1">
+      <div class="intro">
+        <div>
+          <h1>Кому отдать GPU?</h1>
+          <p>
+            Запрос ждёт ответа, а фоновая модель хочет учиться. Примите решение
+            сами, затем проверьте, как эту задачу решают три алгоритма обучения
+            с подкреплением.
+          </p>
+        </div>
+        <div class="scope" aria-label="Схема чередования работ">
+          <p>Свободное окно</p>
+          <div class="track" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <p>Во время всплеска запросов</p>
+          <div class="track burst" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <footer>Бирюзовый — обучение · голубой — инференс</footer>
+        </div>
+      </div>
+      <div class="course-head">
+        <h2>Пять коротких опытов</h2>
+        <output id="progress"></output>
+      </div>
+      <div id="course"></div>
+    </div>
+    <main id="lab" hidden tabindex="-1">
+      <div id="compute" role="status" hidden></div>
+      <section>
+        <div class="title">
+          <div>
+            <h1>Профиль нагрузки</h1>
+            <p>Нарисуйте интенсивность запросов или выберите готовую кривую.</p>
+          </div>
+          <label
+            >Форма нагрузки<select id="preset">
+              <option value="peak">Один всплеск</option>
+              <option value="flat">Ровная нагрузка</option>
+              <option value="step">Ступенька</option>
+              <option value="fall">Плавный спад</option>
+              <option value="custom" disabled>Своя кривая</option>
+            </select></label
+          >
+        </div>
+        <div class="editor">
+          <div>
+            <div class="axis">Интенсивность, запросов/с</div>
+            <canvas
+              id="editor"
+              height="150"
+              tabindex="0"
+              aria-label="Редактор нагрузки. Стрелки влево и вправо выбирают интервал, вверх и вниз меняют интенсивность."
+            ></canvas>
+            <div class="ends">
+              <span>0 с</span><span id="hover"></span><span id="end"></span>
+            </div>
+          </div>
+          <div class="controls">
+            <label
+              >Seed<input
+                id="seed"
+                type="number"
+                min="0"
+                max="2147483647"
+                value="42" /></label
+            ><label
+              >Длительность, с<input
+                id="duration"
+                type="number"
+                min=".1"
+                max="3"
+                step=".1"
+                value="1" /></label
+            ><label
+              >Дедлайн, мс<input
+                id="deadline"
+                type="number"
+                min="1"
+                max="100"
+                value="12" /></label
+            ><label
+              >Лимит за секунду, %<input
+                id="limit"
+                type="number"
+                min="0"
+                max="100"
+                step=".1"
+                value="1" /></label
+            ><label
+              >Приходы<select id="group">
+                <option value="1">По одному</option>
+                <option value="2">Парами</option>
+                <option value="4">По четыре</option>
+              </select></label
+            >
+          </div>
+        </div>
+        <div class="riskline">
+          <button id="risk">Оценить риск на кривой</button
+          ><small>Пустая очередь · до обучения</small>
+        </div>
+        <div id="riskout"></div>
+      </section>
+      <nav aria-label="Режим работы">
+        <button data-tab="compare" aria-pressed="true">
+          Сравнение стратегий</button
+        ><button data-tab="train" aria-pressed="false">
+          Обучение и прогноз
+        </button>
+      </nav>
+      <section id="compare">
+        <h2>Один поток для всех стратегий</h2>
+        <div class="bar" id="policies">
+          <label
+            ><input type="checkbox" value="fixed" checked />Фиксированный</label
+          ><select id="fixed" aria-label="Фиксированный микробатч">
+            <option>8</option>
+            <option>16</option>
+            <option selected>32</option>
+            <option>64</option>
+            <option>128</option>
+          </select>
+          <label><input type="checkbox" value="q" checked />Q-learning</label
+          ><label
+            ><input type="checkbox" value="ddqn" checked />Double DQN</label
+          ><label><input type="checkbox" value="ppo" checked />PPO</label
+          ><label
+            ><input
+              id="current"
+              type="checkbox"
+              value="current"
+              disabled
+            />Учебный агент</label
+          >
+        </div>
+        <div class="bar">
+          <button class="primary" id="run">Сравнить</button
+          ><button id="evaluate">Прогноз по 8 seed</button>
+        </div>
+        <div id="ranges"></div>
+      </section>
+      <section id="train" hidden>
+        <h2>Обучение агента</h2>
+        <div class="controls train">
+          <label
+            >Алгоритм<select id="family">
+              <option value="q">Q-learning</option>
+              <option value="ddqn">Double DQN</option>
+              <option value="ppo">PPO</option>
+            </select></label
+          ><label
+            >Начало<select id="source">
+              <option value="new">С нуля</option>
+              <option value="checkpoint">Из чекпойнта</option>
+            </select></label
+          ><label
+            >Ширина сети<select id="width">
+              <option>32</option>
+              <option selected>64</option>
+              <option>128</option>
+            </select></label
+          >
+          <label
+            >Обучение α<input
+              id="alpha"
+              value="1"
+              type="number"
+              step=".25"
+              min="0"
+              max="100" /></label
+          ><label
+            >Штраф η<input
+              id="eta"
+              value="16"
+              type="number"
+              min="0"
+              max="100" /></label
+          ><label
+            >Плохая секунда β<input
+              id="beta"
+              value="1"
+              type="number"
+              step=".25"
+              min="0"
+              max="100" /></label
+          ><label
+            >Множитель PPO<input
+              id="multiplier"
+              value="1"
+              type="number"
+              min="0"
+              max="100"
+              step=".1" /></label
+          ><label
+            >Шаг PPO<input
+              id="step"
+              value=".01"
+              type="number"
+              step=".001"
+              min="0"
+              max="100" /></label
+          ><label
+            >Бюджет решений<select id="budget">
+              <option>192</option>
+              <option selected>384</option>
+            </select></label
+          >
+        </div>
+        <p class="formula">
+          r = α · ΔB / 64 &nbsp; · &nbsp; c = ΔL − q · ΔN + β · Σ max(0, Lw −
+          ⌊qNw⌋)
+        </p>
+        <div class="bar">
+          <button class="primary" id="start">Новое обучение</button
+          ><button id="next" disabled>+48 решений</button
+          ><button id="auto" disabled>До бюджета</button
+          ><button id="pause" disabled>Пауза</button
+          ><button id="adapt" disabled>Применить новую кривую</button>
+        </div>
+        <div class="bar">
+          <label
+            >Штраф η для второго агента<input
+              id="altEta"
+              type="number"
+              min="0"
+              max="100"
+              value="4" /></label
+          ><button id="pair">Сравнить два штрафа</button>
+        </div>
+        <div id="learning"></div>
+        <div id="pilot"></div>
+      </section>
+      <p id="status" role="status" aria-live="polite"></p>
+      <section id="playback" hidden>
+        <div class="title">
+          <h2>Таймлайн решений</h2>
+          <output id="clock"></output>
+        </div>
+        <div class="bar">
+          <button id="play">Воспроизвести</button
+          ><input
+            type="range"
+            id="time"
+            min="0"
+            max="1000"
+            value="0"
+            aria-label="Общее время"
+          />
+        </div>
+        <div class="legend">
+          <i></i>Инференс <i></i>Микробатч <i></i>Просрочка
+          <small
+            >Верхние штрихи — приходы, нижняя линия — очередь (до 10), точное
+            число в инспекторе.</small
+          >
+        </div>
+        <div id="lanes"></div>
+        <h3>Инспектор решения</h3>
+        <div class="bar">
+          <select id="inspect" aria-label="Стратегия для инспектора"></select
+          ><button id="prev">← Раньше</button><button id="succ">Позже →</button>
+        </div>
+        <div id="detail"></div>
+        <div id="archive"></div>
+      </section>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
