@@ -62,11 +62,27 @@ function policies() {
     (x) => x.value,
   );
 }
+function duelContext() {
+  const policiesText = new Intl.ListFormat("ru", {
+    type: "conjunction",
+  }).format(
+    policies().map((k) =>
+      k === "fixed" ? `фиксированный батч ${num("fixed")}` : names[k],
+    ),
+  );
+  $("duel-context").textContent = policiesText
+    ? `Сравните ${policiesText} на одном потоке запросов. У каждого запроса ${fmt(num("deadline"))} мс на ответ.`
+    : "Выберите две стратегии сравнения в настройках ниже.";
+}
+function runName(key, r) {
+  return r.label || names[key];
+}
 function message(text, error = false) {
   $("status").textContent = text;
   $("compute").hidden = !busy || error || text === "Готово.";
   $("compute").textContent = text;
   $("status").className = error ? "error" : "";
+  $("status").hidden = !error && (text === "Готово." || text === "Вычисление…");
 }
 async function api(route, body = {}) {
   return request(route, { scenario: scenario(), ...body });
@@ -80,7 +96,7 @@ function ready() {
   for (const id of ["start", "pair", "evaluate", "run", "risk"])
     $(id).disabled = busy || loop;
   for (const el of document.querySelectorAll(
-    ".controls input,.controls select,#preset,#fixed,#altEta,#policies input,nav button",
+    "#lab .controls input,#lab .controls select,#preset,#fixed,#altEta,#policies input,#lab [data-tab]",
   ))
     el.disabled = busy || loop;
   $("current").disabled = !live || busy || loop;
@@ -139,15 +155,18 @@ function editor() {
   const bw = w / rates.length;
   rates.forEach((v, i) => {
     const ht = (v * (h - 24)) / 3000;
-    c.fillStyle = i === cursor ? "#5573d4" : "#a0afeb";
+    c.fillStyle = i === cursor ? "#366050" : "#9bb6a0";
     c.fillRect(i * bw + 1, h - 12 - ht, Math.max(1, bw - 2), ht);
-    c.fillStyle = "#244bd3";
+    c.fillStyle = "#355744";
     c.fillRect(i * bw + 1, h - 14 - ht, bw - 2, 2);
   });
   $("end").textContent = fmt(num("duration")) + " с";
   $("hover").textContent =
     `${fmt((cursor * num("duration")) / rates.length, 3)} с · ${rates[cursor]} зап/с`;
 }
+new ResizeObserver(() => {
+  if ($("editor").clientWidth > 0) editor();
+}).observe($("editor").parentElement);
 function resetOutputs() {
   stop();
   compared = null;
@@ -160,6 +179,7 @@ function resetOutputs() {
     message(
       "Нагрузка изменена. Сравните агента сразу или примените кривую для адаптации.",
     );
+  duelContext();
   editor();
 }
 function preset() {
@@ -246,10 +266,12 @@ $("editor").onkeydown = (e) => {
   editor();
 };
 $("preset").onchange = preset;
+$("policies").onchange = duelContext;
 for (const k of ["duration", "seed", "deadline", "limit", "group"])
   $(k).onchange = resetOutputs;
 $("risk").onclick = () =>
   job(async () => {
+    $("traffic-options").open = true;
     const d = await api("risk");
     $("riskout").innerHTML =
       `<h3>Риск блокировки в начале интервала</h3><p>${d.group > 1 ? "Групповые приходы · частота в симуляции" : "Пуассоновские приходы · интеграл интенсивности по опасному окну"}. Чем темнее ячейка, тем выше риск.</p><table class="heat">${d.heat.map((row, i) => `<tr><th>${actions[i + 1]}</th>${row.map((v, j) => `<td title="${fmt((j * num("duration")) / rates.length, 3)} с · ${pct(v)}" style="background:rgb(${Math.round(237 - 160 * v)},${Math.round(242 - 156 * v)},${Math.round(255 - 110 * v)})"></td>`).join("")}</tr>`).join("")}</table>` +
@@ -272,11 +294,93 @@ $("risk").onclick = () =>
         ]),
       ) +
       `<small>${d.trials} контрольных запусков на размер. Модель оценивает любую просрочку до разгрузки очереди. Чем меньше её Brier score, тем точнее прогноз.</small>`;
+    $("riskout").scrollIntoView({ block: "start" });
   });
 function stop() {
   cancelAnimationFrame(frame);
   frame = 0;
   $("play").textContent = "Воспроизвести";
+}
+function renderComparison() {
+  const el = $("comparison-story");
+  el.hidden = tab !== "compare" || !Object.keys(runs).length;
+  if (el.hidden) return;
+  const entries = Object.entries(runs);
+  const counters = entries
+    .map(
+      ([key, r]) =>
+        `<div class="gpu-policy-stat"><h3>${runName(key, r)}</h3><div><strong>${fmt(r.metrics.misses, 0)}</strong><span>просрочек из ${r.metrics.requests}</span></div><p>${speed(r.metrics.examples_per_hour)} млн фоновых примеров/ч</p></div>`,
+    )
+    .join("");
+  el.innerHTML = `<h2>Что получилось</h2><div class="gpu-stats">${counters}</div>`;
+  const requests = entries[0][1].requests;
+  if (!requests.length) {
+    el.insertAdjacentHTML(
+      "beforeend",
+      "<p>В этом эпизоде не пришёл ни один запрос. Увеличьте интенсивность потока или длительность.</p>",
+    );
+    return;
+  }
+  const admissible = entries.filter(([, r]) => r.metrics.passed);
+  if (admissible.length) {
+    const best = admissible.reduce((a, b) =>
+      a[1].metrics.examples_per_hour >= b[1].metrics.examples_per_hour ? a : b,
+    );
+    const verdict =
+      admissible.length === 1
+        ? `Только ${runName(...best)} соблюдает лимит просрочек в этом потоке.`
+        : `${runName(...best)} даёт максимальную измеренную скорость среди стратегий, уложившихся в лимит просрочек.`;
+    el.insertAdjacentHTML("beforeend", `<p class="gpu-verdict">${verdict}</p>`);
+  } else {
+    el.insertAdjacentHTML(
+      "beforeend",
+      '<p class="gpu-verdict">У каждой из выбранных стратегий есть секунда с превышением лимита просрочек.</p>',
+    );
+  }
+  // Prefer one request that actually crosses the deadline under only some policies.
+  let index = requests.findIndex((r, i) =>
+    entries.some(([, run]) => run.requests[i][3] !== r[3]),
+  );
+  const different = index >= 0;
+  if (!different)
+    index = requests.reduce(
+      (best, r, i) =>
+        r[2] - r[0] > requests[best][2] - requests[best][0] ? i : best,
+      0,
+    );
+  const deadline = entries[0][1].deadline;
+  const extent =
+    Math.max(
+      deadline,
+      ...entries.map(([, r]) => r.requests[index][2] - r.requests[index][0]),
+    ) * 1.08;
+  const lanes = entries
+    .map(([key, r]) => {
+      const [arrival, start, end, late] = r.requests[index],
+        wait = start - arrival,
+        work = end - start;
+      const atArrival = r.decisions.findLast((d) => d.t <= arrival);
+      let cause = "Запрос обслужен сразу.";
+      if (wait > 1e-8) {
+        if (atArrival?.batch && atArrival.end > arrival) {
+          cause = `При приходе GPU выполняла батч ${atArrival.batch}. До его конца оставалось ${fmt((atArrival.end - arrival) * 1000)} мс.`;
+        } else cause = "В момент прихода предыдущая очередь ещё обслуживалась.";
+      }
+      return `<div class="gpu-request-row"><div><b>${runName(key, r)}</b><span>${late ? "Опоздал" : "Успел"} · ${fmt((end - arrival) * 1000)} мс</span></div><div class="gpu-response"><i class="wait-part" style="width:${(100 * wait) / extent}%"></i><i class="work-part" style="width:${(100 * work) / extent}%"></i><i class="deadline-mark" style="left:${(100 * deadline) / extent}%"></i></div><small>Ожидание ${fmt(wait * 1000)} мс + инференс ${fmt(work * 1000)} мс. ${cause}</small></div>`;
+    })
+    .join("");
+  el.insertAdjacentHTML(
+    "beforeend",
+    `<div class="gpu-request"><div class="gpu-request-intro"><h3>Один запрос крупным планом</h3><p>Запрос №${index + 1} пришёл на ${fmt(requests[index][0] * 1000)} мс. ${different ? "Хотя запрос один и тот же, стратегии по-разному распорядились свободным временем до его прихода." : "Для разбора выбран запрос с наибольшей задержкой у первой стратегии."}</p><small>Пунктир — дедлайн ${fmt(deadline * 1000)} мс от прихода.</small></div><div>${lanes}</div></div><button id="locate-request">Показать момент прихода ↓</button>`,
+  );
+  $("locate-request").onclick = () => {
+    stop();
+    stamp = requests[index][0];
+    render();
+    $("playback")
+      .querySelector(".gpu-timeline")
+      .scrollIntoView({ block: "start" });
+  };
 }
 function show(data) {
   stop();
@@ -288,13 +392,15 @@ function show(data) {
     0.001,
   );
   stamp = 0;
+  renderComparison();
+  $("axis-end").textContent = fmt(length * 1000) + " мс";
   $("inspect").innerHTML = Object.keys(runs)
-    .map((k) => `<option value="${k}">${names[k]}</option>`)
+    .map((k) => `<option value="${k}">${runName(k, runs[k])}</option>`)
     .join("");
   $("lanes").innerHTML = Object.entries(runs)
     .map(
       ([k, r]) =>
-        `<div class="lane-title"><b>${names[k]} <span class="active-action"></span></b><small>${r.metrics.count} решений · ${r.metrics.misses} просрочек · p99 ${fmt(r.metrics.p99_ms)} мс</small></div><button class="lane" data-k="${k}" aria-label="Выбрать решение ${names[k]}"><canvas data-h="50"></canvas><span class="playhead"></span></button>`,
+        `<div class="lane-title"><b>${runName(k, r)} <span class="active-action"></span></b><small>${r.metrics.count} решений · ${r.metrics.misses} просрочек · p99 ${fmt(r.metrics.p99_ms)} мс</small></div><button class="lane" data-k="${k}" aria-label="Выбрать решение ${names[k]}"><canvas data-h="50"></canvas><span class="playhead"></span></button>`,
     )
     .join("");
   for (const el of document.querySelectorAll(".lane"))
@@ -302,6 +408,7 @@ function show(data) {
       const box = el.getBoundingClientRect();
       $("inspect").value = el.dataset.k;
       stop();
+      $("gpu-inspector").open = true;
       if (e.detail)
         stamp = Math.max(
           0,
@@ -324,17 +431,17 @@ function decisionAt(r) {
 function paintLane(el, r) {
   const [c, w, h] = setup(el.firstElementChild);
   const X = (t) => (t / length) * w;
-  c.fillStyle = "#101a2d";
+  c.fillStyle = "#203330";
   c.fillRect(0, 0, w, h);
   for (const d of r.decisions) {
-    c.fillStyle = d.batch ? "#65dec4" : "#455671";
+    c.fillStyle = d.batch ? "#9fc5aa" : "#50685e";
     const height = d.batch ? 2 + 2 * Math.log2(d.batch / 4) : 2;
     c.fillRect(X(d.t), 36 - height, Math.max(0.7, X(d.end - d.t)), height);
   }
   let q = 0;
   const queue = [];
   for (const [a, s, e, late] of r.requests) {
-    c.fillStyle = late ? "#ffae83" : "#8da7ff";
+    c.fillStyle = late ? "#ffab89" : "#c2cdf3";
     c.fillRect(X(a), 3, 1, 4);
     c.fillRect(X(s), 13, Math.max(0.7, X(e - s)), 8);
     queue.push([a, 1], [s, -1]);
@@ -348,6 +455,17 @@ function paintLane(el, r) {
     c.lineTo(X(t), 48 - Math.min(10, q));
   }
   c.stroke();
+}
+function explainDecision(d) {
+  const idx = d.batch ? actions.indexOf(String(d.batch)) : 0;
+  if (d.probabilities) {
+    return `Для выбранного действия политика PPO дала вероятность ${pct(d.probabilities[idx])}. ${tab === "train" ? "В обучающем эпизоде действие случайно выбирается по этим вероятностям." : "При проверке политика берёт самое вероятное разрешённое действие."}`;
+  }
+  if (d.Q) {
+    const best = Math.max(...d.Q.filter((q, i) => d.mask[i]));
+    return `У выбранного действия оценка Q = ${fmt(d.Q[idx], 3)}. ${d.Q[idx] === best ? "Это максимальная оценка среди доступных действий." : "У другого доступного действия Q выше. В режиме разведки агент может попробовать оба."}`;
+  }
+  return "Фиксированная стратегия при пустой очереди запускает заданный размер батча, пока он помещается в остаток до обновления весов.";
 }
 function render() {
   if (!Object.keys(runs).length) return;
@@ -379,6 +497,7 @@ function render() {
     waiting = r.requests.filter(([a, s]) => a <= stamp && stamp < s).length;
   $("detail").innerHTML =
     `<div class="grid"><div class="card"><strong>Решение ${i + 1} · ${fmt(d.t * 1000, 2)} мс</strong>${d.batch ? "Микробатч " + d.batch : "Ожидание"} · ${fmt((d.end - d.t) * 1000, 2)} мс<br>В очереди на курсоре: ${waiting}</div><div class="card"><strong>Последствия перехода</strong>Ответов ${d.served} · просрочек ${d.missed}<br>Награда ${fmt(d.reward)} · стоимость ${fmt(d.cost)} · сверх бюджета ${d.excess}</div></div>` +
+    `<p class="gpu-decision-why">${explainDecision(d)}</p>` +
     (d.Q || d.probabilities
       ? table(
           ["Действие", ...actions],
@@ -482,11 +601,19 @@ function selectBody() {
 }
 $("run").onclick = () =>
   job(async () => {
-    compared = await api("compare", selectBody());
+    const inputs = selectBody(),
+      deadline = num("deadline") / 1000;
+    compared = await api("compare", inputs);
+    for (const [key, r] of Object.entries(compared)) {
+      r.deadline = deadline;
+      if (key === "fixed") r.label = "Батч " + inputs.fixed;
+    }
     show(compared);
+    $("comparison-story").scrollIntoView({ block: "start" });
   });
 $("evaluate").onclick = () =>
   job(async () => {
+    $("policy-options").open = true;
     const result = await api("evaluate", selectBody());
     const range = (v, f) => v.map((x) => f(x)).join(" / ");
     $("ranges").innerHTML =
@@ -518,6 +645,7 @@ $("evaluate").onclick = () =>
           ),
         ]),
       );
+    $("ranges").scrollIntoView({ block: "start" });
   });
 function plot(canvas, series, target, projection) {
   const [c, w, h] = setup(canvas),
@@ -587,8 +715,10 @@ function learning() {
   const p = predictions[0],
     stats = p.benchmark;
   const cv = validation[0].find((x) => x.decisions === p.target);
+  const rate = p.points.examples_per_hour,
+    advanced = $("forecast-method")?.open;
   $("pilot").innerHTML =
-    `<h3>${p.prefix ? "Прогноз из первых 96 решений" : "Прогноз до первого обновления"} → ${p.target}</h3>` +
+    `<h3>${p.prefix ? "Прогноз из первых 96 решений" : "Прогноз до первого обновления"} → ${p.target}</h3><div class="forecast-key"><strong>${speed(rate.value)} <small>млн примеров/ч</small></strong><p>Ожидаемая скорость фонового обучения к бюджету ${p.target} решений. Диапазон модели: ${speed(rate.low)}–${speed(rate.high)} млн/ч. ${cv ? "Фактическая скорость: " + speed(cv.examples_per_hour) + " млн/ч." : "После обучения здесь появится фактическая скорость."}</p></div><details id="forecast-method" ${advanced ? "open" : ""}><summary>Все метрики, диапазоны и точность прогноза</summary>` +
     table(
       [
         "Метрика",
@@ -619,7 +749,7 @@ function learning() {
         ];
       }),
     ) +
-    `<p>Проверка на ${stats.heldout} целиком отложенных конфигурациях. Золотая отметка на графиках — прогноз и диапазон. Сбор: ${stats.full_runs} полных обучений, ${fmt(stats.collection_decisions)} решений, ${fmt(stats.collection_seconds, 1)} с. При отсеве ниже 4 млн/ч можно было пропустить ${stats.skipped} окончаний, ошибочных отсевов ${stats.false_skips}, экономия ${stats.saved_decisions} решений.</p><small>Диапазоны оценены на калибровочных конфигурациях короткого протокола Tesla T4. В корпусе — старты с нуля, окна 0,3 с, одиночные приходы, D = 12 мс, q = 1%. Для других условий, чекпойнтов и адаптации покрытие неизвестно.</small>`;
+    `<p>Проверка на ${stats.heldout} целиком отложенных конфигурациях. Золотая отметка на графиках — прогноз и диапазон. Сбор: ${stats.full_runs} полных обучений, ${fmt(stats.collection_decisions)} решений, ${fmt(stats.collection_seconds, 1)} с. При отсеве ниже 4 млн/ч можно было пропустить ${stats.skipped} окончаний, ошибочных отсевов ${stats.false_skips}, экономия ${stats.saved_decisions} решений.</p><small>Диапазоны оценены на калибровочных конфигурациях короткого протокола Tesla T4. В корпусе — старты с нуля, окна 0,3 с, одиночные приходы, D = 12 мс, q = 1%. Для других условий, чекпойнтов и адаптации покрытие неизвестно.</small></details>`;
   if (prior && p.prefix) {
     $("pilot").insertAdjacentHTML(
       "beforeend",
@@ -676,6 +806,8 @@ async function start(pair) {
   predictions = [];
   trained = null;
   show(null);
+  $("train").dataset.live = "true";
+  $("start").textContent = "Начать заново";
   stageConfig = JSON.stringify(config());
   await refreshPrediction();
   learning();
@@ -750,17 +882,23 @@ $("budget").onchange = () =>
     await refreshPrediction();
     learning();
   });
-for (const b of document.querySelectorAll("nav button"))
+for (const b of document.querySelectorAll("#lab [data-tab]"))
   b.onclick = () => {
     tab = b.dataset.tab;
     document.body.dataset.tab = tab;
-    for (const btn of document.querySelectorAll("nav button"))
+    for (const btn of document.querySelectorAll("#lab [data-tab]"))
       btn.setAttribute("aria-pressed", String(btn === b));
     $("compare").hidden = tab !== "compare";
     $("train").hidden = tab !== "train";
     show(tab === "compare" ? compared : trained);
     if (tab === "train") learning();
   };
+$("gpu-inspector").addEventListener("toggle", () => {
+  if ($("gpu-inspector").open) {
+    $("archive").dataset.key = "";
+    render();
+  }
+});
 window.addEventListener("resize", () => {
   editor();
   render();
@@ -781,11 +919,9 @@ function screen() {
     page.hidden = route !== name;
     if (!page.hidden && !page.childElementCount) environmentPage(page, name);
   }
+  const atHome = !$("hub").hidden;
+  $("home-link").hidden = !atHome;
   $("course-link").hidden = $("lab-link").hidden = !gpu;
-  $("home-link").setAttribute(
-    "aria-current",
-    $("hub").hidden ? "false" : "page",
-  );
   $("lab-link").setAttribute("aria-current", lab ? "page" : "false");
   $("course-link").setAttribute("aria-current", lessons ? "page" : "false");
   if (lab) {
@@ -803,8 +939,14 @@ course(async (family, value) => {
     document.querySelector('[data-tab="compare"]').click();
     $("preset").value = "peak";
     preset();
-    if (family === "fixed") $("risk").click();
-    else $("evaluate").click();
+    if (family === "fixed") {
+      $("traffic-options").open = true;
+      await $("risk").onclick();
+      $("riskout").scrollIntoView({ block: "center" });
+    } else {
+      await $("evaluate").onclick();
+      $("ranges").scrollIntoView({ block: "center" });
+    }
     return;
   }
   document.querySelector('[data-tab="train"]').click();
@@ -815,15 +957,37 @@ course(async (family, value) => {
   if (family === "q") {
     $("eta").value = value;
     $("altEta").value = value === 0 ? 4 : 0;
-    $("pair").click();
-  } else
-    await job(async () => {
-      await start(false);
-      await advance();
-    });
-  $("train").scrollIntoView({ block: "start" });
+  }
+  await job(async () => {
+    await start(family === "q");
+    await advance();
+    if (family === "q") {
+      $("learning").scrollIntoView({ block: "start" });
+      return;
+    }
+    const firstUpdate = runs.current?.decisions.find(
+      (d) => d.updates_after > d.updates,
+    );
+    if (firstUpdate) stamp = firstUpdate.t;
+    $("gpu-inspector").open = true;
+    render();
+    $("gpu-inspector").scrollIntoView({ block: "start" });
+  });
 });
-window.addEventListener("hashchange", screen);
+let enterTrail = false;
+$("start-trail").addEventListener("click", (event) => {
+  enterTrail =
+    !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+});
+window.addEventListener("hashchange", () => {
+  screen();
+  if (location.hash === "#experiments") $("experiments").scrollIntoView();
+  else window.scrollTo(0, 0);
+  if (enterTrail && location.hash === "#grid") {
+    $("grid-page").querySelector("[data-primary]")?.click();
+  }
+  enterTrail = false;
+});
 screen();
 window.addEventListener("pagehide", (e) => {
   if (!e.persisted) for (const id of sessions) closeSession(id);

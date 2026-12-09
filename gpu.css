@@ -1,0 +1,423 @@
+#lab {
+  --sage: #336557;
+  --ink: #232a24;
+  --accent: #ad512f;
+  --edge: #d7d9cc;
+  --tint: #e7ece2;
+  color: var(--ink);
+  max-width: 1160px;
+}
+#lab section {
+  border: 1px solid var(--edge);
+  background: #fffef9;
+  border-radius: 17px;
+  padding: clamp(20px, 3vw, 34px);
+  margin-bottom: 14px;
+}
+#lab .gpu-head {
+  margin: 24px 0;
+}
+#lab .gpu-head h1,
+#lab .gpu-lead h2,
+#lab #train > h2,
+#lab #comparison-story > h2,
+#lab .gpu-timeline h2 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.043em;
+  line-height: 1.04;
+}
+#lab .gpu-head h1 {
+  font-size: clamp(40px, 6.1vw, 76px);
+  margin: 13px 0 12px;
+}
+#lab .gpu-head p {
+  max-width: 65ch;
+  font-size: clamp(16px, 1.3vw, 19px);
+  color: #4d554c;
+}
+#lab .gpu-back {
+  color: var(--sage);
+  text-decoration: none;
+  font-size: 14px;
+}
+#lab a:hover {
+  text-decoration: underline;
+}
+#lab nav.gpu-tabs {
+  gap: 4px;
+  padding: 3px;
+  border-radius: 24px;
+  border: 1px solid var(--edge);
+  background: #eeeee6;
+  width: fit-content;
+  margin: 20px 0;
+}
+#lab nav.gpu-tabs button {
+  color: #465046;
+  font-size: 14px;
+  background: none;
+  border: 0;
+  border-radius: 22px;
+  padding: 7px 15px;
+}
+#lab nav.gpu-tabs button[aria-pressed="true"] {
+  background: #fffefa;
+  color: #233b30;
+  box-shadow: 0 1px 3px #162c1c24;
+}
+#lab .gpu-experiment {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: clamp(24px, 6vw, 72px);
+  align-items: center;
+}
+#lab .gpu-lead h2,
+#lab #train > h2,
+#lab #comparison-story > h2,
+#lab .gpu-timeline h2 {
+  font-size: clamp(27px, 3.8vw, 45px);
+  margin-bottom: 12px;
+}
+#lab .gpu-lead p,
+#lab #train > p,
+#lab .gpu-timeline > p {
+  max-width: 61ch;
+  color: #50574d;
+}
+#lab button {
+  border-radius: 8px;
+  color: #2e493e;
+  background: #fffefa;
+  border-color: var(--edge);
+}
+#lab button:hover:enabled {
+  background: #ecf0e9;
+}
+#lab button.primary {
+  background: var(--sage);
+  color: #fff;
+  border-color: var(--sage);
+  padding: 11px 18px;
+}
+#lab button.primary:hover:enabled {
+  background: #254f44;
+}
+#lab #run {
+  margin-top: 19px;
+}
+#lab .gpu-figure {
+  background: #f0f3e9;
+  border-radius: 13px;
+  margin: 0;
+  padding: 16px;
+  min-width: 0;
+}
+#lab .gpu-figure figcaption {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+#lab .gpu-figure figcaption span {
+  font-weight: 400;
+  color: #5a6256;
+}
+#lab #editor {
+  background: transparent;
+}
+#lab .gpu-disclosure {
+  border-top: 1px solid var(--edge);
+  padding-top: 13px;
+  margin: 19px 0 0;
+}
+#lab .gpu-disclosure > summary,
+#lab details > summary {
+  color: #375446;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.45;
+}
+#lab .gpu-disclosure[open] > summary {
+  margin-bottom: 13px;
+}
+#lab .gpu-settings {
+  background: #eeeee6;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 13px 20px;
+  margin: 0 0 16px;
+}
+#lab .gpu-settings .controls {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  margin: 12px 0 16px;
+}
+#lab .gpu-presets {
+  max-width: 230px;
+  margin-top: 12px;
+}
+#lab #policies {
+  margin: 6px 0 14px;
+}
+#lab .gpu-basic {
+  display: flex;
+  gap: 16px;
+}
+#lab #train .gpu-training-actions {
+  margin: 20px 0;
+}
+#lab #train:not([data-live]) :is(#next, #auto, #adapt, #pause),
+#lab #pause:disabled {
+  display: none;
+}
+#lab #train[data-live] #next {
+  background: var(--sage);
+  color: white;
+  border-color: var(--sage);
+  order: -1;
+}
+#lab #train[data-live] #start {
+  background: transparent;
+  border-color: var(--edge);
+  color: var(--sage);
+  padding: 7px 13px;
+}
+#lab #train :is(.formula, .card, #pilot .forecast-key) {
+  background: #f1f2eb;
+}
+#lab #train .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#lab #pilot details,
+#lab #archive {
+  margin-top: 16px;
+}
+#lab #pilot .forecast-key {
+  border-left: 3px solid var(--accent);
+  padding: 14px 18px;
+  border-radius: 4px;
+}
+#lab .forecast-key strong {
+  font:
+    400 36px/1.1 Georgia,
+    serif;
+  color: #304c3c;
+}
+#lab .forecast-key small {
+  font: 500 14px system-ui;
+}
+#lab .forecast-key p {
+  margin-top: 7px;
+}
+#lab .gpu-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 13px;
+  margin: 20px 0;
+}
+#lab .gpu-policy-stat {
+  flex: 1 1 155px;
+  border-left: 2px solid #aac2ad;
+  padding: 4px 10px 4px 16px;
+}
+#lab .gpu-policy-stat h3 {
+  margin: 0 0 3px;
+  font-size: 15px;
+}
+#lab .gpu-policy-stat strong {
+  font:
+    400 clamp(31px, 4vw, 47px) Georgia,
+    serif;
+  letter-spacing: -0.04em;
+}
+#lab .gpu-policy-stat span {
+  font-size: 13px;
+  color: #596152;
+  margin-left: 8px;
+}
+#lab .gpu-policy-stat p {
+  font-size: 14px;
+}
+#lab .gpu-request {
+  background: #edf1e8;
+  border-radius: 12px;
+  padding: clamp(14px, 2.2vw, 24px);
+  display: grid;
+  grid-template-columns: 0.75fr 1.25fr;
+  gap: clamp(16px, 4vw, 45px);
+}
+#lab .gpu-request-intro h3 {
+  font:
+    400 26px/1.1 Georgia,
+    serif;
+  margin: 0 0 9px;
+}
+#lab .gpu-request-intro small {
+  display: block;
+  margin-top: 12px;
+}
+#lab .gpu-request-row + .gpu-request-row {
+  margin-top: 14px;
+}
+#lab .gpu-request-row > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#lab .gpu-request-row > div:first-child span,
+#lab .gpu-request-row small {
+  font-size: 13px;
+}
+#lab .gpu-response {
+  height: 13px;
+  display: flex;
+  position: relative;
+  background: #dce1d7;
+  border-radius: 3px;
+  margin: 7px 0;
+  overflow: visible;
+}
+#lab .wait-part {
+  background: #bd7353;
+}
+#lab .work-part {
+  background: #3e7360;
+  min-width: 1px;
+}
+#lab .deadline-mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  border-left: 2px dashed #28382f;
+}
+#lab #locate-request {
+  margin: 14px 0 22px;
+}
+#lab .gpu-timeline {
+  scroll-margin: 20px;
+}
+#lab #clock {
+  font:
+    500 14px ui-monospace,
+    monospace;
+}
+#lab .gpu-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+  font-size: 13px;
+  color: #444c41;
+}
+#lab .gpu-keys span:before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 7px;
+  border-radius: 1px;
+  margin-right: 5px;
+}
+#lab .key-infer:before {
+  background: #99a8dd;
+}
+#lab .key-train:before {
+  background: #79a383;
+}
+#lab .key-miss:before {
+  background: #d38464;
+}
+#lab .key-queue:before {
+  background: #b3a959;
+}
+#lab .lane {
+  border-radius: 5px;
+}
+#lab .lane-title small,
+#lab .active-action {
+  color: #596354;
+}
+#lab label,
+#lab p,
+#lab small {
+  color: #4c564c;
+}
+#lab select,
+#lab input:not([type="checkbox"]):not([type="range"]) {
+  border-color: #b9c3b9;
+  color: #27372c;
+}
+#lab .gpu-figure #hover {
+  text-align: center;
+}
+#lab .gpu-figure .ends {
+  font-size: 11px;
+}
+#lab #gpu-inspector .card {
+  background: #edf1e8;
+}
+#lab #status:not([hidden]) {
+  min-height: 0;
+}
+#lab summary:focus-visible,
+#lab button:focus-visible,
+#lab canvas:focus-visible {
+  outline-color: var(--sage);
+}
+body[data-tab="train"] #lab:has(#playback:not([hidden])) {
+  display: block;
+}
+body[data-tab="train"] #lab #playback {
+  position: static;
+}
+@media (min-width: 1050px) {
+  body[data-tab="train"] #lab:has(#playback:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    column-gap: 20px;
+  }
+  body[data-tab="train"]
+    #lab
+    :is(.gpu-head, .gpu-tabs, .gpu-settings, #status) {
+    grid-column: 1/-1;
+    grid-row: auto;
+  }
+  body[data-tab="train"] #lab #train {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  body[data-tab="train"] #lab #playback {
+    grid-column: 2;
+    grid-row: auto;
+    position: sticky;
+    top: 15px;
+  }
+}
+@media (max-width: 720px) {
+  #lab .gpu-experiment,
+  #lab .gpu-request {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  #lab .gpu-basic {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #lab .gpu-figure {
+    padding: 12px;
+  }
+  #lab .gpu-head h1 {
+    margin-top: 8px;
+  }
+}
+
+#lab #comparison-story,
+#lab #ranges,
+#lab #riskout {
+  scroll-margin-top: 24px;
+}
+
+#lab .gpu-verdict {margin:0 0 16px;font-weight:600;color:#304c3c}
+#lab .gpu-decision-why {margin:12px 0}

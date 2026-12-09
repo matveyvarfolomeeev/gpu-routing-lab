@@ -1,0 +1,313 @@
+@font-face {
+  font-family: "Lab Lora";
+  src: url("./Lora.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+:root {
+  --paper: #f6f4ee;
+  --ink: #202820;
+  --muted: #586056;
+  --line: #d8d8ce;
+  --blue: #336557;
+  --display: "Lab Lora", Georgia, serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+::selection {
+  background: #d6dfc9;
+  color: #243829;
+}
+:focus-visible {
+  outline: 3px solid #347464;
+  outline-offset: 3px;
+}
+header.masthead {
+  padding: 0 max(calc((100vw - 1200px) / 2), 5vw);
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  gap: 14px;
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  text-decoration: none;
+  font: 550 21px/1 var(--display);
+  letter-spacing: -0.05em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.wordmark img {
+  display: block;
+  width: 31px;
+  height: 31px;
+}
+header.masthead .page-links a {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  background: transparent;
+  color: var(--muted);
+  padding: 7px 10px;
+  text-decoration: none;
+  border: 0;
+  border-radius: 4px;
+}
+header.masthead .page-links a:hover {
+  color: var(--ink);
+  background: #e8e9df;
+}
+header.masthead .page-links a[aria-current="page"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+#hub.atlas {
+  max-width: 1328px;
+  margin: 0 auto 72px;
+  padding: 0 clamp(20px, 5vw, 64px);
+}
+.lead-story {
+  display: grid;
+  grid-template-columns: 0.91fr 1.09fr;
+  align-items: center;
+  gap: 8px;
+  min-height: clamp(420px, 40vw, 590px);
+  padding: 38px 0;
+}
+.lead-text h1 {
+  font: 400 clamp(50px, 5.25vw, 80px) / 1.04 var(--display);
+  letter-spacing: -0.065em;
+  text-wrap: balance;
+  color: #243128;
+}
+.lead-text p {
+  font-size: clamp(17px, 1.35vw, 20px);
+  line-height: 1.56;
+  color: #525c51;
+  max-width: 38ch;
+  margin: 22px 0 29px;
+}
+.atlas-start {
+  background: #264d3e;
+  color: white;
+  text-decoration: none;
+  font-size: 16px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 23px;
+  border-radius: 99px;
+  min-height: 49px;
+  padding: 11px 22px;
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease;
+}
+.atlas-start:hover {
+  background: #193d2e;
+  transform: translateY(-1px);
+}
+.atlas-start span {
+  font-size: 21px;
+  line-height: 1;
+}
+.trail-cover {
+  margin: 0;
+  align-self: center;
+  position: relative;
+}
+.trail-cover img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.trail-cover figcaption {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 4px 0 0;
+}
+.ink-route {
+  width: 19px;
+  border-top: 3px solid #af6044;
+  border-radius: 2px;
+}
+.ink-route.around {
+  border-color: #50786a;
+  margin-left: 12px;
+}
+.other-studies {
+  border-top: 1px solid #b9bdb0;
+  padding-top: 23px;
+  scroll-margin-top: 12px;
+}
+.other-studies > h2 {
+  font: 400 clamp(27px, 2.4vw, 36px) / 1.2 var(--display);
+  letter-spacing: -0.045em;
+  margin-bottom: 16px;
+  color: var(--ink);
+}
+.study-index {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.study-entry {
+  display: grid;
+  grid-template-columns: clamp(84px, 9vw, 140px) 1fr auto;
+  align-items: center;
+  text-decoration: none;
+  gap: 18px;
+  color: var(--ink);
+  padding: 14px 22px 16px 0;
+}
+.study-entry + .study-entry {
+  border-left: 1px solid var(--line);
+  padding-left: 22px;
+  padding-right: 2px;
+}
+.study-entry img {
+  width: 100%;
+  height: 100px;
+  object-fit: contain;
+  transition: transform 0.25s ease;
+}
+.study-entry:hover img {
+  transform: translateY(-3px);
+}
+.study-entry h3 {
+  margin: 0;
+  font: 500 clamp(20px, 1.65vw, 26px) / 1.2 var(--display);
+  letter-spacing: -0.04em;
+}
+.study-entry p {
+  margin: 7px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+  max-width: 31ch;
+}
+.link-arrow {
+  align-self: start;
+  margin-top: 8px;
+  color: #42705c;
+  font-size: 19px;
+}
+@media (min-width: 1450px) {
+  .lead-story {
+    padding: 50px 0;
+    min-height: 600px;
+  }
+}
+@media (max-width: 850px) {
+  .lead-text h1 {
+    font-size: clamp(42px, 6.6vw, 58px);
+  }
+  .study-entry {
+    gap: 10px;
+    grid-template-columns: 74px 1fr auto;
+  }
+  .study-entry + .study-entry {
+    padding-left: 12px;
+  }
+  .lead-text p {
+    font-size: 17px;
+  }
+}
+@media (max-width: 640px) {
+  header.masthead {
+    height: auto;
+    min-height: 56px;
+    padding: 9px 16px;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .wordmark {
+    font-size: 18px;
+    gap: 7px;
+  }
+  .wordmark img {
+    width: 24px;
+    height: 24px;
+  }
+  header.masthead .page-links a {
+    font-size: 12px;
+    padding: 5px 6px;
+  }
+  .masthead .page-links {
+    gap: 1px;
+  }
+  #hub.atlas {
+    padding: 0 20px;
+    margin-bottom: 35px;
+  }
+  .lead-story {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 32px 0 24px;
+  }
+  .lead-text h1 {
+    font-size: clamp(41px, 10.6vw, 62px);
+  }
+  .lead-text p {
+    margin: 13px 0 17px;
+    font-size: 16px;
+    max-width: 40ch;
+  }
+  .atlas-start {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .trail-cover {
+    width: min(95%, 440px);
+    margin: 0 auto;
+  }
+  .trail-cover figcaption {
+    font-size: 11px;
+    margin-top: 0;
+  }
+  .study-index {
+    grid-template-columns: 1fr;
+  }
+  .study-entry,
+  .study-entry + .study-entry {
+    padding: 12px 0;
+    border-left: 0;
+    grid-template-columns: 92px 1fr auto;
+    gap: 15px;
+  }
+  .study-entry + .study-entry {
+    border-top: 1px solid var(--line);
+  }
+  .study-entry img {
+    height: 74px;
+  }
+  .other-studies {
+    padding-top: 17px;
+  }
+  .other-studies > h2 {
+    margin-bottom: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atlas-start,
+  .study-entry img {
+    transition: none;
+  }
+}

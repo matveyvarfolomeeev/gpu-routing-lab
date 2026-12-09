@@ -3,104 +3,178 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="./mark.png" />
     <meta
       name="description"
       content="Три среды для экспериментов с обучением с подкреплением. Сравните стратегии разведки, Q-learning и SARSA, затем исследуйте планирование GPU с Double DQN и PPO."
     />
-    <title>RL Лаборатория · Интерактивные среды</title>
+    <title>RL Лаборатория — как агент учится выбирать</title>
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./lesson.css" />
+    <link
+      rel="preload"
+      href="./Lora.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link rel="stylesheet" href="./atlas.css" />
+    <link rel="stylesheet" href="./environments.css" />
+    <link rel="stylesheet" href="./course.css" />
+    <link rel="stylesheet" href="./gpu.css" />
   </head>
   <body>
-    <header>
-      <a class="brand" href="#home"
-        ><strong>RL<span> Лаборатория</span></strong></a
+    <header class="masthead">
+      <a class="wordmark" href="#home" aria-label="RL Лаборатория, главная"
+        ><img src="./mark.png" width="32" height="32" alt="" />RL Лаборатория</a
       >
       <div class="page-links">
-        <a id="home-link" href="#home">Все среды</a
+        <a id="home-link" href="#experiments">Другие опыты</a
         ><a id="course-link" href="#course" hidden>Уроки GPU</a
         ><a id="lab-link" href="#lab" hidden>Симулятор GPU</a>
       </div>
     </header>
-    <div id="hub" class="school">
-      <div class="intro env-intro">
-        <div>
-          <h1>Как агент учится выбирать?</h1>
+    <main id="hub" class="atlas">
+      <div class="lead-story">
+        <div class="lead-text">
+          <h1>
+            Как агент<br />учится выбирать<span aria-hidden="true">?</span>
+          </h1>
           <p>
-            Сделайте прогноз, запустите две стратегии в одной среде и
-            проследите, как награда меняет следующее решение.
+            Два агента идут к одной цели. Один рискует у края обрыва, другой
+            ищет обход. Посмотрите, как они этому научились.
           </p>
+          <a class="atlas-start" id="start-trail" href="#grid"
+            >Запустить первый опыт <span aria-hidden="true">→</span></a
+          >
+        </div>
+        <figure class="trail-cover">
+          <img
+            src="./trail.webp"
+            width="1217"
+            height="818"
+            fetchpriority="high"
+            alt="Рельефная модель обрыва с двумя тропами от стартовой фишки до цели."
+          />
+          <figcaption>
+            <span class="ink-route direct"></span>Вдоль края
+            <span class="ink-route around"></span>В обход
+          </figcaption>
+        </figure>
+      </div>
+      <div id="experiments" class="other-studies">
+        <h2>Другие опыты</h2>
+        <div class="study-index">
+          <a href="#bandit" class="study-entry"
+            ><img src="./bandit.webp" width="520" height="307" alt="" />
+            <div>
+              <h3>Три автомата</h3>
+              <p>
+                Когда стоит попробовать действие, которое пока кажется хуже?
+              </p>
+            </div>
+            <span class="link-arrow" aria-hidden="true">↗</span></a
+          >
+          <a href="#lab" class="study-entry"
+            ><img src="./chip.webp" width="520" height="330" alt="" />
+            <div>
+              <h3>Общая GPU</h3>
+              <p>
+                Сколько фоновой работы можно выполнить, пока запрос ждёт ответа?
+              </p>
+            </div>
+            <span class="link-arrow" aria-hidden="true">↗</span></a
+          >
         </div>
       </div>
-      <h2 class="env-heading">Выберите среду</h2>
-      <div class="env-catalog">
-        <a href="#bandit"
-          ><small>Разведка и использование опыта</small>
-          <h2>Три автомата</h2>
-          <p>
-            Откуда узнать, что другой автомат выгоднее, если всё время выбирать
-            знакомый?
-          </p>
-          <b>Сравнить стратегии →</b></a
-        >
-        <a href="#grid"
-          ><small>Последовательность решений</small>
-          <h2>Тропа у обрыва</h2>
-          <p>
-            Почему Q-learning и SARSA могут выбрать разные пути к одному выходу?
-          </p>
-          <b>Пройти маршрут →</b></a
-        >
-        <a href="#course"
-          ><small>Планирование под нагрузкой</small>
-          <h2>Общая GPU</h2>
-          <p>
-            Когда отдать GPU обучению, если в любой момент может прийти запрос с
-            дедлайном?
-          </p>
-          <b>Исследовать планировщик →</b></a
-        >
-      </div>
-    </div>
+    </main>
     <div id="bandit-page" class="school sandbox" hidden></div>
     <div id="grid-page" class="school sandbox" hidden></div>
     <div id="school" hidden class="school" tabindex="-1">
-      <div class="intro">
-        <div>
-          <h1>Кому отдать GPU?</h1>
-          <p>
-            Запрос ждёт ответа, а фоновая модель хочет учиться. Примите решение
-            сами, затем проверьте, как эту задачу решают три алгоритма обучения
-            с подкреплением.
-          </p>
-        </div>
-        <div class="scope" aria-label="Схема чередования работ">
-          <p>Свободное окно</p>
-          <div class="track" aria-hidden="true">
-            <i></i><i></i><i></i><i></i><i></i><i></i>
-          </div>
-          <p>Во время всплеска запросов</p>
-          <div class="track burst" aria-hidden="true">
-            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-          </div>
-          <footer>Бирюзовый — обучение · голубой — инференс</footer>
-        </div>
-      </div>
-      <div class="course-head">
-        <h2>Пять коротких опытов</h2>
-        <output id="progress"></output>
+      <div class="story-top">
+        <a href="#home">← Все среды</a><span>Общая GPU</span
+        ><output id="progress"></output>
       </div>
       <div id="course"></div>
     </div>
     <main id="lab" hidden tabindex="-1">
       <div id="compute" role="status" hidden></div>
-      <section>
-        <div class="title">
-          <div>
-            <h1>Профиль нагрузки</h1>
-            <p>Нарисуйте интенсивность запросов или выберите готовую кривую.</p>
+      <div class="gpu-head">
+        <div>
+          <a href="#experiments" class="gpu-back">← Все среды</a>
+          <h1>Одна GPU, две задачи</h1>
+          <p>
+            Пока запросов нет, на видеокарте учится фоновая модель. Какой объём
+            работы ей дать, чтобы следующий запрос успел получить ответ?
+          </p>
+        </div>
+      </div>
+      <nav class="gpu-tabs" aria-label="Режим работы">
+        <button data-tab="compare" aria-pressed="true">
+          Сравнение стратегий</button
+        ><button data-tab="train" aria-pressed="false">Обучение агента</button>
+      </nav>
+      <section id="compare">
+        <div class="gpu-experiment">
+          <div class="gpu-lead">
+            <h2>Кто успеет к дедлайну?</h2>
+            <p id="duel-context"></p>
+            <button class="primary" id="run">
+              Запустить сравнение <span aria-hidden="true">→</span>
+            </button>
           </div>
+          <figure class="gpu-figure">
+            <figcaption>Поток запросов <span>запросов/с</span></figcaption>
+            <canvas
+              id="editor"
+              height="150"
+              tabindex="0"
+              aria-label="Изменить поток. Стрелки вправо и влево выбирают интервал, вверх и вниз меняют интенсивность."
+            ></canvas>
+            <div class="ends">
+              <span>0 с</span><span id="hover"></span><span id="end"></span>
+            </div>
+          </figure>
+        </div>
+        <details class="gpu-disclosure" id="policy-options">
+          <summary>Выбрать другие стратегии</summary>
+          <div class="bar" id="policies">
+            <label
+              ><input
+                type="checkbox"
+                value="fixed"
+                checked
+              />Фиксированный</label
+            ><select id="fixed" aria-label="Фиксированный микробатч">
+              <option>8</option>
+              <option>16</option>
+              <option>32</option>
+              <option>64</option>
+              <option selected>128</option>
+            </select>
+            <label><input type="checkbox" value="q" checked />Q-learning</label
+            ><label><input type="checkbox" value="ddqn" />Double DQN</label
+            ><label><input type="checkbox" value="ppo" />PPO</label
+            ><label
+              ><input
+                id="current"
+                type="checkbox"
+                value="current"
+                disabled
+              />Учебный агент</label
+            >
+          </div>
+          <button id="evaluate">Оценить разброс по восьми потокам</button>
+        </details>
+        <div id="ranges"></div>
+      </section>
+      <details class="gpu-disclosure gpu-settings" id="traffic-options">
+        <summary>Изменить нагрузку и дедлайн</summary>
+        <p>
+          Выберите готовый профиль. На вкладке сравнения можно нарисовать свой
+          поток прямо на графике.
+        </p>
+        <div class="gpu-presets">
           <label
             >Форма нагрузки<select id="preset">
               <option value="peak">Один всплеск</option>
@@ -111,106 +185,55 @@
             </select></label
           >
         </div>
-        <div class="editor">
-          <div>
-            <div class="axis">Интенсивность, запросов/с</div>
-            <canvas
-              id="editor"
-              height="150"
-              tabindex="0"
-              aria-label="Редактор нагрузки. Стрелки влево и вправо выбирают интервал, вверх и вниз меняют интенсивность."
-            ></canvas>
-            <div class="ends">
-              <span>0 с</span><span id="hover"></span><span id="end"></span>
-            </div>
-          </div>
-          <div class="controls">
-            <label
-              >Seed<input
-                id="seed"
-                type="number"
-                min="0"
-                max="2147483647"
-                value="42" /></label
-            ><label
-              >Длительность, с<input
-                id="duration"
-                type="number"
-                min=".1"
-                max="3"
-                step=".1"
-                value="1" /></label
-            ><label
-              >Дедлайн, мс<input
-                id="deadline"
-                type="number"
-                min="1"
-                max="100"
-                value="12" /></label
-            ><label
-              >Лимит за секунду, %<input
-                id="limit"
-                type="number"
-                min="0"
-                max="100"
-                step=".1"
-                value="1" /></label
-            ><label
-              >Приходы<select id="group">
-                <option value="1">По одному</option>
-                <option value="2">Парами</option>
-                <option value="4">По четыре</option>
-              </select></label
-            >
-          </div>
-        </div>
-        <div class="riskline">
-          <button id="risk">Оценить риск на кривой</button
-          ><small>Пустая очередь · до обучения</small>
-        </div>
-        <div id="riskout"></div>
-      </section>
-      <nav aria-label="Режим работы">
-        <button data-tab="compare" aria-pressed="true">
-          Сравнение стратегий</button
-        ><button data-tab="train" aria-pressed="false">
-          Обучение и прогноз
-        </button>
-      </nav>
-      <section id="compare">
-        <h2>Один поток для всех стратегий</h2>
-        <div class="bar" id="policies">
+        <div class="controls">
           <label
-            ><input type="checkbox" value="fixed" checked />Фиксированный</label
-          ><select id="fixed" aria-label="Фиксированный микробатч">
-            <option>8</option>
-            <option>16</option>
-            <option selected>32</option>
-            <option>64</option>
-            <option>128</option>
-          </select>
-          <label><input type="checkbox" value="q" checked />Q-learning</label
+            >Seed<input
+              id="seed"
+              type="number"
+              min="0"
+              max="2147483647"
+              value="42" /></label
           ><label
-            ><input type="checkbox" value="ddqn" checked />Double DQN</label
-          ><label><input type="checkbox" value="ppo" checked />PPO</label
+            >Длительность, с<input
+              id="duration"
+              type="number"
+              min=".1"
+              max="3"
+              step=".1"
+              value="1" /></label
           ><label
-            ><input
-              id="current"
-              type="checkbox"
-              value="current"
-              disabled
-            />Учебный агент</label
+            >Дедлайн, мс<input
+              id="deadline"
+              type="number"
+              min="1"
+              max="100"
+              value="12" /></label
+          ><label
+            >Лимит за секунду, %<input
+              id="limit"
+              type="number"
+              min="0"
+              max="100"
+              step=".1"
+              value="1" /></label
+          ><label
+            >Приходы<select id="group">
+              <option value="1">По одному</option>
+              <option value="2">Парами</option>
+              <option value="4">По четыре</option>
+            </select></label
           >
         </div>
-        <div class="bar">
-          <button class="primary" id="run">Сравнить</button
-          ><button id="evaluate">Прогноз по 8 seed</button>
-        </div>
-        <div id="ranges"></div>
-      </section>
+        <button id="risk">Оценить риск до обучения</button>
+        <div id="riskout"></div>
+      </details>
       <section id="train" hidden>
-        <h2>Обучение агента</h2>
-        <div class="controls train">
+        <h2>Как агент меняет решение?</h2>
+        <p>
+          Запустите обучение. Сначала появится прогноз для начальных весов,
+          затем можно будет принять 48 решений и увидеть первое изменение.
+        </p>
+        <div class="controls train gpu-basic">
           <label
             >Алгоритм<select id="family">
               <option value="q">Q-learning</option>
@@ -222,115 +245,135 @@
               <option value="new">С нуля</option>
               <option value="checkpoint">Из чекпойнта</option>
             </select></label
-          ><label
-            >Ширина сети<select id="width">
-              <option>32</option>
-              <option selected>64</option>
-              <option>128</option>
-            </select></label
-          >
-          <label
-            >Обучение α<input
-              id="alpha"
-              value="1"
-              type="number"
-              step=".25"
-              min="0"
-              max="100" /></label
-          ><label
-            >Штраф η<input
-              id="eta"
-              value="16"
-              type="number"
-              min="0"
-              max="100" /></label
-          ><label
-            >Плохая секунда β<input
-              id="beta"
-              value="1"
-              type="number"
-              step=".25"
-              min="0"
-              max="100" /></label
-          ><label
-            >Множитель PPO<input
-              id="multiplier"
-              value="1"
-              type="number"
-              min="0"
-              max="100"
-              step=".1" /></label
-          ><label
-            >Шаг PPO<input
-              id="step"
-              value=".01"
-              type="number"
-              step=".001"
-              min="0"
-              max="100" /></label
-          ><label
-            >Бюджет решений<select id="budget">
-              <option>192</option>
-              <option selected>384</option>
-            </select></label
           >
         </div>
-        <p class="formula">
-          r = α · ΔB / 64 &nbsp; · &nbsp; c = ΔL − q · ΔN + β · Σ max(0, Lw −
-          ⌊qNw⌋)
-        </p>
-        <div class="bar">
-          <button class="primary" id="start">Новое обучение</button
+        <details class="gpu-disclosure" id="training-options">
+          <summary>Параметры обучения и награды</summary>
+          <div class="controls train">
+            <label
+              >Ширина сети<select id="width">
+                <option>32</option>
+                <option selected>64</option>
+                <option>128</option>
+              </select></label
+            >
+            <label
+              >Обучение α<input
+                id="alpha"
+                value="1"
+                type="number"
+                step=".25"
+                min="0"
+                max="100" /></label
+            ><label
+              >Штраф η<input
+                id="eta"
+                value="16"
+                type="number"
+                min="0"
+                max="100" /></label
+            ><label
+              >Плохая секунда β<input
+                id="beta"
+                value="1"
+                type="number"
+                step=".25"
+                min="0"
+                max="100" /></label
+            ><label
+              >Множитель PPO<input
+                id="multiplier"
+                value="1"
+                type="number"
+                min="0"
+                max="100"
+                step=".1" /></label
+            ><label
+              >Шаг PPO<input
+                id="step"
+                value=".01"
+                type="number"
+                step=".001"
+                min="0"
+                max="100" /></label
+            ><label
+              >Бюджет решений<select id="budget">
+                <option>192</option>
+                <option selected>384</option>
+              </select></label
+            >
+          </div>
+          <p class="formula">
+            r = α · ΔB / 64 &nbsp; · &nbsp; c = ΔL − q · ΔN + β · Σ max(0, Lw −
+            ⌊qNw⌋)
+          </p>
+        </details>
+        <div class="bar gpu-training-actions">
+          <button class="primary" id="start">Начать обучение</button
           ><button id="next" disabled>+48 решений</button
           ><button id="auto" disabled>До бюджета</button
           ><button id="pause" disabled>Пауза</button
           ><button id="adapt" disabled>Применить новую кривую</button>
         </div>
-        <div class="bar">
-          <label
-            >Штраф η для второго агента<input
-              id="altEta"
-              type="number"
-              min="0"
-              max="100"
-              value="4" /></label
-          ><button id="pair">Сравнить два штрафа</button>
-        </div>
-        <div id="learning"></div>
+        <details class="gpu-disclosure">
+          <summary>Сравнить влияние штрафа</summary>
+          <div class="bar">
+            <label
+              >Штраф η для второго агента<input
+                id="altEta"
+                type="number"
+                min="0"
+                max="100"
+                value="4" /></label
+            ><button id="pair">Сравнить два штрафа</button>
+          </div>
+        </details>
         <div id="pilot"></div>
+        <div id="learning"></div>
       </section>
+
       <p id="status" role="status" aria-live="polite"></p>
       <section id="playback" hidden>
-        <div class="title">
-          <h2>Таймлайн решений</h2>
-          <output id="clock"></output>
+        <div id="comparison-story" hidden></div>
+        <div class="gpu-timeline">
+          <div class="title">
+            <h2>Эпизод по времени</h2>
+            <output id="clock"></output>
+          </div>
+          <p>
+            Нажмите на дорожку в интересующий момент. Общий курсор покажет, что
+            в эту секунду делает каждая политика.
+          </p>
+          <div class="bar">
+            <button id="play">Воспроизвести</button
+            ><input
+              type="range"
+              id="time"
+              min="0"
+              max="1000"
+              value="0"
+              aria-label="Общее время"
+            />
+          </div>
+          <div class="gpu-keys">
+            <span class="key-infer">Инференс</span
+            ><span class="key-train">Фоновый батч</span
+            ><span class="key-miss">Просрочка</span
+            ><span class="key-queue">Очередь</span>
+          </div>
+          <div id="lanes"></div>
+          <div class="ends"><span>0 мс</span><span id="axis-end"></span></div>
         </div>
-        <div class="bar">
-          <button id="play">Воспроизвести</button
-          ><input
-            type="range"
-            id="time"
-            min="0"
-            max="1000"
-            value="0"
-            aria-label="Общее время"
-          />
-        </div>
-        <div class="legend">
-          <i></i>Инференс <i></i>Микробатч <i></i>Просрочка
-          <small
-            >Верхние штрихи — приходы, нижняя линия — очередь (до 10), точное
-            число в инспекторе.</small
-          >
-        </div>
-        <div id="lanes"></div>
-        <h3>Инспектор решения</h3>
-        <div class="bar">
-          <select id="inspect" aria-label="Стратегия для инспектора"></select
-          ><button id="prev">← Раньше</button><button id="succ">Позже →</button>
-        </div>
-        <div id="detail"></div>
-        <div id="archive"></div>
+        <details class="gpu-disclosure" id="gpu-inspector">
+          <summary>Разобрать решение агента</summary>
+          <div class="bar">
+            <select id="inspect" aria-label="Стратегия для инспектора"></select
+            ><button id="prev">← Раньше</button
+            ><button id="succ">Позже →</button>
+          </div>
+          <div id="detail"></div>
+          <div id="archive"></div>
+        </details>
       </section>
     </main>
     <script type="module" src="./app.js"></script>

@@ -16,8 +16,11 @@ function pick(values, epsilon, rng) {
 }
 
 // Reward streams are paired by arm and pull number across policies.
+export const winRates = [0.35, 0.55, 0.75];
+
 export class Bandit {
-  constructor(seed = 42) {
+  constructor(seed = 42, method = "epsilon") {
+    this.method = method;
     this.rng = randomFrom(seed);
     this.streams = [19, 53, 97].map((k) => randomFrom(seed + k));
     this.resetEstimates();
@@ -27,15 +30,55 @@ export class Bandit {
     this.counts = [0, 0, 0];
     this.total = this.steps = 0;
     this.last = null;
+    this.preferences = [0, 0, 0];
+  }
+  probabilities() {
+    const max = Math.max(...this.preferences);
+    const weights = this.preferences.map((v) => Math.exp(v - max));
+    const sum = weights.reduce((a, b) => a + b, 0);
+    return weights.map((v) => v / sum);
+  }
+  choose(epsilon) {
+    if (this.method === "reinforce") {
+      const probabilities = this.probabilities();
+      let draw = this.rng();
+      let action = 0;
+      while (
+        action < probabilities.length - 1 &&
+        draw >= probabilities[action]
+      ) {
+        draw -= probabilities[action++];
+      }
+      return { action, probabilities };
+    }
+    if (this.method === "greedy") return pick(this.values, 0, this.rng);
+    if (this.method !== "ucb") return pick(this.values, epsilon, this.rng);
+    const unseen = this.counts.indexOf(0);
+    if (unseen >= 0) return { action: unseen, firstVisit: true };
+    const bonuses = this.counts.map((n) =>
+      Math.sqrt((2 * Math.log(this.steps)) / n),
+    );
+    const scores = this.values.map((q, i) => q + bonuses[i]);
+    return { ...pick(scores, 0, this.rng), bonuses, scores };
   }
   step(epsilon) {
-    const { action, explore } = pick(this.values, epsilon, this.rng);
+    const choice = this.choose(epsilon);
+    const { action } = choice;
     const before = this.values[action];
-    const reward = Number(this.streams[action]() < [0.35, 0.55, 0.75][action]);
+    const reward = Number(this.streams[action]() < winRates[action]);
     this.values[action] += (reward - before) / ++this.counts[action];
+    if (choice.probabilities) {
+      // The baseline uses only rewards observed before this draw.
+      choice.baseline = this.steps ? this.total / this.steps : 0;
+      choice.advantage = reward - choice.baseline;
+      for (let i = 0; i < this.preferences.length; i++) {
+        const logGradient = Number(i === action) - choice.probabilities[i];
+        this.preferences[i] += 0.15 * choice.advantage * logGradient;
+      }
+    }
     this.total += reward;
     this.steps++;
-    this.last = { action, explore, before, reward };
+    this.last = { ...choice, before, reward };
   }
 }
 
@@ -80,6 +123,7 @@ export class Grid {
       : this.method === "SARSA"
         ? this.q[t.next][nextChoice.action]
         : Math.max(...this.q[t.next]);
+    const nextValues = this.q[t.next].slice();
     const old = this.q[state][action],
       target = t.reward + gamma * future;
     this.q[state][action] += 0.2 * (target - old);
@@ -89,6 +133,7 @@ export class Grid {
       explore,
       ...t,
       future,
+      nextValues,
       old,
       target,
       updated: this.q[state][action],

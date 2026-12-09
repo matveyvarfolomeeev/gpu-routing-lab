@@ -1,0 +1,456 @@
+/* Guided GPU lesson. The numeric figures share a common paper surface. */
+#school {
+  --story-ink: #202820;
+  --story-dim: #505a51;
+  --story-green: #336557;
+  --story-rust: #ad512f;
+  --story-line: #d3d5c7;
+  --story-figure: #e8ebdf;
+  max-width: 1080px;
+  margin: clamp(20px, 4vw, 48px) auto 64px;
+  color: var(--story-ink);
+}
+#school .story-top,
+#school .story-navigation {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+#school .story-top {
+  margin-bottom: 26px;
+  font-size: 14px;
+  color: var(--story-dim);
+}
+#school .story-top a,
+#school .story-try {
+  color: var(--story-green);
+  text-underline-offset: 4px;
+}
+#school .story-top span {
+  border-left: 1px solid var(--story-line);
+  padding-left: 14px;
+}
+#progress {
+  margin-left: auto;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.gpu-story {
+  border-top: 1px solid var(--story-line);
+  padding-top: 18px;
+}
+#school .story-navigation {
+  justify-content: space-between;
+  margin-bottom: 20px;
+  align-items: flex-start;
+}
+#school details,
+#school summary {
+  margin: 0;
+}
+#school summary {
+  cursor: pointer;
+  color: var(--story-green);
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 32px;
+  line-height: 32px;
+}
+#school summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#school .story-navigation details div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 760px;
+  margin: 6px 0;
+}
+#school .story-navigation button {
+  background: #fffdf6;
+  color: var(--story-ink);
+  border: 1px solid var(--story-line);
+  border-radius: 8px;
+  font-size: 13px;
+}
+#school .story-navigation button[aria-current="step"] {
+  border-color: var(--story-green);
+  font-weight: bold;
+}
+#school .story-navigation button.passed::after {
+  content: " ✓";
+  color: var(--story-green);
+}
+.step-strokes {
+  display: flex;
+  gap: 5px;
+  margin-top: 12px;
+}
+.step-strokes i {
+  width: clamp(14px, 2.4vw, 33px);
+  height: 4px;
+  background: var(--story-line);
+  border-radius: 2px;
+}
+.step-strokes i.visited {
+  background: var(--story-green);
+}
+#school .gpu-story h1 {
+  font:
+    500 clamp(38px, 5.1vw, 70px) / 1.04 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  max-width: 24ch;
+  margin: 0 0 14px;
+  scroll-margin-block: 22px;
+  text-wrap: balance;
+}
+#school .story-lead {
+  max-width: 68ch;
+  font-size: clamp(16px, 1.35vw, 19px);
+  line-height: 1.55;
+  color: var(--story-dim);
+  margin: 0 0 clamp(20px, 3vw, 34px);
+}
+#school .story-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  border: 1px solid var(--story-line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fffdf7;
+}
+#school #experiment {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  background: var(--story-figure);
+  padding: clamp(17px, 3vw, 34px);
+  color: var(--story-ink);
+  font-variant-numeric: tabular-nums;
+}
+#school #experiment > div {
+  width: 100%;
+  min-width: 0;
+}
+#school #experiment:has(> table) {
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+}
+#school .story-question {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(18px, 3.4vw, 38px);
+}
+#school .story-question h2 {
+  margin: 0 0 17px;
+  font-size: clamp(20px, 2vw, 27px);
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  color: var(--story-ink);
+}
+#school .story-choices {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#school .story-choices button {
+  border: 1px solid var(--story-green);
+  background: transparent;
+  color: var(--story-green);
+  border-radius: 7px;
+  padding: 10px 15px;
+}
+#school .story-choices button:hover,
+#school .story-choices button.solution {
+  background: var(--story-green);
+  color: white;
+}
+#school .story-choices button[aria-pressed="true"]:not(.solution) {
+  background: #f1dfd3;
+  border-color: var(--story-rust);
+  color: #773a23;
+}
+#school #result-zone {
+  padding: clamp(20px, 3vw, 34px) 0;
+}
+#school .answer-state {
+  color: var(--story-green);
+  font-weight: 600;
+  font-size: 14px;
+  margin: 0 0 5px;
+}
+#school #result h3 {
+  font:
+    500 clamp(25px, 3vw, 40px) / 1.14 Georgia,
+    serif;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+#school #result p:last-child,
+#school .story-follow p {
+  color: var(--story-dim);
+  max-width: 73ch;
+  margin: 9px 0 14px;
+  line-height: 1.55;
+}
+#school .story-follow {
+  border-top: 1px solid var(--story-line);
+  border-bottom: 1px solid var(--story-line);
+  padding: 8px 0;
+  margin-top: 18px;
+}
+#school .story-follow details + details {
+  margin-top: 3px;
+}
+#school .story-dial {
+  max-width: 475px;
+  margin: 8px 0 9px;
+  display: grid;
+  gap: 9px;
+}
+#school .story-dial span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--story-dim);
+}
+#school .story-dial output {
+  font-weight: bold;
+  color: var(--story-ink);
+}
+#school #dial {
+  width: 100%;
+  accent-color: var(--story-green);
+  margin: 0;
+}
+#school .story-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 20px;
+}
+#school .story-actions button {
+  border-radius: 7px;
+}
+#school .story-next {
+  background: var(--story-green);
+  border: 1px solid var(--story-green);
+  color: white;
+  padding: 11px 18px;
+  font-size: 15px;
+}
+#school .story-next:hover {
+  background: #214c40;
+}
+#school .story-try {
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+  padding: 10px 0;
+}
+#school .story-try:hover {
+  color: #22392f;
+}
+#school :focus-visible {
+  outline: 3px solid #aa5637;
+  outline-offset: 3px;
+}
+#school .time-captions,
+#school .time-ticks,
+#school .fig-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  font-size: 12px;
+  color: #4b5648;
+}
+#school .time-captions {
+  font-size: 13px;
+  letter-spacing: 0.015em;
+}
+#school .timeline-body {
+  height: 118px;
+  position: relative;
+  margin: 7px 0 4px;
+}
+#school .time-operations {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  inset: 43px 0 auto;
+  height: 34px;
+  background: #d7dcce;
+}
+#school .time-operations > div {
+  height: 100%;
+}
+#school .op-train {
+  display: grid;
+  place-items: center;
+  background: var(--story-green);
+  color: white;
+  font-size: 13px;
+}
+#school .op-infer {
+  background: var(--story-rust);
+}
+#school .time-marker {
+  position: absolute;
+  left: var(--at);
+  border-left: 1px dashed #495343;
+  height: 42px;
+}
+#school .time-marker b {
+  position: absolute;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-weight: 600;
+}
+#school .arrival {
+  top: 2px;
+}
+#school .arrival b {
+  top: 0;
+  padding: 0 0 0 4px;
+}
+#school .deadline {
+  bottom: 0;
+}
+#school .deadline b {
+  bottom: 0;
+  right: 4px;
+  color: #884529;
+}
+#school .time-ticks {
+  border-top: 1px solid #adb3a6;
+  padding-top: 5px;
+}
+#school .fig-legend {
+  margin-top: 15px;
+  justify-content: flex-start;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+#school .fig-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+#school .fig-legend i {
+  width: 11px;
+  height: 7px;
+  display: inline-block;
+}
+#school .swatch-train {
+  background: var(--story-green);
+}
+#school .swatch-infer {
+  background: var(--story-rust);
+}
+#school .fig-caption,
+#school .fig-verdict {
+  color: var(--story-dim);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 12px 0 0;
+}
+#school .figure-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  border-bottom: 1px solid #bdc5b7;
+  padding-bottom: 18px;
+}
+#school .figure-numbers small,
+#school .figure-equation span,
+#school .ppo-fig > span {
+  display: block;
+  color: var(--story-dim);
+  font-size: 13px;
+}
+#school .figure-numbers strong {
+  font:
+    500 clamp(30px, 4vw, 48px) / 1.15 Georgia,
+    serif;
+  color: var(--story-green);
+}
+#school .figure-equation {
+  margin-top: 16px;
+}
+#school .figure-equation b {
+  font-weight: 600;
+  font-size: clamp(16px, 2vw, 23px);
+}
+#school .double-matrix {
+  width: 100%;
+  text-align: right;
+  font-size: 16px;
+  line-height: 1.3;
+  margin: 0;
+  color: var(--story-ink);
+}
+#school .double-matrix td,
+#school .double-matrix th {
+  padding: 8px 5px;
+  border-bottom: 1px solid #bec5b6;
+  white-space: normal;
+}
+#school .double-matrix thead th {
+  font-size: 12px;
+  color: var(--story-dim);
+}
+#school .double-matrix small {
+  display: block;
+  font-size: 11px;
+  color: var(--story-dim);
+  font-weight: 400;
+}
+#school .double-matrix .traced {
+  background: #c9d9c8;
+  color: #1b3d31;
+  font-weight: 700;
+}
+#school .ppo-fig svg {
+  width: 100%;
+  max-height: 160px;
+  display: block;
+  margin: auto;
+}
+@media (max-width: 720px) {
+  #school .story-work {
+    grid-template-columns: 1fr;
+  }
+  #school .story-question {
+    padding: 18px;
+  }
+  #school .story-navigation {
+    margin-bottom: 12px;
+  }
+  #school .timeline-body {
+    height: 94px;
+  }
+  #school .time-operations {
+    top: 33px;
+    height: 28px;
+  }
+  #school .time-marker {
+    height: 33px;
+  }
+  #school .story-top {
+    margin-bottom: 14px;
+  }
+  #school .gpu-story h1 {
+    font-size: clamp(35px, 8.5vw, 47px);
+  }
+  #school .story-lead {
+    font-size: 16px;
+    line-height: 1.43;
+  }
+}
