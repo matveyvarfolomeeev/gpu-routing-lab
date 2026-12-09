@@ -6,7 +6,7 @@ import {
   ports,
   chart,
   distances,
-} from "./nav-model.mjs?v=76096207f921";
+} from "./nav-model.mjs?v=d1c45fa993da";
 
 const names = {
   exact: "Обратное планирование",
@@ -501,7 +501,7 @@ export function mountNavMission(el, route, config = {}) {
       return;
     }
     if (b.hasAttribute("data-nav-export") && study.length) {
-      const { downloadStudy } = await import("./study-export.js?v=76096207f921");
+      const { downloadStudy } = await import("./study-export.js?v=d1c45fa993da");
       downloadStudy(route, navigationStudyData(game, study));
       return;
     }

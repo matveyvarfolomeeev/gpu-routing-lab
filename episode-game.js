@@ -3,8 +3,8 @@ import {
   missionHeading,
   mountProtocol,
   telemetry,
-} from "./gpu-protocol.js?v=76096207f921";
-import { request } from "./transport.js?v=76096207f921";
+} from "./gpu-protocol.js?v=d1c45fa993da";
+import { request } from "./transport.js?v=d1c45fa993da";
 
 const msFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 const countFormat = new Intl.NumberFormat("ru-RU");
@@ -441,17 +441,14 @@ export function initEpisodeGame(
       }
       const chosen = e.target.value;
       saved.set(mission, { seed, initial, history, viewing });
-      const previousMission = mission;
-      mission = chosen;
       const snapshot = saved.get(chosen);
       if (snapshot) {
+        mission = chosen;
         ({ seed, initial, history, viewing } = snapshot);
         chapterHeader();
         draw(false, true);
-      } else if (!(await reset(seed))) {
-        mission = previousMission;
-        chapterHeader();
-        draw(false, true);
+      } else {
+        await reset(seed, true, [], chosen);
       }
     };
     if (!studies.has(mission)) {
@@ -522,10 +519,22 @@ export function initEpisodeGame(
     if (focus) moveFocus();
   }
 
-  async function reset(nextSeed, focus = true, recordedMoves = []) {
+  async function reset(
+    nextSeed,
+    focus = true,
+    recordedMoves = [],
+    nextMission = mission,
+  ) {
     if (busy) return false;
     busy = true;
     el.setAttribute("aria-busy", "true");
+    const previousControls = [
+      ...el.querySelectorAll("button:enabled,select:enabled,input:enabled"),
+      ...chapter.querySelectorAll("select:enabled"),
+    ];
+    previousControls.forEach((control) => {
+      control.disabled = true;
+    });
     message(
       recordedMoves.length
         ? "Восстанавливаем журнал решений…"
@@ -534,9 +543,10 @@ export function initEpisodeGame(
     try {
       const loaded = await request(
         recordedMoves.length ? "episode-replay" : "episode-preview",
-        { seed: nextSeed, mission, moves: recordedMoves },
+        { seed: nextSeed, mission: nextMission, moves: recordedMoves },
       );
       seed = nextSeed;
+      mission = nextMission;
       initial = recordedMoves.length ? loaded.initial : loaded;
       history = recordedMoves.length ? loaded.history : [];
       viewing = -1;
@@ -545,10 +555,15 @@ export function initEpisodeGame(
       return true;
     } catch (e) {
       message("Не удалось открыть эпизод. " + e.message, () =>
-        reset(nextSeed, focus, recordedMoves),
+        reset(nextSeed, focus, recordedMoves, nextMission),
       );
+      const selector = chapter.querySelector("select");
+      if (selector) selector.value = mission;
       return false;
     } finally {
+      previousControls.forEach((control) => {
+        if (control.isConnected) control.disabled = false;
+      });
       busy = false;
       el.removeAttribute("aria-busy");
     }

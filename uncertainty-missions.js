@@ -1,4 +1,4 @@
-import { downloadStudy } from "./study-export.js?v=76096207f921";
+import { downloadStudy } from "./study-export.js?v=d1c45fa993da";
 import {
   RadioMission,
   WindDispatch,
@@ -18,7 +18,7 @@ import {
   batchStudy,
   pairedInterval,
   pairedStudyData,
-} from "./uncertainty-model.mjs?v=76096207f921";
+} from "./uncertainty-model.mjs?v=d1c45fa993da";
 
 const fmt = (x, n = 1) =>
   Number(x).toLocaleString("ru-RU", { maximumFractionDigits: n });

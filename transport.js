@@ -13,7 +13,7 @@ function browserCall(route, body) {
       worker = null;
       status.hidden = true;
     }
-    worker = new Worker(new URL("./worker.js?v=76096207f921", import.meta.url));
+    worker = new Worker(new URL("./worker.js?v=d1c45fa993da", import.meta.url));
     worker.onmessage = ({ data }) => {
       if (data.bootError) {
         reset(Error(data.bootError));

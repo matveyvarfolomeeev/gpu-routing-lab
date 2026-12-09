@@ -12,7 +12,7 @@ async function initialize() {
   postMessage({ phase: "Подготавливаем численные библиотеки." });
   await py.loadPackage("autograd");
   postMessage({ phase: "Открываем профиль Tesla T4 и чекпойнты агентов." });
-  const response = await fetch("./simulator.zip?v=76096207f921");
+  const response = await fetch("./simulator.zip?v=d1c45fa993da");
   if (!response.ok) throw Error("Не удалось загрузить модель GPU.");
   py.unpackArchive(await response.arrayBuffer(), "zip", {
     extractDir: "/home/pyodide",
