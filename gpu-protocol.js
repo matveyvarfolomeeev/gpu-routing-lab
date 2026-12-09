@@ -1,5 +1,5 @@
-import { downloadStudy } from "./study-export.js?v=777192ed4f1b";
-import { request } from "./transport.js?v=777192ed4f1b";
+import { downloadStudy } from "./study-export.js?v=9bb68806b16e";
+import { request } from "./transport.js?v=9bb68806b16e";
 
 export const challenges = {
   burst: {

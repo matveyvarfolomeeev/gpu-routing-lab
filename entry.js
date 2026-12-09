@@ -1,6 +1,29 @@
-import { openFirstLesson } from "./welcome.js?v=777192ed4f1b";
+import { openFirstLesson } from "./welcome.js?v=9bb68806b16e";
 
 let loading = false;
+// Keep the lesson in this document when the entry URL carries tracking parameters.
+function followFragment(event) {
+  const link = event.target.closest?.("a");
+  if (
+    !link ||
+    link.target === "_blank" ||
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return;
+  const target = link.dataset.openMission
+    ? "#" + link.dataset.openMission
+    : link.getAttribute("href");
+  if (target?.startsWith("#")) {
+    event.preventDefault();
+    location.hash = target;
+  }
+}
+document.addEventListener("click", followFragment);
 function introRoute() {
   const hash = location.hash;
   return (
@@ -34,7 +57,8 @@ async function start() {
         });
       }),
     );
-    await import("./app.js?v=777192ed4f1b");
+    await import("./app.js?v=9bb68806b16e");
+    document.removeEventListener("click", followFragment);
     window.removeEventListener("hashchange", start);
     status.hidden = true;
   } catch {

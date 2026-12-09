@@ -1,14 +1,14 @@
-import { openFirstLesson } from "./welcome.js?v=777192ed4f1b";
-import { mountNavMission } from "./nav-missions.js?v=777192ed4f1b";
-import { mountUncertaintyMission } from "./uncertainty-missions.js?v=777192ed4f1b";
-import { missions, readLocation, linkTo } from "./experiment-record.mjs?v=777192ed4f1b";
-import { predictionBox, showReceipt, renderJournal } from "./notebook.js?v=777192ed4f1b";
-import { initEpisodeGame } from "./episode-game.js?v=777192ed4f1b";
-import { initWorld } from "./worlds.js?v=777192ed4f1b";
-import { initGpuGame } from "./gpu-game.js?v=777192ed4f1b";
-import { environmentPage } from "./environment-page.js?v=777192ed4f1b";
-import { course } from "./lesson.js?v=777192ed4f1b";
-import { request, closeSession } from "./transport.js?v=777192ed4f1b";
+import { openFirstLesson } from "./welcome.js?v=9bb68806b16e";
+import { mountNavMission } from "./nav-missions.js?v=9bb68806b16e";
+import { mountUncertaintyMission } from "./uncertainty-missions.js?v=9bb68806b16e";
+import { missions, readLocation, linkTo } from "./experiment-record.mjs?v=9bb68806b16e";
+import { predictionBox, showReceipt, renderJournal } from "./notebook.js?v=9bb68806b16e";
+import { initEpisodeGame } from "./episode-game.js?v=9bb68806b16e";
+import { initWorld } from "./worlds.js?v=9bb68806b16e";
+import { initGpuGame } from "./gpu-game.js?v=9bb68806b16e";
+import { environmentPage } from "./environment-page.js?v=9bb68806b16e";
+import { course } from "./lesson.js?v=9bb68806b16e";
+import { request, closeSession } from "./transport.js?v=9bb68806b16e";
 const $ = (id) => document.getElementById(id),
   num = (id) => Number($(id).value);
 const names = {

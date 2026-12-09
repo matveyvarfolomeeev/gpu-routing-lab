@@ -1,4 +1,4 @@
-import { randomFrom } from "./environments.mjs?v=777192ed4f1b";
+import { randomFrom } from "./environments.mjs?v=9bb68806b16e";
 
 export const GRID_W = 9,
   GRID_H = 5;

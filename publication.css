@@ -1,13 +1,13 @@
 @font-face {
   font-family: "Golos";
-  src: url("./GolosText.woff2?v=777192ed4f1b") format("woff2");
+  src: url("./GolosText.woff2?v=9bb68806b16e") format("woff2");
   font-style: normal;
   font-weight: 400 900;
   font-display: swap;
 }
 @font-face {
   font-family: "Lab Lora";
-  src: url("./Lora-Italic.woff2?v=777192ed4f1b") format("woff2");
+  src: url("./Lora-Italic.woff2?v=9bb68806b16e") format("woff2");
   font-style: italic;
   font-weight: 400 700;
   font-display: swap;

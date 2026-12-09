@@ -1,5 +1,5 @@
 /** The first decision runs without the research tools, checkpoint loader or worker. */
-import { mountFirstLesson } from "./first-lesson.js?v=777192ed4f1b";
+import { mountFirstLesson } from "./first-lesson.js?v=9bb68806b16e";
 
 export function openFirstLesson() {
   const panel = document.getElementById("welcome");
