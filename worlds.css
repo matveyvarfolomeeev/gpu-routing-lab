@@ -434,3 +434,60 @@
     font-size: 13px;
   }
 }
+.voyage-ledger {
+  margin: 18px 0;
+  padding: 14px 0;
+  border-block: 1px solid var(--w-line);
+}
+.voyage-ledger h3 {
+  margin: 0 0 9px;
+  font-size: 1.05rem;
+}
+.voyage-ledger dl {
+  margin: 0 0 8px;
+  max-width: 44em;
+}
+.voyage-ledger dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px 16px;
+}
+.voyage-ledger dd {
+  margin: 0 0 0 auto;
+  font-weight: 650;
+  color: var(--w-green);
+}
+.voyage-advisers .world-voices {
+  margin-top: 12px;
+}
+.voyage-answer {
+  margin: 16px 0;
+}
+.voyage-answer p {
+  margin: 6px 0;
+}
+.voyage-lesson .world-choices button[aria-pressed="true"] {
+  border-color: var(--w-green);
+  color: var(--w-green);
+  background: #e5edde;
+}
+
+/* The foundation already sits in the padded environment shell. Keep both moves in reach. */
+@media (max-width: 640px) {
+  .sandbox .voyage-lesson {
+    padding: 0 0 24px;
+  }
+  .voyage-lesson .world-heading {
+    margin: 12px 0 15px;
+  }
+  .voyage-lesson .world-heading h1 {
+    font-size: clamp(36px, 9.5vw, 48px);
+  }
+  .voyage-lesson .sea-map {
+    height: 74px;
+  }
+  .voyage-lesson .world-turn {
+    padding: 10px 0;
+  }
+}

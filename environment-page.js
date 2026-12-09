@@ -9,7 +9,7 @@ import {
   start,
   goal,
   winRates,
-} from "./environments.mjs?v=d1c45fa993da";
+} from "./environments.mjs?v=777192ed4f1b";
 
 const arms = ["A", "B", "C"];
 const format = (v, d = 2) =>
@@ -165,7 +165,7 @@ function trainingPage(el, mode) {
   const policies = bandit ? banditPolicies : gridPolicies;
   const budget = bandit ? 100 : 10000;
   el.innerHTML = `<div class="ex-heading"><h2>Как агенты учатся с нуля</h2>
-  <p>${bandit ? "Как найти самый щедрый автомат? Сравните агента, который оценивает выплаты, и агента, который учит вероятности действий. У каждого 100 попыток." : "Прямая дорога к выходу проходит вдоль обрыва. Два агента учатся ходить по одному полю. Посмотрите, кто решит отойти от края."}</p></div>
+  <p>${bandit ? "Здесь автоматы сохраняют свои шансы на протяжении всех 100 попыток. Сравните, как два агента используют прошлые выигрыши для следующих решений." : "Прямая дорога к выходу проходит вдоль обрыва. Два агента учатся ходить по одному полю. Посмотрите, кто решит отойти от края."}</p></div>
   <div class="ex-action"><button type="button" class="ex-main-action" data-primary></button><span data-progress></span></div>
   <div class="ex-facts"><span>${bandit ? "Выигрыш <b>+1</b>" : "Обычный шаг <b>−1</b>"}</span><span>${bandit ? "Пустая попытка <b>0</b>" : "Падение <b>−100</b>"}</span><span>${bandit ? "У каждого агента свой опыт" : "Падение возвращает на старт"}</span></div>
   <div class="ex-boards ${bandit ? "ex-boards-bandit" : ""}">${policies
@@ -185,7 +185,7 @@ function trainingPage(el, mode) {
   ${bandit ? '<label class="ex-references"><input data-references type="checkbox"> Показать UCB1 и жадный выбор</label>' : ""}
   <form><div class="ex-fields">${field("seed", "Seed", 0, 2147483647, 1, 42)}${field("epsilon", "Доля случайных ходов ε", 0, 1, 0.05, 0.1)}${bandit ? "" : field("gamma", "Дисконт γ", 0, 1, 0.05, 1)}</div><button type="submit">Начать заново</button><button type="button" data-single>Один шаг</button><button type="button" data-batch>+${format(budget)} шагов</button></form>
   <p>${bandit ? `Среда выдаёт выигрыш с вероятностями A — ${percent(winRates[0])}, B — ${percent(winRates[1])}, C — ${percent(winRates[2])}. Агенты этих чисел не видят. Для каждого автомата последовательность выплат одинакова у всех стратегий. ε влияет только на ε-жадный выбор.` : "При разведке агент случайно выбирает одно из четырёх направлений. Скорость обучения равна 0,2. Параметр γ задаёт вес будущей награды. Одинаковый seed позволяет повторить опыт."}</p></details>
-  <a class="ex-next" href="${bandit ? "#grid" : "#course"}">${bandit ? "Перейти к тропе у обрыва" : "Перейти к урокам GPU"} →</a>`;
+  <a class="ex-next" href="${bandit ? "#bandit" : "#course"}">${bandit ? "Исследовать каналы связи в радиорубке" : "Перейти к урокам GPU"} →</a>`;
 
   const primary = el.querySelector("[data-primary]"),
     progress = el.querySelector("[data-progress]");
@@ -397,20 +397,78 @@ function gridFigure(game) {
     <p class="turn-key"><i class="key-pawn"></i>Точка решения <i class="key-goal">В</i>Выход <i class="key-cliff"></i>Обрыв</p>
     ${d ? '<small class="turn-key">Метки показывают клетки после хода. Q — Q-learning, S — SARSA.</small>' : ""}`;
 }
-function banditFigure(game) {
-  const { history, result } = game;
-  return `<div class="tape-view">${arms
-    .map((letter, j) => {
-      const tape = history.filter((h) => h.action === j),
-        wins = tape.filter((h) => h.reward).length;
-      return `<div class="tape-line"><b>${letter}</b><div><span>Выигрыши · ${wins} из ${tape.length}</span>
-      <div class="tape-dots" aria-hidden="true">${tape.map((h) => `<i class="${h.reward ? "hit" : ""}"></i>`).join("")}</div></div>
-      <strong>${tape.length ? percent(wins / tape.length) : "—"}</strong></div>`;
+function armEvidence(game, arm) {
+  const pulls = game.history.filter((h) => h.action === arm);
+  return { pulls, wins: pulls.filter((h) => h.reward).length };
+}
+
+function evidenceRows(game, canChoose) {
+  return `<div class="practice-arms">${arms
+    .map((letter, arm) => {
+      const { pulls, wins } = armEvidence(game, arm);
+      const text = `Автомат ${letter}. Выигрышей ${wins} из ${pulls.length} попыток`;
+      const content = `<strong>${letter}</strong><span class="practice-record"><b>${wins} из ${pulls.length}</b><span class="tape-dots" aria-hidden="true">${pulls.map((h) => `<i class="${h.reward ? "hit" : ""}"></i>`).join("")}</span></span><span class="practice-ratio">${pulls.length ? percent(wins / pulls.length) : "—"}</span>`;
+      return canChoose
+        ? `<button type="button" class="practice-arm" data-player-choice="${arm}" aria-label="Выбрать: ${text}">${content}</button>`
+        : `<div class="practice-arm" aria-label="${text}">${content}</div>`;
     })
-    .join(
-      "",
-    )}</div><p class="turn-key"><i class="key-win"></i>Выигрыш <i class="key-empty"></i>Пустая попытка</p>
-    ${result ? `<p class="turn-tape-outcome">Выплата в этой попытке · ${arms.map((l, i) => `${l} ${scoreText(result.rewards[i])}`).join(" / ")}</p>` : ""}`;
+    .join("")}</div>`;
+}
+
+function banditPractice(el, onFirstReveal) {
+  let game = new BanditGame();
+  function draw() {
+    const r = game.result;
+    let body;
+    if (!r) {
+      body = `<h2 tabindex="-1" data-turn-prompt>Какой автомат попробуете?</h2>
+        <p>Посмотрите, сколько раз каждый автомат уже принёс очко. Нажмите на тот, которому доверите следующую попытку.</p>
+        ${evidenceRows(game, true)}
+        <small>Заполненный кружок — выигрыш, пустой — промах. Справа указана доля выигрышей в прошлых попытках.</small>`;
+    } else {
+      const { wins, pulls } = armEvidence(game, r.action);
+      const reward = r.rewards[r.action];
+      const best = r.replies.find((reply) => reply.method === "greedy");
+      const curious = r.replies.find((reply) => reply.method === "ucb");
+      const leader = armEvidence(game, best.action);
+      const other = armEvidence(game, curious.action);
+      body = `<div data-player-reveal class="practice-result"><h2 tabindex="-1">${arms[r.action]} ${reward ? "принёс одно очко" : "дал ноль очков"}</h2>
+        <p>У выбранного автомата было ${wins} выигрышей из ${pulls.length}. С вашим ходом стало ${wins + reward} из ${pulls.length + 1} (${percent((wins + reward) / (pulls.length + 1))}).</p></div>
+        <div class="practice-rule"><h3>Как рассуждали два игрока</h3>
+        <p><b>Довериться опыту.</b> Игрок выбрал ${arms[best.action]}: ${leader.wins} из ${leader.pulls.length}, ${equalBest(best.values).length > 1 ? "одна из лучших долей. При равенстве сработала жеребьёвка." : "самая высокая доля прошлых выигрышей."}</p>
+        <p><b>Учесть нехватку данных.</b> Второй игрок ${best.action === curious.action ? "тоже выбрал" : "выбрал"} ${arms[curious.action]}. ${other.pulls.length ? `Он добавил к доле выигрышей бонус: чем меньше попыток, тем больше бонус. У ${arms[curious.action]} после ${other.pulls.length} попыток сумма оказалась самой высокой.` : "У этого автомата пока нет наблюдений, поэтому игрок решил его проверить."}</p></div>
+        ${r.done ? `<p>За шесть ситуаций вы набрали <b>${game.score} из 6</b>. Перед выбором полезно сравнить две вещи: как часто автомат приносил очко и сколько попыток вы видели. В следующем опыте ваш ход меняет ещё и то, куда можно попасть завтра.</p><a class="ex-main-action turn-next" href="#horizon-basics">Следующий урок: путь к маяку →</a>` : '<button type="button" class="ex-main-action turn-next" data-player-next>Попробовать на новой истории →</button>'}
+        <details class="practice-more"><summary>Увидеть все четыре алгоритма и их расчёты</summary>
+          <p>Первое правило называется жадным выбором, второе — UCB1. Все четыре стратегии получили одну историю до вашего хода.</p>
+          ${r.replies.map((reply) => banditReply(reply, r.rewards)).join("")}
+          <details class="turn-protocol"><summary>Исходные наблюдения и выплаты</summary>${evidenceRows(game, false)}
+          <p>Выплаты на этом ходу: ${arms.map((arm, i) => arm + " " + scoreText(r.rewards[i])).join(" / ")}.</p>
+          <p>Журнал собран политикой REINFORCE. Пары «автомат и выплата» в порядке попыток: ${game.history.map((h) => arms[h.action] + "·" + h.reward).join("　")}.</p></details>
+          ${r.done ? `<p>Очки за все ситуации: ${r.replies.map((reply, i) => labels[reply.method] + " " + game.scores[i]).join(" · ")}.</p>` : ""}</details>
+        ${r.done ? '<button type="button" class="practice-again" data-player-next>Пройти шесть ситуаций ещё раз</button>' : ""}`;
+    }
+    el.innerHTML = `<div class="turn-topline"><span>Ситуация ${game.index + 1} из ${game.rounds}</span><b>Очки · ${game.score}</b></div><div class="practice-decision">${body}</div>`;
+    for (const button of el.querySelectorAll("[data-player-choice]"))
+      button.onclick = () => {
+        game.choose(Number(button.dataset.playerChoice));
+        draw();
+        onFirstReveal();
+        const heading = el.querySelector("[data-player-reveal] h2");
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: "nearest" });
+      };
+    const next = el.querySelector("[data-player-next]");
+    if (next)
+      next.onclick = () => {
+        if (r.done) game = new BanditGame();
+        else game.next();
+        draw();
+        const heading = el.querySelector("[data-turn-prompt]");
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: "nearest" });
+      };
+  }
+  draw();
 }
 function equalBest(values) {
   const best = Math.max(...values);
@@ -455,75 +513,50 @@ function banditReply(reply, rewards) {
   return `<article class="judge-row"><div><b>${labels[reply.method]}</b><strong>${arms[j]} <small>· ${scoreText(rewards[j])}</small></strong></div><p>${reason}</p>${extra}</article>`;
 }
 
-function playPage(el, bandit) {
-  const gameFactory = () => (bandit ? new BanditGame() : new GridGame());
-  let game = gameFactory();
+function gridPlayPage(el) {
+  let game = new GridGame();
   function draw() {
     const result = game.result;
-    const final = bandit ? result?.done : result?.player.done;
-    const title = bandit
-      ? `Попытка ${game.index + 1} из ${game.rounds}`
-      : `Ход ${game.steps + (result ? 0 : 1)} · клетка ${cellName(game.state)}`;
-    const question = bandit
-      ? "Какой автомат сыграть?"
-      : "В какую сторону пойти?";
-    const choices = bandit ? arms : moves;
-    const intent = bandit
-      ? "Перед вами прошлые выплаты. Выберите один автомат, чтобы получить +1 за выигрыш. В каждом раунде у автоматов новые шансы."
-      : "Дойдите до выхода в H1. Шаг стоит −1, падение стоит −100 и возвращает в A1. Вы и оба агента начинаете ход из отмеченной клетки.";
-    const explanation = bandit
-      ? "Все четыре стратегии видели общий журнал. Он собран политикой REINFORCE, остальные вычислили оценки по тем же попыткам. Выплата каждого автомата для текущего хода одинакова у игрока и всех агентов."
-      : "Агенты прошли по 10 000 обучающих шагов с одинаковым seed. Теперь они выбирают из вашей клетки по своим сохранённым оценкам. Разведка включена (ε = 0,1). В следующем ходе все снова будут оценивать вашу позицию.";
-    const answer = result
-      ? bandit
-        ? result.rewards[result.action]
-          ? `Автомат ${arms[result.action]} принёс +1`
-          : `Автомат ${arms[result.action]} дал 0`
-        : result.player.done
-          ? "Вы достигли выхода"
-          : result.player.reward === -100
-            ? "Вы сорвались с края"
-            : result.player.next === game.state
-              ? "На пути граница поля"
-              : `Вы переходите в ${cellName(result.player.next)}`
-      : "";
+    const final = result?.player.done;
+    const title = `Ход ${game.steps + (result ? 0 : 1)} · клетка ${cellName(game.state)}`;
+    const answer = !result
+      ? ""
+      : result.player.done
+        ? "Вы достигли выхода"
+        : result.player.reward === -100
+          ? "Вы сорвались с края"
+          : result.player.next === game.state
+            ? "На пути граница поля"
+            : `Вы переходите в ${cellName(result.player.next)}`;
     let story = "";
     if (result) {
-      if (bandit) {
-        story = `Суммарная награда: ${game.score}. ${final ? "Итог шести ситуаций приведён ниже." : "Одна выплата случайна. Сравните, чем агенты руководствовались до неё."}`;
-      } else {
-        const agreement = result.replies
-          .filter((r) => r.action === result.action)
-          .map((r) => r.method);
-        story = `Награда за ход ${scoreText(result.player.reward)}. ${agreement.length ? "Ваш выбор совпал с " + agreement.join(" и ") + "." : "Агенты предложили другие ходы."}`;
-      }
+      const agreement = result.replies
+        .filter((r) => r.action === result.action)
+        .map((r) => r.method);
+      story = `Награда за ход ${scoreText(result.player.reward)}. ${agreement.length ? "Ваш выбор совпал с " + agreement.join(" и ") + "." : "Агенты предложили другие ходы."}`;
     }
     const panel = result
       ? `<div class="turn-answer" data-player-reveal><h3 tabindex="-1">${answer}</h3><p>${story}</p></div>`
-      : `<div class="turn-input"><h3 tabindex="-1" data-turn-prompt>${question}</h3><div class="move-choices ${bandit ? "slot-choices" : ""}">${choices.map((s, i) => `<button data-player-choice="${i}" aria-label="${bandit ? "Выбрать автомат " + s : "Пойти " + direction[i]}"><b>${s}</b>${bandit ? "" : `<small>${direction[i]}</small>`}</button>`).join("")}</div><small>После выбора откроются решения агентов.</small></div>`;
+      : `<div class="turn-input"><h3 tabindex="-1" data-turn-prompt>В какую сторону пойти?</h3><div class="move-choices">${moves.map((s, i) => `<button data-player-choice="${i}" aria-label="Пойти ${direction[i]}"><b>${s}</b><small>${direction[i]}</small></button>`).join("")}</div><small>После выбора откроются решения агентов.</small></div>`;
     const card = result
-      ? `<div class="turn-ruling"><div><h3>Что выбрали агенты</h3><p>Та же ${bandit ? "история выплат" : "клетка"}, тот же ход.</p></div><div>${result.replies.map((r) => (bandit ? banditReply(r, result.rewards) : gridReply(r))).join("")}</div></div>
-     ${final && bandit ? `<div class="turn-score"><b>Итог за шесть попыток</b><p>Вы: ${game.score} · ${result.replies.map((r, i) => labels[r.method] + ": " + game.scores[i]).join(" · ")}</p></div>` : ""}
-     <button class="ex-main-action turn-next" data-player-next>${final ? "Сыграть заново" : bandit ? "Следующая ситуация →" : "Сделать следующий ход →"}</button>`
+      ? `<div class="turn-ruling"><div><h3>Что выбрали агенты</h3><p>Та же клетка, тот же ход.</p></div><div>${result.replies.map(gridReply).join("")}</div></div><button class="ex-main-action turn-next" data-player-next>${final ? "Сыграть заново" : "Сделать следующий ход →"}</button>`
       : "";
-    el.innerHTML = `<div class="turn-topline"><span>${title}</span><b>${bandit ? "Выигрыши" : "Награда"} · ${format(game.score)}</b></div>
-      <div class="turn-stage"><div class="turn-art">${bandit ? banditFigure(game) : gridFigure(game)}</div>
-      <div class="turn-prompt"><p>${intent}</p>${panel}</div></div>${card}
-      <details class="turn-protocol"><summary>Что знают агенты?</summary><p>${explanation}</p>${bandit ? `<p>Полный журнал в порядке попыток (автомат и выплата): ${game.history.map((h) => arms[h.action] + "·" + h.reward).join("　")}</p>` : ""}</details>`;
-    el.querySelectorAll("[data-player-choice]").forEach(
-      (b) =>
-        (b.onclick = () => {
-          game.choose(Number(b.dataset.playerChoice));
-          draw();
-          const head = el.querySelector("[data-player-reveal] h3");
-          head.focus({ preventScroll: true });
-          head.scrollIntoView({ block: "nearest" });
-        }),
-    );
+    el.innerHTML = `<div class="turn-topline"><span>${title}</span><b>Награда · ${format(game.score)}</b></div>
+      <div class="turn-stage"><div class="turn-art">${gridFigure(game)}</div>
+      <div class="turn-prompt"><p>Дойдите до выхода в H1. Шаг стоит −1, падение стоит −100 и возвращает в A1. Вы и оба агента начинаете ход из отмеченной клетки.</p>${panel}</div></div>${card}
+      <details class="turn-protocol"><summary>Что знают агенты?</summary><p>Агенты прошли по 10 000 обучающих шагов с одинаковым seed. Теперь они выбирают из вашей клетки по своим сохранённым оценкам. Разведка включена (ε = 0,1). В следующем ходе все снова будут оценивать вашу позицию.</p></details>`;
+    for (const button of el.querySelectorAll("[data-player-choice]"))
+      button.onclick = () => {
+        game.choose(Number(button.dataset.playerChoice));
+        draw();
+        const head = el.querySelector("[data-player-reveal] h3");
+        head.focus({ preventScroll: true });
+        head.scrollIntoView({ block: "nearest" });
+      };
     const advance = el.querySelector("[data-player-next]");
     if (advance)
       advance.onclick = () => {
-        if (final) game = gameFactory();
+        if (final) game = new GridGame();
         else game.next();
         draw();
         el.querySelector("[data-turn-prompt]").focus({ preventScroll: true });
@@ -534,14 +567,27 @@ function playPage(el, bandit) {
 }
 
 export function environmentPage(el, mode) {
-  const bandit = mode === "bandit";
+  if (mode === "bandit") {
+    el.innerHTML = `<div class="ex-heading"><h1>Три автомата</h1><p>Цель — собирать очки. За выигрыш дают одно очко, за промах — ноль. В каждой из шести ситуаций у вас одна попытка.</p></div>
+      <div data-turn-game></div><details hidden class="practice-more practice-training" data-training-lab>
+        <summary>Проверить правила на длинной игре</summary><div data-turn-training></div></details>`;
+    const lab = el.querySelector("[data-training-lab]");
+    const training = el.querySelector("[data-turn-training]");
+    lab.ontoggle = () => {
+      if (lab.open && !training.childElementCount) trainingPage(training, mode);
+    };
+    banditPractice(el.querySelector("[data-turn-game]"), () => {
+      lab.hidden = false;
+    });
+    return;
+  }
   el.innerHTML = `<a href="#home" class="ex-back">← Все среды</a>
-    <div class="ex-heading"><h1>${bandit ? "Три автомата" : "Тропа у обрыва"}</h1><p>${bandit ? "Выберите автомат по истории выплат. Потом узнайте, что из тех же данных заключили четыре стратегии." : "Сначала решаете вы. Затем Q-learning и SARSA показывают, куда пошли бы из той же клетки и почему."}</p></div>
+    <div class="ex-heading"><h1>Тропа у обрыва</h1><p>Сначала решаете вы. Затем Q-learning и SARSA показывают, куда пошли бы из той же клетки и почему.</p></div>
     <div class="turn-mode" role="group" aria-label="Режим опыта"><button data-turn-mode="play" aria-pressed="true">Мой ход</button><button data-turn-mode="train" aria-pressed="false">Обучение агентов</button></div>
     <div data-turn-game></div><div data-turn-training hidden></div>`;
   const game = el.querySelector("[data-turn-game]"),
     training = el.querySelector("[data-turn-training]");
-  playPage(game, bandit);
+  gridPlayPage(game);
   for (const btn of el.querySelectorAll("[data-turn-mode]"))
     btn.onclick = () => {
       training.hidden = btn.dataset.turnMode !== "train";

@@ -788,3 +788,101 @@
     font-size: 0.8rem;
   }
 }
+.practice-decision {
+  max-width: 760px;
+  background: #fcfbf6;
+  border: 1px solid var(--ex-line);
+  border-radius: 12px;
+  padding: clamp(16px, 3vw, 30px);
+}
+.practice-decision h2 {
+  font: 450 clamp(24px, 3.2vw, 38px) / 1.15 var(--display, Georgia, serif);
+  letter-spacing: -0.04em;
+  margin: 0 0 9px;
+}
+.practice-decision p {
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--ex-dim);
+  margin: 7px 0;
+}
+.practice-decision > small {
+  font-size: 0.82rem;
+  color: var(--ex-dim);
+}
+.practice-arms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 17px 0 9px;
+}
+.practice-arms .practice-arm {
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  align-content: start;
+  text-align: left;
+  background: #f2f4e9;
+  color: #2d4d3a;
+  border: 1px solid #acbaa8;
+  border-radius: 8px;
+  padding: 12px;
+}
+.practice-arms button.practice-arm:hover {
+  background: #e2ead7;
+  border-color: #446c50;
+}
+.practice-arm > strong {
+  font: 550 26px/1.05 var(--display, Georgia, serif);
+}
+.practice-record b {
+  font-size: 14px;
+}
+.practice-ratio {
+  color: var(--ex-dim);
+  font-size: 0.82rem;
+}
+.practice-rule {
+  margin: 16px 0;
+}
+.practice-rule h3 {
+  margin: 0 0 5px;
+}
+.practice-decision .practice-more,
+.sandbox .practice-training {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ex-line);
+  padding: 10px 0;
+  margin-top: 12px;
+}
+.practice-training {
+  max-width: 950px;
+}
+.practice-more summary {
+  cursor: pointer;
+  color: var(--ex-green);
+  font-size: 0.9rem;
+}
+.practice-decision .turn-next {
+  display: inline-block;
+  text-decoration: none;
+}
+.practice-again {
+  margin-top: 8px;
+}
+@media (max-width: 520px) {
+  .practice-arms {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .practice-arms .practice-arm {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 9px 12px;
+  }
+  .practice-rule {
+    margin: 12px 0;
+  }
+}

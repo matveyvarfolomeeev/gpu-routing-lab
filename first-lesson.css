@@ -1,0 +1,449 @@
+.lunch-lesson {
+  --fl-paper: #fbfaf6;
+  --fl-line: #c9cfc1;
+  --fl-moss: #315d48;
+  --fl-muted: #526055;
+  --fl-clay: #ad6346;
+  color: #23372a;
+  width: 100%;
+  max-width: 1170px;
+  margin: 0 auto;
+  padding: clamp(32px, 6vw, 78px) clamp(18px, 4vw, 40px);
+  scroll-margin-top: 12px;
+}
+.fl-opening {
+  display: grid;
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+  gap: clamp(28px, 5vw, 75px);
+  align-items: center;
+}
+.lunch-lesson h1 {
+  font: 440 clamp(41px, 5.25vw, 77px) / 1.045 var(--display, Georgia, serif);
+  letter-spacing: -0.06em;
+  text-wrap: balance;
+  color: #243b2c;
+  margin: 0;
+}
+.lunch-lesson h1:focus {
+  outline: 0;
+}
+.lunch-lesson p {
+  color: #46564a;
+  font: 400 clamp(16px, 1.3vw, 19px) / 1.58 var(--body, system-ui, sans-serif);
+  max-width: 63ch;
+  margin: 16px 0;
+}
+.fl-copy > p {
+  max-width: 38ch;
+}
+.lunch-lesson .fl-instruction {
+  font-weight: 600;
+  color: #2e4836;
+}
+.fl-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 1.4vw, 18px);
+}
+.lunch-lesson button.fl-choice {
+  display: block;
+  text-align: left;
+  border: 1px solid var(--fl-line);
+  border-radius: 11px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--fl-paper);
+  color: var(--ink);
+  height: 100%;
+  transition:
+    border-color 0.15s,
+    transform 0.15s;
+}
+.lunch-lesson button.fl-choice:hover {
+  border-color: var(--fl-moss);
+  background: #fffef9;
+  transform: translateY(-3px);
+}
+.fl-choice-text {
+  display: grid;
+  gap: 6px;
+  padding: clamp(12px, 1.7vw, 22px);
+}
+.fl-choice-text > strong {
+  font: 490 clamp(21px, 2.1vw, 30px) / 1.12 var(--display, Georgia, serif);
+  letter-spacing: -0.055em;
+}
+.fl-choice-text > span:not(.fl-marks) {
+  color: var(--fl-muted);
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.35;
+  min-height: 1.35em;
+}
+.fl-marks {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 27px;
+}
+.fl-marks i {
+  font-size: 13px;
+  line-height: 1;
+  text-align: center;
+  padding: 5px 7px;
+  border-radius: 4px;
+  background: #e8eddf;
+  color: #334e38;
+  font-style: normal;
+  font-weight: 550;
+}
+.fl-marks i.fl-mystery {
+  background: transparent;
+  outline: 1px dashed #8e9b86;
+  outline-offset: -1px;
+}
+.fl-choice-text > b {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--fl-moss);
+  padding-top: 12px;
+  border-top: 1px solid #dfe1d7;
+  margin-top: 8px;
+}
+.fl-shop {
+  display: block;
+  position: relative;
+  height: clamp(118px, 12vw, 165px);
+  background: #ede5d7;
+  overflow: hidden;
+  --wood: #c58d6c;
+  --awning: #ae674c;
+  --wall: #f4dfbb;
+  --glass: #48614f;
+}
+.fl-shop-garden {
+  background: #e2e8d9;
+  --wood: #9caa85;
+  --awning: #56765a;
+  --wall: #d7debd;
+  --glass: #405b52;
+}
+.fl-shop i,
+.fl-shop span {
+  display: block;
+  position: absolute;
+}
+.fl-sun {
+  width: 23px;
+  height: 23px;
+  background: #f8efd3;
+  border-radius: 50%;
+  right: 15%;
+  top: 12%;
+}
+.fl-pavement {
+  left: 0;
+  right: 0;
+  height: 18%;
+  bottom: 0;
+  background: #d3c8b3;
+  border-top: 2px solid #c1b399;
+}
+.fl-shop-garden .fl-pavement {
+  background: #c9cdb6;
+  border-color: #b7bea7;
+}
+.fl-building {
+  width: 63%;
+  height: 56%;
+  left: 17%;
+  bottom: 18%;
+  background: var(--wall);
+  border-right: 6px solid var(--wood);
+  border-left: 3px solid var(--wood);
+  box-shadow: 7px 3px 0 #46564020;
+}
+.fl-building .fl-roof {
+  left: -9%;
+  width: 118%;
+  height: 25%;
+  top: -10%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--awning) 0 11%,
+    #f0e2c7 11% 22%
+  );
+  transform: skewX(-10deg);
+  border-bottom: 5px solid var(--awning);
+  box-shadow: 0 3px 0 #5c59412a;
+}
+.fl-window {
+  height: 46%;
+  width: 45%;
+  left: 8%;
+  top: 36%;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 46%,
+      var(--wall) 46% 52%,
+      transparent 52%
+    ),
+    linear-gradient(153deg, #a5b59f 0 42%, var(--glass) 43%);
+  border: 3px solid #a68b66;
+}
+.fl-door {
+  height: 67%;
+  width: 25%;
+  right: 9%;
+  bottom: 0;
+  background: var(--glass);
+  border: 3px solid var(--wood);
+  border-bottom: 0;
+}
+.fl-door::after {
+  content: "";
+  position: absolute;
+  right: 12%;
+  top: 56%;
+  background: #c6ab72;
+  border-radius: 50%;
+  width: 4px;
+  height: 4px;
+}
+.fl-shrub {
+  height: 14%;
+  width: 11%;
+  border-radius: 60% 55% 0 0;
+  background: #7b906d;
+  right: 9%;
+  bottom: 19%;
+  box-shadow: -6px 2px 0 #637d5f;
+}
+.fl-reading {
+  max-width: 800px;
+  margin: 0 auto;
+}
+.fl-reading h1 {
+  font-size: clamp(33px, 4.5vw, 58px);
+}
+.fl-reading h2 {
+  margin: 20px 0 12px;
+  font: 500 clamp(22px, 2.4vw, 32px) / 1.24 var(--display, Georgia, serif);
+}
+.fl-receipt {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  background: #e8eddf;
+  border-radius: 6px;
+  padding: 8px 14px;
+  margin: 16px 0 0;
+}
+.fl-receipt strong {
+  color: #264c39;
+  font: 500 30px var(--display, Georgia, serif);
+}
+.fl-receipt small,
+.fl-receipt > span {
+  font-size: 13px;
+  color: var(--fl-muted);
+}
+.lunch-lesson .fl-next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: #2c503b;
+  color: #fff;
+  border: 1px solid #2c503b;
+  border-radius: 99px;
+  padding: 11px 18px;
+  font: 550 15px/1.35 var(--body, system-ui, sans-serif);
+  text-decoration: none;
+  margin-top: 8px;
+}
+.lunch-lesson .fl-next:hover {
+  background: #1d3d2c;
+}
+.fl-table-wrap {
+  margin: 18px 0 10px;
+}
+.fl-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  margin: 0;
+  table-layout: fixed;
+  font-size: 15px;
+}
+.fl-table caption {
+  text-align: left;
+  color: var(--fl-muted);
+  font-size: 13px;
+  margin: 0 0 5px;
+}
+.fl-table th,
+.fl-table td {
+  background: transparent;
+  color: var(--ink);
+  text-align: center;
+  white-space: normal;
+  border: 0;
+  padding: 7px 3px;
+  line-height: 1.25;
+}
+.fl-table th:first-child {
+  width: 29%;
+  text-align: left;
+}
+.fl-table td.fl-sum {
+  background: #3b5744;
+  color: white;
+  font-weight: 650;
+}
+.fl-table td.fl-home {
+  background: #edd9c9;
+}
+.fl-table td.fl-garden {
+  background: #dce7cf;
+}
+.fl-key {
+  display: flex;
+  gap: 14px;
+  color: var(--fl-muted);
+  font-size: 12px;
+}
+.fl-key span:before {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 10px;
+  margin-right: 5px;
+}
+.fl-key .fl-home:before {
+  background: #edd9c9;
+}
+.fl-key .fl-garden:before {
+  background: #dce7cf;
+}
+.fl-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.fl-other {
+  margin: 16px 0;
+  border-top: 1px solid var(--fl-line);
+  border-bottom: 1px solid var(--fl-line);
+  padding: 10px 0;
+}
+.fl-other summary {
+  color: #375841;
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.fl-answers,
+.fl-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.fl-answers button {
+  min-height: 44px;
+  background: white;
+  border-color: #99af98;
+  color: #284733;
+}
+.fl-links {
+  align-items: center;
+  margin-top: 16px;
+}
+.fl-links a,
+.fl-links button {
+  font-size: 14px;
+  color: var(--fl-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.fl-links button {
+  min-height: 34px;
+  background: transparent;
+  border: 0;
+  padding: 2px;
+}
+@media (max-width: 760px) {
+  .fl-opening {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .fl-copy p {
+    max-width: 56ch;
+  }
+  .fl-choices {
+    max-width: 540px;
+  }
+  .fl-shop {
+    height: 110px;
+  }
+}
+@media (max-width: 440px) {
+  .lunch-lesson {
+    padding: 26px 15px 32px;
+  }
+  .lunch-lesson h1 {
+    font-size: clamp(34px, 10.8vw, 46px);
+  }
+  .lunch-lesson p {
+    font-size: 16px;
+    line-height: 1.47;
+    margin: 12px 0;
+  }
+  .fl-choices {
+    gap: 9px;
+  }
+  .fl-shop {
+    height: 93px;
+  }
+  .fl-choice-text {
+    padding: 10px;
+    gap: 4px;
+  }
+  .fl-choice-text > b {
+    font-size: 13px;
+    min-height: 44px;
+    margin-top: 3px;
+    padding-top: 6px;
+  }
+  .fl-choice-text > span:not(.fl-marks) {
+    min-height: 2.7em;
+    font-size: 12px;
+  }
+  .fl-table {
+    font-size: 13px;
+  }
+  .fl-table th:first-child {
+    width: 24%;
+  }
+  .fl-answers {
+    display: grid;
+  }
+  .fl-next {
+    max-width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lunch-lesson button.fl-choice {
+    transition: none;
+  }
+  .lunch-lesson button.fl-choice:hover {
+    transform: none;
+  }
+}

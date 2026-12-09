@@ -1,7 +1,7 @@
 /** Reproduce the browser's paired policy experiments with Node, without a UI. */
-import { Expedition, navigationStudyData } from "./nav-model.mjs?v=d1c45fa993da";
-import { batchStudy, pairedStudyData } from "./uncertainty-model.mjs?v=d1c45fa993da";
-import { missions } from "./experiment-record.mjs?v=d1c45fa993da";
+import { Expedition, navigationStudyData } from "./nav-model.mjs?v=777192ed4f1b";
+import { batchStudy, pairedStudyData } from "./uncertainty-model.mjs?v=777192ed4f1b";
+import { missions } from "./experiment-record.mjs?v=777192ed4f1b";
 const [route, protocol, seedText] = process.argv.slice(2);
 if (!["bandit", "drift", "grid", "horizon"].includes(route)) {
   console.error(

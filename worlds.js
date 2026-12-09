@@ -4,7 +4,8 @@ import {
   stations,
   trainingVoyages,
   voyageDays,
-} from "./worlds-model.mjs?v=d1c45fa993da";
+  voyageStep,
+} from "./worlds-model.mjs?v=777192ed4f1b";
 
 const sites = ["Хребет", "Берег"];
 const fmt = (n, digits = 2) =>
@@ -15,13 +16,6 @@ const tally = (now, count) =>
     { length: count },
     (_, i) => `<i class="${i < now ? "past" : ""}" aria-hidden="true"></i>`,
   ).join("");
-const actionTitle = (action, station) =>
-  action === 0
-    ? "Заказ на месте"
-    : station === 2
-      ? "Доставка к маяку"
-      : "Переход по морю";
-
 function windFigure(g) {
   const history = g.history.slice(-20);
   const latest = sites.map((name, i) => {
@@ -40,7 +34,7 @@ function windFigure(g) {
 function lighthouseFigure(g) {
   const delivered = g.result?.step.delivered;
   return `<figure class="world-instrument sea-instrument">
-    <figcaption><strong>Путь к маяку</strong><span>в море · 3 перехода</span></figcaption>
+    <figcaption><strong>Путь к маяку</strong><span>из порта · 3 дня</span></figcaption>
     <div class="sea-map" role="img" aria-label="Судно в точке ${stations[g.station]}. Маршрут: порт, буй, мыс и маяк.">
       <div class="sea-rays" aria-hidden="true"></div><div class="sea-beacon" aria-hidden="true"><i></i></div>
       <div class="sea-route">${[...stations, "Маяк"].map((name, i) => `<i class="${i === g.station ? "ship-at" : ""} ${i === 3 && delivered ? "just-docked" : ""}" title="${name}"></i>`).join("")}</div>
@@ -61,23 +55,140 @@ function windReadout(g) {
     .join("")}</div>`;
 }
 
+const places = ["в порту", "у буя", "у мыса"];
+const destinations = ["Плыть к бую", "Плыть к мысу", "Доставить груз"];
+
+function planRewards(cargo, days, station, action, horizon) {
+  const rewards = [];
+  for (let i = 0; i < horizon; i++) {
+    const step = voyageStep(cargo, days, station, action);
+    rewards.push(step.reward);
+    ({ days, station } = step);
+  }
+  return rewards;
+}
+
+function amount(rewards) {
+  return rewards.reduce((sum, reward) => sum + reward, 0);
+}
+
+function arithmetic(rewards) {
+  if (rewards.length === 1) return signed(rewards[0]);
+  return rewards.map(signed).join(" ") + " = " + signed(amount(rewards));
+}
+
 function voyageReadout(g) {
-  const r = g.result,
-    s = r.step;
-  const landing = s.delivered
-    ? "Маяк принял груз. Корабль вернулся в порт."
-    : r.action === 0
-      ? `Заказ выполнен. Корабль остался в точке «${stations[s.station]}».`
-      : `Корабль перешёл из точки «${stations[r.from]}» в точку «${stations[s.station]}».`;
-  return `<div class="world-verdict"><h3 tabindex="-1">Что выбрали агенты</h3><p>${landing} ${s.days ? "Осталось дней: " + s.days + "." : "Смена завершена."}</p></div>
+  const r = g.result;
+  const horizon = Math.min(r.daysBefore, 3 - r.from);
+  const local = planRewards(g.cargo, r.daysBefore, r.from, 0, horizon);
+  const sail = planRewards(g.cargo, r.daysBefore, r.from, 1, horizon);
+  return `<div class="voyage-ledger" aria-label="Сравнение двух планов">
+    <h3>Если считать ${horizon === 1 ? "только этот день" : horizon === 2 ? "два дня" : "три дня"} от вашего решения</h3>
+    <dl><div><dt>Брать местный заказ каждый день</dt><dd>${arithmetic(local)}</dd></div>
+    <div><dt>${horizon >= 3 - r.from ? "Идти до доставки" : "Идти к маяку каждый день"}</dt><dd>${arithmetic(sail)}</dd></div></dl>
+    <small>Оба плана начинаются ${places[r.from]}. ${g.days ? "В свой следующий день вы можете передумать." : "Игра учитывает только награды, полученные до конца смены."}</small>
+  </div>`;
+}
+
+function adviserNotes(g) {
+  const r = g.result;
+  return `<details class="world-how voyage-advisers"><summary>Почему обученные агенты выбрали свои ходы?</summary>
+  <p>Оба учились на одних рейсах. Первый придавал больше веса сегодняшней награде, второй сильнее учитывал и будущие. Перед ходом они видели ту же точку пути и тот же остаток дней.</p>
   <div class="world-voices">${r.replies
     .map(
       (
         a,
-      ) => `<article><h4>Q-learning · γ = ${fmt(a.gamma)}</h4><b>${actionTitle(a.action, r.from)}</b><p>В начале дня оценка Q заказа равнялась ${fmt(a.values[0])}, оценка выхода в море — ${fmt(a.values[1])}. Агент выбрал действие с большей оценкой${r.daysBefore === 1 ? " с учётом последнего дня" : ""}.</p>
-    <small>Цель для выбранного агентом хода: ${fmt(a.step.reward)} + ${fmt(a.gamma)} × ${fmt(a.nextBest)} = <b>${fmt(a.step.reward + a.gamma * a.nextBest)}</b>.</small></article>`,
+      ) => `<article><h4>${a.gamma < 0.5 ? "Короткий горизонт" : "Длинный горизонт"} · γ = ${fmt(a.gamma)}</h4><b>${a.action === 0 ? "Взять заказ" : destinations[r.from]}</b>
+  <p>Оценка заказа — ${fmt(a.values[0])}, движения — ${fmt(a.values[1])}. ${a.values[0] === a.values[1] ? "Оценки равны. При равенстве правило выбирает местный заказ." : "Выбрано действие с большей оценкой."}</p>
+  <small>Цель обновления Q для этого хода: ${fmt(a.step.reward)} + ${fmt(a.gamma)} × ${fmt(a.nextBest)} = ${fmt(a.step.reward + a.gamma * a.nextBest)}.</small></article>`,
     )
-    .join("")}</div>`;
+    .join("")}</div></details>`;
+}
+
+function lessonCheck(g, choice) {
+  const days = g.log[0].action === 1 ? 1 : 2;
+  const local = planRewards(g.cargo, days, 1, 0, days);
+  const sail = planRewards(g.cargo, days, 1, 1, days);
+  const sailingPays = amount(sail) > amount(local);
+  return `<section class="world-finale"><h3>Проверим на другом рейсе</h3><p>Корабль у буя. До маяка два перехода, а до конца смены ${days === 1 ? "один день" : "два дня"}. Местный заказ даёт +${g.cargo.local[1]} за день, доставка — +${g.cargo.delivery}. Какой план принесёт больше?</p>
+  <div class="world-choices">${["Остаться у буя и брать заказы", "Идти к маяку"].map((v, i) => `<button data-voyage-answer="${i}" aria-pressed="${choice === i}">${v}</button>`).join("")}</div>
+  ${
+    choice === null
+      ? ""
+      : `<div class="voyage-answer" tabindex="-1" role="status"><strong>${Number(sailingPays) === choice ? "Верно." : "Посчитаем."}</strong> Заказы дадут ${arithmetic(local)}. Путь к маяку даст ${arithmetic(sail)}. ${days === 1 ? "Если бы осталось два дня, корабль успел бы доставить груз." : "Останься всего один день, корабль закончил бы смену у мыса без оплаты за груз."}<p>Чтобы оценить сегодняшний ход, проверьте, где окажетесь завтра и сколько решений успеете принять.</p></div>
+  <a class="atlas-start" href="#horizon">Применить в задаче снабжения →</a>`
+  }</section>`;
+}
+
+function voyageLesson(el) {
+  let game = new LighthouseGame();
+  let answer = null;
+  function paint() {
+    const g = game,
+      r = g.result;
+    const day = voyageDays - g.days + (r ? 0 : 1);
+    const landing = !r
+      ? ""
+      : r.step.delivered
+        ? "Груз доставлен. Корабль вернулся в порт."
+        : r.action === 0
+          ? `Заказ выполнен, вы остались ${places[g.station]}.`
+          : `Корабль теперь ${places[g.station]}.`;
+    el.innerHTML = `<div class="world-heading"><h1>Стоит ли выйти в море сегодня?</h1>
+    <p>За восемь дней заработайте как можно больше очков. За местный заказ очки начисляются сразу. До маяка три перехода: первые два стоят по одному очку, за третий платят ${g.cargo.delivery}.</p></div>
+    <div class="world-turn"><b>День ${day} из ${voyageDays}</b><div class="world-ticks">${tally(voyageDays - g.days, voyageDays)}</div><span>Счёт ${signed(g.score)}</span></div>
+    <div class="world-stage">${lighthouseFigure(g)}<div class="world-prompt">
+    ${
+      !r
+        ? `<p class="world-state">Корабль ${places[g.station]}. До конца смены дней: ${g.days}.</p><h3 tabindex="-1" data-world-prompt>Как потратить этот день?</h3>
+    <div class="world-choices"><button data-world-choice="0">Взять местный заказ · ${signed(g.cargo.local[g.station])}</button>
+    <button data-world-choice="1">${destinations[g.station]} · ${g.station === 2 ? signed(g.cargo.delivery) : "−1"}</button></div>`
+        : `<div class="world-verdict"><h3 tabindex="-1">${landing}</h3><p>За сегодня <b>${signed(r.step.reward)}</b>. ${g.done ? "Смена окончена. Доставок: " + g.deliveries + "." : "Осталось дней: " + g.days + "."}</p></div>`
+    }
+    </div></div>
+    ${
+      r
+        ? `<div data-world-reveal>${voyageReadout(g)}</div>
+      ${g.done ? lessonCheck(g, answer) : '<div class="world-actions"><button class="primary" data-world-next>Следующий день →</button></div>'}
+      ${adviserNotes(g)}`
+        : ""
+    }
+    ${g.done ? `<details class="world-how"><summary>Итоги агентов и повтор рейса</summary>${finale(g, false)}${protocol(g, false)}<div class="world-actions"><button data-world-reset>Повторить смену</button><button data-world-new>Новые условия</button></div></details>` : ""}`;
+  }
+  function focus(selector) {
+    const next = el.querySelector(selector);
+    next?.focus({ preventScroll: true });
+    next?.scrollIntoView({ block: "nearest" });
+  }
+  el.onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b || !el.contains(b)) return;
+    if (b.hasAttribute("data-world-choice")) {
+      game.choose(Number(b.dataset.worldChoice));
+      paint();
+      focus(".world-verdict h3");
+    } else if (b.hasAttribute("data-world-next")) {
+      game.next();
+      paint();
+      focus("[data-world-prompt]");
+    } else if (b.hasAttribute("data-voyage-answer")) {
+      answer = Number(b.dataset.voyageAnswer);
+      paint();
+      focus(".voyage-answer");
+    } else if (
+      b.hasAttribute("data-world-reset") ||
+      b.hasAttribute("data-world-new")
+    ) {
+      const seed = b.hasAttribute("data-world-new")
+        ? (Math.imul(game.seed, 1664525) + 1013904223) >>> 0
+        : game.seed;
+      game = new LighthouseGame(seed);
+      answer = null;
+      paint();
+      focus("[data-world-prompt]");
+    }
+  };
+  paint();
 }
 
 function finale(g, wind) {
@@ -88,7 +199,7 @@ function finale(g, wind) {
     return `<section class="world-finale"><h3>Смена закончена</h3><p>Вы передали ${g.energy} МВт·ч за ${g.hours} часов. С четвёртого часа ветер усилился на берегу и ослаб на хребте. После смены ветра вы проверили берег в ${n} из ${second.length} часов.</p><div class="world-scores"><div><small>Среднее за всю историю</small><b>${g.independentEnergy(false)} МВт·ч</b></div><div><small>Постоянный шаг</small><b>${g.independentEnergy(true)} МВт·ч</b></div></div><p>Для итога обе стратегии самостоятельно отработали смену с той же погодой. Каждая наблюдала выработку только подключённой ею турбины.</p><p>На вашей истории рекомендации разошлись в ${changed} из ${g.hours} ходов. Постоянный шаг сразу отдаёт половину веса новому замеру, поэтому быстрее реагирует и на смену ветра, и на случайный порыв.</p></section>`;
   }
   const scores = g.agents.map((a) => g.independentScore(a));
-  return `<section class="world-finale"><h3>Смена закончена</h3><p>Вы набрали ${fmt(g.score)} очков. Доставок на маяк: ${g.deliveries}.</p><div class="world-scores">${scores.map((s, i) => `<div><small>Агент с γ = ${fmt(g.agents[i].gamma)}</small><b>${fmt(s.score)} очков</b><span>Доставок: ${s.deliveries}</span></div>`).join("")}</div>
+  return `<section class="world-finale"><h3>Смена закончена</h3><p>Итоговый счёт: ${fmt(g.score)}. Доставок на маяк: ${g.deliveries}.</p><div class="world-scores">${scores.map((s, i) => `<div><small>Агент с γ = ${fmt(g.agents[i].gamma)}</small><b>Счёт ${fmt(s.score)}</b><span>Доставок: ${s.deliveries}</span></div>`).join("")}</div>
   <p>Для итога каждый агент отдельно прошёл восемь дней из порта, следуя своей политике. В таблице — сумма реальных наград за рейс. При выборе хода агент оценивал их с дисконтом.</p></section>`;
 }
 
@@ -106,42 +217,36 @@ export function initWorld(el, route) {
   if (el.dataset.worldReady === route) return;
   if (!["drift", "horizon"].includes(route)) throw Error("Неизвестная среда");
   el.dataset.worldReady = route;
-  const wind = route === "drift",
-    Game = wind ? WindGame : LighthouseGame;
-  let game = new Game();
   el.classList.add("learning-world");
+  if (route === "horizon") {
+    el.classList.add("voyage-lesson");
+    voyageLesson(el);
+    return;
+  }
+  let game = new WindGame();
   function paint() {
     const g = game,
       r = g.result;
-    const index = wind ? g.turn : voyageDays - g.days,
-      length = wind ? g.hours : voyageDays;
-    const title = wind ? "Смена ветра" : "Маяк";
-    const prompt = wind
-      ? "Какую площадку подключить?"
-      : "Что сделать за один день?";
-    const choices = wind
-      ? sites
-      : [
-          `Взять заказ · +${g.cargo.local[g.station]}`,
-          g.station === 2
-            ? `Доставить груз · +${g.cargo.delivery}`
-            : "Выйти в море · −1",
-        ];
+    const index = g.turn,
+      length = g.hours;
+    const title = "Смена ветра";
+    const prompt = "Какую площадку подключить?";
+    const choices = sites;
     const pick = `<h3 tabindex="-1" data-world-prompt>${prompt}</h3>
       <div class="world-choices">${choices.map((name, i) => `<button data-world-choice="${i}" type="button">${name}<span aria-hidden="true">→</span></button>`).join("")}</div>
-      <small>${wind ? "После подключения станет известна выработка этой турбины." : "Оба агента оценят тот же день в той же точке пути."}</small>`;
+      <small>После подключения станет известна выработка этой турбины.</small>`;
     el.innerHTML = `<a class="world-back" href="#home">← Все среды</a>
-      <div class="world-heading"><h1>${title}</h1><p>${wind ? "Одна линия и две турбины. Подключайте одну турбину в час, чтобы передать больше энергии. В течение смены ветер может изменить направление." : "У вас восемь дней и корабль. Можно зарабатывать на местных заказах или потратить два дня на путь и доставить груз к маяку на третий."}</p></div>
-      <div class="world-turn"><b>${wind ? "Час" : "День"} ${Math.min(length, index + (r ? 0 : 1))} из ${length}</b><div class="world-ticks">${tally(index, length)}</div><span>${wind ? `Передано ${fmt(g.energy)} МВт·ч` : `Счёт ${signed(g.score)}`}</span></div>
-      <div class="world-stage">${wind ? windFigure(g) : lighthouseFigure(g)}
-      <div class="world-prompt">${r ? (wind ? `<h3>Ваш замер</h3><p>Площадка «${sites[r.site]}» передала <b>${r.energy} МВт·ч</b> за час.</p>` : `<h3>Ваш ход</h3><p>${actionTitle(r.action, r.from)} · <b>${signed(r.step.reward)}</b>. Сейчас корабль в точке «${stations[g.station]}».</p>`) : `<p class="world-state">${wind ? `В журнале ${g.history.length} замеров. Последняя запись: ${sites[g.history.at(-1).site].toLowerCase()}, ${g.history.at(-1).energy} МВт·ч.` : `Сейчас корабль в точке «${stations[g.station]}». До доставки ${3 - g.station} ${3 - g.station === 1 ? "переход" : "перехода"}.`}</p>${pick}`}</div></div>
+      <div class="world-heading"><h1>${title}</h1><p>Одна линия и две турбины. Подключайте одну турбину в час, чтобы передать больше энергии. В течение смены ветер может изменить направление.</p></div>
+      <div class="world-turn"><b>Час ${Math.min(length, index + (r ? 0 : 1))} из ${length}</b><div class="world-ticks">${tally(index, length)}</div><span>Передано ${fmt(g.energy)} МВт·ч</span></div>
+      <div class="world-stage">${windFigure(g)}
+      <div class="world-prompt">${r ? `<h3>Ваш замер</h3><p>Площадка «${sites[r.site]}» передала <b>${r.energy} МВт·ч</b> за час.</p>` : `<p class="world-state">В журнале ${g.history.length} замеров. Последняя запись: ${sites[g.history.at(-1).site].toLowerCase()}, ${g.history.at(-1).energy} МВт·ч.</p>${pick}`}</div></div>
       ${
         r
-          ? `<div data-world-reveal>${wind ? windReadout(g) : voyageReadout(g)}</div>${g.done ? finale(g, wind) : ""}
-      <div class="world-actions">${g.done ? '<button class="primary" data-world-reset>Повторить смену</button><button data-world-new>Новые условия</button>' : `<button class="primary" data-world-next>${wind ? "Следующий час" : "Следующий день"} →</button>`}</div>`
+          ? `<div data-world-reveal>${windReadout(g)}</div>${g.done ? finale(g, true) : ""}
+      <div class="world-actions">${g.done ? '<button class="primary" data-world-reset>Повторить смену</button><button data-world-new>Новые условия</button>' : `<button class="primary" data-world-next>Следующий час →</button>`}</div>`
           : ""
       }
-      ${protocol(g, wind)}`;
+      ${protocol(g, true)}`;
   }
   el.onclick = (event) => {
     const button = event.target.closest("button");
@@ -159,7 +264,7 @@ export function initWorld(el, route) {
     ) {
       if (button.hasAttribute("data-world-next")) game.next();
       else
-        game = new Game(
+        game = new WindGame(
           button.hasAttribute("data-world-new")
             ? (Math.imul(game.seed, 1664525) + 1013904223) >>> 0
             : game.seed,

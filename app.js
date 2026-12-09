@@ -1,13 +1,14 @@
-import { mountNavMission } from "./nav-missions.js?v=d1c45fa993da";
-import { mountUncertaintyMission } from "./uncertainty-missions.js?v=d1c45fa993da";
-import { missions, readLocation, linkTo } from "./experiment-record.mjs?v=d1c45fa993da";
-import { predictionBox, showReceipt, renderJournal } from "./notebook.js?v=d1c45fa993da";
-import { initEpisodeGame } from "./episode-game.js?v=d1c45fa993da";
-import { initWorld } from "./worlds.js?v=d1c45fa993da";
-import { initGpuGame } from "./gpu-game.js?v=d1c45fa993da";
-import { environmentPage } from "./environment-page.js?v=d1c45fa993da";
-import { course } from "./lesson.js?v=d1c45fa993da";
-import { request, closeSession } from "./transport.js?v=d1c45fa993da";
+import { openFirstLesson } from "./welcome.js?v=777192ed4f1b";
+import { mountNavMission } from "./nav-missions.js?v=777192ed4f1b";
+import { mountUncertaintyMission } from "./uncertainty-missions.js?v=777192ed4f1b";
+import { missions, readLocation, linkTo } from "./experiment-record.mjs?v=777192ed4f1b";
+import { predictionBox, showReceipt, renderJournal } from "./notebook.js?v=777192ed4f1b";
+import { initEpisodeGame } from "./episode-game.js?v=777192ed4f1b";
+import { initWorld } from "./worlds.js?v=777192ed4f1b";
+import { initGpuGame } from "./gpu-game.js?v=777192ed4f1b";
+import { environmentPage } from "./environment-page.js?v=777192ed4f1b";
+import { course } from "./lesson.js?v=777192ed4f1b";
+import { request, closeSession } from "./transport.js?v=777192ed4f1b";
 const $ = (id) => document.getElementById(id),
   num = (id) => Number($(id).value);
 const names = {
@@ -1048,8 +1049,18 @@ function screen() {
   const world = ["bandit", "grid", "drift", "horizon"].includes(id);
   $("journal").hidden = route !== "journal";
   $("method").hidden = route !== "method";
+  const first = route === "home" || route === "start";
+  const guided = first || (basic && (id === "bandit" || id === "horizon"));
+  document.body.classList.toggle("learning-first", guided);
+  $("welcome").hidden = !first;
+  if (first) openFirstLesson();
   $("hub").hidden =
-    lab || lessons || world || !$("journal").hidden || !$("method").hidden;
+    first ||
+    lab ||
+    lessons ||
+    world ||
+    !$("journal").hidden ||
+    !$("method").hidden;
   $("school").hidden = !lessons;
   $("lab").hidden = !lab || !!parsed.error;
   $("link-error")?.remove();
@@ -1070,8 +1081,17 @@ function screen() {
     if (section.hidden) continue;
     if (!section.dataset.built) {
       section.dataset.built = "true";
-      section.innerHTML = `<div class="mission-switch"><a href="#experiments">← Все миссии</a><div><a href="#${name}" data-advanced>Исследование</a><a href="#${name}-basics" data-basic-link>Учебный пример</a></div></div>
+      section.innerHTML = `<div class="lesson-waypoint" hidden></div><div class="mission-switch"><a href="#experiments">← Все миссии</a><div><a href="#${name}" data-advanced>Исследование</a><a href="#${name}-basics" data-basic-link>Учебный пример</a></div></div>
         <div data-protocol></div><div id="mission-${name}"></div><div class="foundation" data-foundation></div>`;
+    }
+    const rail = section.querySelector(".lesson-waypoint");
+    rail.hidden = !guided;
+    section.querySelector(".mission-switch").hidden = guided;
+    if (guided) {
+      rail.textContent =
+        name === "bandit"
+          ? "После первого опыта · Проверяем способы выбора"
+          : "Следующий опыт · Учитываем будущую награду";
     }
     const mission = $("mission-" + name),
       base = section.querySelector("[data-foundation]"),
@@ -1113,9 +1133,17 @@ function screen() {
   $("copy-mode").textContent = Object.hasOwn(missions, route)
     ? "Скопировать развилку"
     : "Скопировать ссылку";
+  const basicNames = {
+    bandit: "Три автомата",
+    horizon: "Рейс к маяку",
+    grid: "Тропа у обрыва",
+    drift: "Смена ветра",
+  };
   const pageName =
-    missions[id]?.title ??
+    (basic ? basicNames[id] : missions[id]?.title) ??
     {
+      home: "Первый опыт",
+      start: "Первый опыт",
       course: "Практикум GPU",
       duel: "Один ход",
       compare: "Сравнение стратегий",
@@ -1193,7 +1221,7 @@ function navigate() {
     target === "#experiments"
       ? $("experiments")
       : document.querySelector(
-          "#link-error,#journal:not([hidden]),#method:not([hidden]),#hub:not([hidden]),#school:not([hidden]),#lab:not([hidden]),.sandbox:not([hidden])",
+          "#link-error,#welcome:not([hidden]),#journal:not([hidden]),#method:not([hidden]),#hub:not([hidden]),#school:not([hidden]),#lab:not([hidden]),.sandbox:not([hidden])",
         );
   const heading = destination?.querySelector("h1,h2");
   if (heading && !document.activeElement?.matches("[data-tab]")) {

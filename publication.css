@@ -1,13 +1,13 @@
 @font-face {
   font-family: "Golos";
-  src: url("./GolosText.woff2?v=d1c45fa993da") format("woff2");
+  src: url("./GolosText.woff2?v=777192ed4f1b") format("woff2");
   font-style: normal;
   font-weight: 400 900;
   font-display: swap;
 }
 @font-face {
   font-family: "Lab Lora";
-  src: url("./Lora-Italic.woff2?v=d1c45fa993da") format("woff2");
+  src: url("./Lora-Italic.woff2?v=777192ed4f1b") format("woff2");
   font-style: italic;
   font-weight: 400 700;
   font-display: swap;
@@ -248,4 +248,39 @@ body[data-tab="episode"] #episode-game {
     font-size: 13px;
     margin-top: 9px;
   }
+}
+body.learning-first header.masthead .page-links a:not(#home-link),
+body.learning-first .author-links button,
+body.learning-first #share-note {
+  display: none;
+}
+body.learning-first .author-footer {
+  background: transparent;
+}
+.lesson-waypoint {
+  color: #516457;
+  font: 550 0.82rem/1.5 var(--body);
+  margin: 7px 0 15px;
+}
+#opening-status {
+  max-width: 72ch;
+  margin: 1.5rem auto;
+  padding: 0 20px;
+}
+#hub .catalog-heading h1 {
+  font: 450 clamp(33px, 4.2vw, 58px) / 1.13 var(--display);
+  letter-spacing: -0.05em;
+  margin: 0 0 0.35em;
+}
+#hub .catalog-heading a {
+  color: #315d48;
+  text-underline-offset: 3px;
+  font-size: 0.92rem;
+}
+#hub .field-catalog {
+  border-top: 0;
+  padding: clamp(22px, 4vw, 55px) 0;
+}
+#hub .catalog-heading > p {
+  max-width: 42ch;
 }

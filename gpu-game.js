@@ -1,4 +1,4 @@
-import { request } from "./transport.js?v=d1c45fa993da";
+import { request } from "./transport.js?v=777192ed4f1b";
 
 const ROUNDS = 6;
 const HISTORY_MS = 50;
