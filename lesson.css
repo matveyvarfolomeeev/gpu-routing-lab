@@ -303,3 +303,5 @@ main:focus,
   box-shadow: 0 3px 12px #14213930;
   font-size: 14px;
 }
+
+.module-nav button[aria-current="step"]:hover { background:#1738af;color:white }
