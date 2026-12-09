@@ -1,9 +1,13 @@
-import { initEpisodeGame } from "./episode-game.js?v=2e2434f9bd3a";
-import { initWorld } from "./worlds.js?v=2e2434f9bd3a";
-import { initGpuGame } from "./gpu-game.js?v=2e2434f9bd3a";
-import { environmentPage } from "./environment-page.js?v=2e2434f9bd3a";
-import { course } from "./lesson.js?v=2e2434f9bd3a";
-import { request, closeSession } from "./transport.js?v=2e2434f9bd3a";
+import { mountNavMission } from "./nav-missions.js?v=3d34d20d753b";
+import { mountUncertaintyMission } from "./uncertainty-missions.js?v=3d34d20d753b";
+import { missions, readLocation, linkTo } from "./experiment-record.mjs?v=3d34d20d753b";
+import { predictionBox, showReceipt, renderJournal } from "./notebook.js?v=3d34d20d753b";
+import { initEpisodeGame } from "./episode-game.js?v=3d34d20d753b";
+import { initWorld } from "./worlds.js?v=3d34d20d753b";
+import { initGpuGame } from "./gpu-game.js?v=3d34d20d753b";
+import { environmentPage } from "./environment-page.js?v=3d34d20d753b";
+import { course } from "./lesson.js?v=3d34d20d753b";
+import { request, closeSession } from "./transport.js?v=3d34d20d753b";
 const $ = (id) => document.getElementById(id),
   num = (id) => Number($(id).value);
 const names = {
@@ -909,7 +913,81 @@ const modeIntro = {
     "Начните с нуля или из чекпойнта. Проверьте, как меняются стратегия и её результат после первых обновлений.",
   ],
 };
-function showGpuMode(next) {
+const experiments = new Map();
+let displayedHash;
+const siteRoot = new URL("./", import.meta.url);
+const published = document.documentElement.dataset.engine === "wasm";
+if (published) document.querySelector("base").href = siteRoot.href;
+
+function activeHash() {
+  if (location.hash) return location.hash;
+  const path = location.pathname.slice(siteRoot.pathname.length);
+  const entry = /^missions\/(\w+)\/?$/.exec(path)?.[1];
+  const query = new URLSearchParams(location.search);
+  return entry && Object.hasOwn(missions, entry)
+    ? "#" + entry + (query.has("v") ? "?" + query : "")
+    : "#home";
+}
+function pageAddress(hash) {
+  const url = new URL(siteRoot);
+  const parsed = readLocation(hash);
+  if (published && Object.hasOwn(missions, parsed.route) && !parsed.error) {
+    url.pathname += "missions/" + parsed.route + "/";
+    url.search = hash.split("?")[1] ?? "";
+  } else url.hash = hash === "#home" ? "" : hash;
+  return url;
+}
+document.addEventListener("click", (event) => {
+  const link = event.target.closest?.("a");
+  if (
+    !link ||
+    link.target === "_blank" ||
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return;
+  const target = link.dataset.openMission
+    ? "#" + link.dataset.openMission
+    : link.getAttribute("href");
+  if (!target?.startsWith("#")) return;
+  event.preventDefault();
+  const url = pageAddress(target);
+  if (location.href !== url.href) history.pushState(null, "", url);
+  navigate();
+});
+function prepareMission(route, host, protocol, options, openFresh, mount) {
+  let active = experiments.get(route);
+  if (active && !(options && openFresh)) return;
+  // A new host also releases event handlers belonging to the previous replay.
+  active?.receipt.remove();
+  const node = host.cloneNode(false);
+  host.replaceWith(node);
+  const controller = predictionBox(protocol, route, () => node.rlSnapshot?.());
+  const receipt = protocol.querySelector(".mission-receipt");
+  node.after(receipt);
+  active = { node, controller, receipt };
+  experiments.set(route, active);
+  node.addEventListener("rl:result", (event) => {
+    if (!node.isConnected) return;
+    const run = controller.result(event.detail);
+    showReceipt(receipt, run);
+  });
+  mount(node, options ?? {});
+  if (
+    route !== "lab" &&
+    options?.actions.length &&
+    node.rlSnapshot().actions.length !== options.actions.length
+  ) {
+    receipt.textContent =
+      "Часть ходов из ссылки недоступна. Восстановлен допустимый префикс, игру можно продолжить отсюда.";
+  }
+}
+
+function showGpuMode(next, options, openFresh) {
   const changed = tab !== next;
   tab = next;
   document.body.dataset.tab = tab;
@@ -924,7 +1002,16 @@ function showGpuMode(next) {
   [$("gpu-heading").textContent, $("gpu-intro").textContent] = modeIntro[tab];
   if (changed)
     show(tab === "compare" ? compared : tab === "train" ? trained : null);
-  if (tab === "episode") initEpisodeGame($("episode-game"));
+  $("gpu-protocol").hidden = tab !== "episode";
+  if (tab === "episode")
+    prepareMission(
+      "lab",
+      $("episode-game"),
+      $("gpu-protocol"),
+      options,
+      openFresh,
+      initEpisodeGame,
+    );
   if (tab === "game") initGpuGame($("gpu-game"));
   if (tab === "train") learning();
   if (tab === "compare") editor();
@@ -950,47 +1037,103 @@ window.addEventListener("resize", () => {
 preset();
 ready();
 function screen() {
-  const route = location.hash.slice(1);
+  const parsed = readLocation(activeHash()),
+    route = parsed.route;
+  const fresh = displayedHash !== activeHash();
+  displayedHash = activeHash();
   const lab = Object.hasOwn(gpuRoutes, route),
-    lessons = route === "course",
-    gpu = lab || lessons;
-  const worlds = ["bandit", "grid", "drift", "horizon"];
-  $("hub").hidden = gpu || worlds.includes(route);
+    lessons = route === "course";
+  const basic = route.endsWith("-basics"),
+    id = basic ? route.slice(0, -7) : route;
+  const world = ["bandit", "grid", "drift", "horizon"].includes(id);
+  $("journal").hidden = route !== "journal";
+  $("method").hidden = route !== "method";
+  $("hub").hidden =
+    lab || lessons || world || !$("journal").hidden || !$("method").hidden;
   $("school").hidden = !lessons;
-  $("lab").hidden = !lab;
-  for (const name of worlds) {
-    const page = $(name + "-page");
-    page.hidden = route !== name;
-    if (!page.hidden && !page.childElementCount) {
-      if (name === "drift" || name === "horizon") initWorld(page, name);
-      else environmentPage(page, name);
+  $("lab").hidden = !lab || !!parsed.error;
+  $("link-error")?.remove();
+  if (parsed.error) {
+    const warning = document.createElement("main");
+    warning.className = "field-page";
+    warning.id = "link-error";
+    warning.textContent = parsed.error + " ";
+    const restart = document.createElement("a");
+    restart.href = "#" + route;
+    restart.textContent = "Открыть начало миссии";
+    warning.append(restart);
+    $("hub").after(warning);
+  }
+  for (const name of ["bandit", "grid", "drift", "horizon"]) {
+    const section = $(name + "-page");
+    section.hidden = id !== name || !!parsed.error;
+    if (section.hidden) continue;
+    if (!section.dataset.built) {
+      section.dataset.built = "true";
+      section.innerHTML = `<div class="mission-switch"><a href="#experiments">← Все миссии</a><div><a href="#${name}" data-advanced>Исследование</a><a href="#${name}-basics" data-basic-link>Учебный пример</a></div></div>
+        <div data-protocol></div><div id="mission-${name}"></div><div class="foundation" data-foundation></div>`;
+    }
+    const mission = $("mission-" + name),
+      base = section.querySelector("[data-foundation]"),
+      protocol = section.querySelector("[data-protocol]");
+    mission.hidden = protocol.hidden = basic;
+    base.hidden = !basic;
+    section
+      .querySelector("[data-advanced]")
+      .setAttribute("aria-current", basic ? "false" : "page");
+    section
+      .querySelector("[data-basic-link]")
+      .setAttribute("aria-current", basic ? "page" : "false");
+    if (basic) {
+      if (!base.childElementCount) {
+        if (name === "drift" || name === "horizon") initWorld(base, name);
+        else environmentPage(base, name);
+      }
+    } else {
+      const mount =
+        name === "grid" || name === "horizon"
+          ? mountNavMission
+          : mountUncertaintyMission;
+      prepareMission(
+        name,
+        mission,
+        protocol,
+        parsed.options,
+        fresh,
+        (el, opts) => mount(el, name, opts),
+      );
     }
   }
+  if (route === "journal")
+    renderJournal(
+      $("journal"),
+      new URLSearchParams(location.hash.split("?")[1]).get("entry"),
+    );
   const atHome = !$("hub").hidden;
-
-  const pageName = {
-    lab: "Непрерывный эпизод на GPU",
-    duel: "Один ход на GPU",
-    drift: "Смена ветра",
-    horizon: "Маяк",
-    compare: "Сравнение GPU-стратегий",
-    train: "Обучение агента",
-    course: "Практикум GPU",
-    grid: "Тропа у обрыва",
-    bandit: "Три автомата",
-  }[route];
+  $("copy-mode").textContent = Object.hasOwn(missions, route)
+    ? "Скопировать развилку"
+    : "Скопировать ссылку";
+  const pageName =
+    missions[id]?.title ??
+    {
+      course: "Практикум GPU",
+      duel: "Один ход",
+      compare: "Сравнение стратегий",
+      train: "Обучение агента",
+      journal: "Журнал опытов",
+      method: "Метод эксперимента",
+    }[route];
   document.title = pageName
-    ? pageName + " · RL Лаборатория"
-    : "RL Лаборатория — сначала ваш ход";
-  $("home-link").hidden = !atHome;
-  $("course-link").hidden = $("lab-link").hidden = !gpu;
-  $("lab-link").setAttribute("aria-current", lab ? "page" : "false");
-  $("course-link").setAttribute("aria-current", lessons ? "page" : "false");
-  if (lab) {
-    showGpuMode(gpuRoutes[route]);
-  } else {
-    stop();
-  }
+    ? (basic ? "Учебный пример · " : "") + pageName + " · RL Лаборатория"
+    : "RL Лаборатория — атлас решений";
+  $("home-link").setAttribute("aria-current", atHome ? "page" : "false");
+  $("journal-link").setAttribute(
+    "aria-current",
+    route === "journal" ? "page" : "false",
+  );
+  if (lab && !parsed.error)
+    showGpuMode(gpuRoutes[route], parsed.options, fresh);
+  else stop();
 }
 course(async (family, value) => {
   const route =
@@ -1034,22 +1177,34 @@ course(async (family, value) => {
     $("gpu-inspector").scrollIntoView({ block: "start" });
   });
 });
-window.addEventListener("hashchange", () => {
+let lastNavigation = "";
+function navigate() {
+  const target = activeHash();
+  // Preserve old hash links while keeping the address bar shareable on standalone pages.
+  if (published && location.hash) {
+    const canonical = pageAddress(target);
+    if (canonical.href !== location.href)
+      history.replaceState(null, "", canonical);
+  }
+  if (lastNavigation === location.href) return;
+  lastNavigation = location.href;
   screen();
   const destination =
-    location.hash === "#experiments"
+    target === "#experiments"
       ? $("experiments")
       : document.querySelector(
-          "#hub:not([hidden]), #school:not([hidden]), #lab:not([hidden]), .sandbox:not([hidden])",
+          "#link-error,#journal:not([hidden]),#method:not([hidden]),#hub:not([hidden]),#school:not([hidden]),#lab:not([hidden]),.sandbox:not([hidden])",
         );
-  const heading = destination?.querySelector("h1, h2");
+  const heading = destination?.querySelector("h1,h2");
   if (heading && !document.activeElement?.matches("[data-tab]")) {
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
   }
-  if (location.hash === "#experiments") $("experiments").scrollIntoView();
+  if (target === "#experiments") $("experiments").scrollIntoView();
   else window.scrollTo(0, 0);
-});
+}
+window.addEventListener("popstate", navigate);
+window.addEventListener("hashchange", navigate);
 screen();
 window.addEventListener("pagehide", (e) => {
   if (!e.persisted) for (const id of sessions) closeSession(id);
@@ -1058,13 +1213,21 @@ window.addEventListener("pagehide", (e) => {
 const shareButton = $("copy-mode");
 let shareTimer;
 shareButton.addEventListener("click", async () => {
-  const url = new URL(location.pathname, location.origin);
-  url.hash = location.hash;
+  const { route } = readLocation(activeHash());
+  const state = experiments.get(route)?.node.rlSnapshot?.();
+  const fragment = state
+    ? linkTo(route, state)
+    : route === "journal" && !location.hash.includes("sample=")
+      ? "#journal"
+      : activeHash();
+  const url = pageAddress(fragment);
   const note = $("share-note");
   clearTimeout(shareTimer);
   try {
     await navigator.clipboard.writeText(url.href);
-    note.textContent = "Ссылка на этот режим скопирована";
+    note.textContent = state
+      ? "Ссылка на это состояние скопирована"
+      : "Ссылка на этот раздел скопирована";
   } catch {
     const input = document.createElement("input");
     input.readOnly = true;
@@ -1076,4 +1239,12 @@ shareButton.addEventListener("click", async () => {
     return;
   }
   shareTimer = setTimeout(() => note.replaceChildren(), 3200);
+});
+
+window.addEventListener("storage", (e) => {
+  if (
+    e.key?.startsWith("rl-notebook.1.") &&
+    readLocation(location.hash).route === "journal"
+  )
+    screen();
 });

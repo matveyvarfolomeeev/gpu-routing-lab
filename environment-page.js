@@ -9,7 +9,7 @@ import {
   start,
   goal,
   winRates,
-} from "./environments.mjs?v=2e2434f9bd3a";
+} from "./environments.mjs?v=3d34d20d753b";
 
 const arms = ["A", "B", "C"];
 const format = (v, d = 2) =>

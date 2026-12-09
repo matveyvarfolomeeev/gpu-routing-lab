@@ -1,21 +1,27 @@
 <!doctype html>
 <html lang="ru" data-engine="wasm">
   <head>
+    <base href="./" />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link rel="icon" href="./mark.png?v=2e2434f9bd3a" />
+    <link rel="icon" href="./mark.png?v=3d34d20d753b" />
     <meta
       name="description"
-      content="Сыграйте целый эпизод на GPU, пройдите тропу у обрыва и проверьте свои решения против настоящих RL-агентов. Пять сред для изучения обучения с подкреплением."
+      content="Пять воспроизводимых исследований обучения с подкреплением. Связь с задержкой, скрытая погода, экспедиция, морская логистика и планирование GPU. Сравнивайте решения и ведите журнал опытов."
     />
-    <title>RL Лаборатория — сначала ваш ход</title>
+    <title>RL Лаборатория — атлас решений</title>
     <meta name="author" content="Матвей Варфоломеев" />
+    <link
+      rel="sitemap"
+      type="application/xml"
+      href="https://matveyvarfolomeeev.github.io/gpu-routing-lab/sitemap.xml"
+    />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ru_RU" />
-    <meta property="og:title" content="RL Лаборатория — сначала ваш ход" />
+    <meta property="og:title" content="RL Лаборатория — атлас решений" />
     <meta
       property="og:description"
-      content="Выберите действие, посмотрите, как меняется среда, и сравните свой ход с решениями RL-агентов. Интерактивный практикум Матвея Варфоломеева."
+      content="Связь, скрытый ветер, экспедиция, морская логистика и GPU. Пять исследовательских миссий, воспроизводимые развилки и журнал опытов Матвея Варфоломеева."
     />
     <meta
       property="og:url"
@@ -33,144 +39,226 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="RL Лаборатория. Игровая модель видеокарты и пять сред для обучения с подкреплением."
+      content="Атлас решений: пять интерактивных исследовательских миссий по обучению с подкреплением."
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="./style.css?v=2e2434f9bd3a" />
-    <link rel="stylesheet" href="./lesson.css?v=2e2434f9bd3a" />
+    <link rel="stylesheet" href="./style.css?v=3d34d20d753b" />
+    <link rel="stylesheet" href="./lesson.css?v=3d34d20d753b" />
     <link
       rel="preload"
-      href="./Lora.woff2?v=2e2434f9bd3a"
+      href="./Lora.woff2?v=3d34d20d753b"
       as="font"
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="./atlas.css?v=2e2434f9bd3a" />
-    <link rel="stylesheet" href="./environments.css?v=2e2434f9bd3a" />
-    <link rel="stylesheet" href="./course.css?v=2e2434f9bd3a" />
-    <link rel="stylesheet" href="./gpu.css?v=2e2434f9bd3a" />
-    <link rel="stylesheet" href="./gpu-game.css?v=2e2434f9bd3a" />
-    <link rel="stylesheet" href="./episode-game.css?v=2e2434f9bd3a" />
-    <link rel="stylesheet" href="./worlds.css?v=2e2434f9bd3a" />
-    <link rel="stylesheet" href="./publication.css?v=2e2434f9bd3a" />
+    <link rel="stylesheet" href="./atlas.css?v=3d34d20d753b" />
+    <link rel="stylesheet" href="./environments.css?v=3d34d20d753b" />
+    <link rel="stylesheet" href="./course.css?v=3d34d20d753b" />
+    <link rel="stylesheet" href="./gpu.css?v=3d34d20d753b" />
+    <link rel="stylesheet" href="./gpu-game.css?v=3d34d20d753b" />
+    <link rel="stylesheet" href="./episode-game.css?v=3d34d20d753b" />
+    <link rel="stylesheet" href="./worlds.css?v=3d34d20d753b" />
+    <link rel="stylesheet" href="./publication.css?v=3d34d20d753b" />
+    <link rel="stylesheet" href="./nav-missions.css?v=3d34d20d753b" />
+    <link rel="stylesheet" href="./uncertainty-missions.css?v=3d34d20d753b" />
+    <link rel="stylesheet" href="./fieldbook.css?v=3d34d20d753b" />
   </head>
   <body>
     <header class="masthead">
       <a class="wordmark" href="#home" aria-label="RL Лаборатория, главная"
-        ><img src="./mark.png?v=2e2434f9bd3a" width="32" height="32" alt="" />RL Лаборатория</a
+        ><img src="./mark.png?v=3d34d20d753b" width="32" height="32" alt="" />RL Лаборатория</a
       >
       <div class="page-links">
-        <a id="home-link" href="#experiments">Другие опыты</a
-        ><a id="course-link" href="#course" hidden>Уроки GPU</a
-        ><a id="lab-link" href="#lab" hidden>Игра на GPU</a>
+        <a id="home-link" href="#experiments">Миссии</a
+        ><a href="#method">Метод</a
+        ><a id="journal-link" href="#journal">Журнал</a>
       </div>
     </header>
     <main id="hub" class="atlas">
-      <div class="lead-story opening-game">
-        <div class="lead-text">
-          <h1>Сначала<br /><em>ваш ход.</em></h1>
+      <div class="field-intro">
+        <div class="field-lead">
+          <h1>Атлас <em>решений.</em></h1>
           <p>
-            Управляйте видеокартой во время всплеска запросов. Пока идёт фоновый
-            батч, новые запросы ждут. Проследите за очередью и сравните свои
-            решения с ходами агентов.
+            Пять миссий о том, как выбирать при неполной информации. Управляйте
+            связью, энергией, маршрутом или GPU. Измените один ход и измерьте,
+            чего стоила разница.
           </p>
-          <a class="atlas-start" href="#lab"
-            >Сыграть целый эпизод <span aria-hidden="true">→</span></a
+          <a class="atlas-start" href="./missions/bandit/" data-open-mission="bandit"
+            >Открыть радиорубку <span aria-hidden="true">→</span></a
           >
-          <a class="first-lesson" href="#bandit"
-            >Впервые в RL? Начните с трёх автоматов</a
+          <a class="field-secondary" href="#method"
+            >Как поставить эксперимент</a
           >
         </div>
-        <figure class="hardware-cover">
-          <img
-            src="./accelerator.webp?v=2e2434f9bd3a"
-            width="1274"
-            height="876"
-            fetchpriority="high"
-            alt="Модель ускорителя в разрезе: кремниевый кристалл, плата и контакты."
-          />
-          <figcaption class="object-caption">
-            Общая GPU <span aria-hidden="true">/</span> Профиль Tesla T4
-          </figcaption>
-        </figure>
+        <div class="field-map" aria-label="Карта пяти миссий">
+          <a href="./missions/bandit/" data-open-mission="bandit" class="map-site map-bandit"
+            ><img src="./radio.webp?v=3d34d20d753b" alt="" /><span>Радиорубка</span></a
+          ><a href="./missions/drift/" data-open-mission="drift" class="map-site map-drift"
+            ><img src="./drift.webp?v=3d34d20d753b" alt="" /><span>Ветропарк</span></a
+          ><a href="./missions/grid/" data-open-mission="grid" class="map-site map-grid"
+            ><img src="./trail.webp?v=3d34d20d753b" alt="" /><span>Перевал</span></a
+          ><a href="./missions/horizon/" data-open-mission="horizon" class="map-site map-horizon"
+            ><img src="./cargo.webp?v=3d34d20d753b" alt="" /><span>Архипелаг</span></a
+          ><a href="./missions/lab/" data-open-mission="lab" class="map-site map-lab"
+            ><img src="./accelerator.webp?v=3d34d20d753b" alt="" /><span
+              >Диспетчер GPU</span
+            ></a
+          >
+        </div>
       </div>
-      <div id="experiments" class="other-studies">
-        <h2>Какой вопрос исследуем дальше?</h2>
-        <div class="study-index">
-          <a href="#bandit" class="study-entry"
-            ><img
-              src="./bandit.webp?v=2e2434f9bd3a"
-              width="160"
-              height="110"
-              alt=""
-              loading="lazy"
-            />
+      <div id="experiments" class="field-catalog">
+        <div class="catalog-heading">
+          <h2>Полевые миссии</h2>
+          <p>
+            Выберите исследовательский вопрос. Параметры, модели и условия
+            проверки доступны внутри каждой миссии.
+          </p>
+        </div>
+        <div class="catalog-list">
+          <a class="catalog-item study-entry" href="./missions/bandit/" data-open-mission="bandit"
+            ><img src="./radio.webp?v=3d34d20d753b" alt="" loading="lazy" />
             <div>
-              <small>Разведка</small>
-              <h3>Три автомата</h3>
-              <p>Как найти лучший вариант, если ещё не всё попробовал?</p>
+              <small>Контекстные бандиты</small>
+              <h3>Радиорубка</h3>
             </div>
-            <span class="link-arrow" aria-hidden="true">↗</span></a
-          >
-          <a href="#drift" class="study-entry"
-            ><img
-              src="./drift.webp?v=2e2434f9bd3a"
-              width="160"
-              height="110"
-              alt=""
-              loading="lazy"
-            />
+            <p>
+              Передайте пакеты через три канала. Решите, за какую квитанцию
+              стоит заплатить, чтобы она пришла раньше.
+            </p>
+            <span class="catalog-method">LinUCB · линейный Томпсон</span
+            ><b aria-hidden="true">↗</b></a
+          ><a class="catalog-item study-entry" href="./missions/drift/" data-open-mission="drift"
+            ><img src="./drift.webp?v=3d34d20d753b" alt="" loading="lazy" />
             <div>
-              <small>Адаптация</small>
-              <h3>Смена ветра</h3>
-              <p>Как быстро забыть старый опыт, когда условия изменились?</p>
+              <small>Частичная наблюдаемость</small>
+              <h3>Ветропарк</h3>
             </div>
-            <span class="link-arrow" aria-hidden="true">↗</span></a
-          >
-          <a href="#horizon" class="study-entry"
-            ><img
-              src="./horizon.webp?v=2e2434f9bd3a"
-              width="160"
-              height="110"
-              alt=""
-              loading="lazy"
-            />
+            <p>
+              Выполните почасовой контракт. Распределите запас батареи и
+              выясните, когда полезно заказать радар.
+            </p>
+            <span class="catalog-method">Байесовский фильтр · планирование</span
+            ><b aria-hidden="true">↗</b></a
+          ><a class="catalog-item study-entry" href="./missions/grid/" data-open-mission="grid"
+            ><img src="./trail.webp?v=3d34d20d753b" alt="" loading="lazy" />
             <div>
-              <small>Отложенная награда</small>
-              <h3>Маяк</h3>
-              <p>
-                Взять награду сейчас или потратить несколько ходов на путь к
-                маяку?
-              </p>
+              <small>Стохастический маршрут</small>
+              <h3>Перевал</h3>
             </div>
-            <span class="link-arrow" aria-hidden="true">↗</span></a
-          >
-          <a href="#grid" class="study-entry"
-            ><img
-              src="./trail.webp?v=2e2434f9bd3a"
-              width="160"
-              height="110"
-              alt=""
-              loading="lazy"
-            />
+            <p>
+              Доберитесь до регистратора и вернитесь в лагерь. Лебёдка открывает
+              мост, короткая дорога зависит от порывов.
+            </p>
+            <span class="catalog-method">Уравнение Беллмана · fitted Q</span
+            ><b aria-hidden="true">↗</b></a
+          ><a class="catalog-item study-entry" href="./missions/horizon/" data-open-mission="horizon"
+            ><img src="./cargo.webp?v=3d34d20d753b" alt="" loading="lazy" />
             <div>
-              <small>Риск маршрута</small>
-              <h3>Тропа у обрыва</h3>
-              <p>
-                Почему Q-learning идёт вдоль края, а SARSA может выбрать обход?
-              </p>
+              <small>Ограниченное планирование</small>
+              <h3>Архипелаг</h3>
             </div>
-            <span class="link-arrow" aria-hidden="true">↗</span></a
+            <p>
+              Выберите контракт, порт заправки и маршрут судна. Один трюм и
+              сроки доставки связывают весь рейс.
+            </p>
+            <span class="catalog-method"
+              >Ожидаемая прибыль · вероятность доставки</span
+            ><b aria-hidden="true">↗</b></a
+          ><a class="catalog-item study-entry" href="./missions/lab/" data-open-mission="lab"
+            ><img src="./accelerator.webp?v=3d34d20d753b" alt="" loading="lazy" />
+            <div>
+              <small>Проверка переноса</small>
+              <h3>Диспетчер GPU</h3>
+            </div>
+            <p>
+              Соберите правило выбора батча и проверьте, выдержит ли оно лимит
+              просрочек на новых окнах трафика.
+            </p>
+            <span class="catalog-method"
+              >Профиль Tesla T4 · отложенные трассы</span
+            ><b aria-hidden="true">↗</b></a
           >
         </div>
       </div>
     </main>
+    <main id="journal" class="field-page" hidden></main>
+    <main id="method" class="field-page" hidden>
+      <header class="folio-head">
+        <div>
+          <a href="#home">← К миссиям</a>
+          <h1>Как поставить эксперимент</h1>
+          <p>
+            Хороший вопрос даёт два исхода, которые можно различить измерением.
+            Например: уменьшится ли очередь при более коротком батче и сколько
+            фоновой работы мы за это отдадим?
+          </p>
+        </div>
+      </header>
+      <div class="method-columns">
+        <article>
+          <h2>Одна развилка</h2>
+          <p>
+            Выберите показатель и до первого хода запишите численную границу в
+            разделе «Условия сравнения». Сначала сыграйте как задумали. В
+            журнале выберите ход и переиграйте оставшуюся часть с прежним seed.
+            Сравните результаты двух траекторий и проверьте свой прогноз.
+          </p>
+          <h2>Что получает агент</h2>
+          <p>
+            Перед ходом в радиорубке доступны контекст и уже пришедшие
+            квитанции. В ветропарке истинная погода скрыта, её распределение
+            обновляется по измерениям. Планировщик на перевале знает модель
+            переходов. Эти различия важны при сравнении: открывайте протокол,
+            чтобы понять, какой информацией располагает каждый советник.
+          </p>
+          <h2>Одна партия и серия испытаний</h2>
+          <p>
+            На одном seed можно понять, почему произошло конкретное событие. Для
+            проверки устойчивости запускайте сравнение стратегий внутри миссии:
+            каждая проходит те же внешние условия со своей последовательностью
+            решений. Учитывайте отдельно стоимость измерений, риск срыва и
+            итоговую награду.
+          </p>
+        </article>
+        <aside>
+          <h2>Разборы и первоисточники</h2>
+          <p>
+            Из интерактивного Gridworld мы взяли принцип вмешательства в задачу:
+            экспериментатор должен видеть, что именно поменяло политику.
+            Визуализация Distill показывает, как оценка состояния зависит от
+            путей опыта.
+          </p>
+          <a
+            href="https://cs.stanford.edu/people/karpathy/reinforcejs/gridworld_dp.html"
+            >REINFORCEjs · Gridworld ↗</a
+          ><a
+            href="https://distill.pub/2019/paths-perspective-on-value-learning/"
+            >Distill · Paths Perspective ↗</a
+          >
+          <p>
+            В DoorKey ключ меняет доступность пути, а в Taxi положение пассажира
+            определяет смысл действия. В нашем перевале и рейсе ресурсы и груз
+            также входят в состояние планирования.
+          </p>
+          <a
+            href="https://minigrid.farama.org/environments/minigrid/DoorKeyEnv/"
+            >MiniGrid · DoorKey ↗</a
+          ><a href="https://gymnasium.farama.org/environments/toy_text/taxi/"
+            >Gymnasium · Taxi ↗</a
+          ><a href="https://drchangliu.github.io/RL/"
+            >Симуляции по Sutton и Barto ↗</a
+          >
+        </aside>
+      </div>
+    </main>
+
     <div id="bandit-page" class="school sandbox" hidden></div>
     <div id="grid-page" class="school sandbox" hidden></div>
     <div id="drift-page" class="school sandbox" hidden></div>
     <div id="horizon-page" class="school sandbox" hidden></div>
     <div id="school" hidden class="school" tabindex="-1">
       <div class="story-top">
+        <a id="lab-link" href="./missions/lab/" data-open-mission="lab">К миссии GPU →</a>
         <a href="#home">← Все среды</a><span>Общая GPU</span
         ><output id="progress"></output>
       </div>
@@ -180,7 +268,8 @@
       <div id="compute" role="status" hidden></div>
       <div class="gpu-head">
         <div>
-          <a href="#experiments" class="gpu-back">← Все среды</a>
+          <a href="#experiments" class="gpu-back">← Все миссии</a>
+          <a id="course-link" href="#course">Уроки GPU</a>
           <h1 id="gpu-heading">Кому отдать GPU?</h1>
           <p id="gpu-intro">
             В очереди пока пусто. На каждом ходу вы решаете, сколько фоновой
@@ -194,7 +283,8 @@
         <button data-tab="compare" aria-pressed="false">Сравнить</button>
         <button data-tab="train" aria-pressed="false">Обучить</button>
       </nav>
-      <div id="episode-game"></div>
+      <div id="gpu-protocol"></div>
+      <div id="episode-game" data-mission="lab"></div>
       <div id="gpu-game" hidden></div>
       <section id="compare" hidden>
         <div class="gpu-experiment">
@@ -460,7 +550,7 @@
     </main>
     <footer class="author-footer">
       <div class="byline">
-        <img src="./mark.png?v=2e2434f9bd3a" width="32" height="32" alt="" />
+        <img src="./mark.png?v=3d34d20d753b" width="32" height="32" alt="" />
         <div><span>Автор проекта</span><strong>Матвей Варфоломеев</strong></div>
       </div>
       <div class="author-links">
@@ -478,6 +568,6 @@
         ><output id="share-note" aria-live="polite"></output>
       </div>
     </footer>
-    <script type="module" src="./app.js?v=2e2434f9bd3a"></script>
+    <script type="module" src="./app.js?v=3d34d20d753b"></script>
   </body>
 </html>

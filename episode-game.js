@@ -1,4 +1,10 @@
-import { request } from "./transport.js?v=2e2434f9bd3a";
+import {
+  challenges,
+  missionHeading,
+  mountProtocol,
+  telemetry,
+} from "./gpu-protocol.js?v=3d34d20d753b";
+import { request } from "./transport.js?v=3d34d20d753b";
 
 const msFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 const countFormat = new Intl.NumberFormat("ru-RU");
@@ -51,9 +57,10 @@ function choices(p, first) {
 }
 
 function startPanel(p) {
-  return `${progress(p, false)}<div class="ep-start"><div><h2 tabindex="-1" data-ep-focus>Ваша смена на GPU</h2><p>За ${ms(p.duration_ms)} постарайтесь обучить побольше примеров и успеть с ответом на каждый запрос. Дедлайн — ${ms(p.deadline_ms)} с его прихода.</p></div>
-    <div class="ep-ready"><span class="ep-lamp" aria-hidden="true"></span><strong>GPU свободна</strong><span>В очереди 0 · начало эпизода</span></div></div>
-    ${choices(p, true)}<p class="ep-protocol">Приходы откроются после вашего решения. Для каждого хода можно посмотреть, что в той же ситуации выбрали четыре политики.</p>`;
+  return `${progress(p, false)}
+    <div class="ep-start-brief"><div class="ep-ready"><span class="ep-lamp" aria-hidden="true"></span><strong>GPU свободна</strong></div>
+    <p>Проведите побольше фоновых примеров за ${ms(p.duration_ms)}. Допуск — до 1% просрочек, дедлайн каждого запроса — ${ms(p.deadline_ms)}.</p></div>
+    ${telemetry(p)}${choices(p, true)}<p class="ep-protocol">Приходы откроются после вашего решения. Затем сравните его с четырьмя политиками в том же состоянии.</p>`;
 }
 
 function turnRecap(t, p) {
@@ -377,11 +384,20 @@ function peakLesson(history) {
     <button type="button" data-ep-review="${index}">Разобрать ход ${index + 1} →</button></div>`;
 }
 
-function summary(p, leaderboard, history) {
+function diagnosticPanel(d) {
+  if (!d) return "";
+  const contrast = d.worst;
+  return `<div class="ep-key-turn"><h3>Откуда взялись просрочки?</h3>
+    <p>Если освободить GPU для инференса на весь эпизод, всё равно опоздают запросы: <b>${count(d.intrinsic)}</b>. Ваш фон добавил ещё <b>${count(d.extra)}</b>. Для каждого запроса воспроизведены тот же приход и то же время сервиса.</p>
+    ${contrast ? `<p>Наибольшая прибавка к задержке у запроса №${contrast.id}: ${ms(contrast.actual_ms)} при ваших решениях и ${ms(contrast.alone_ms)} без обучения.</p>` : ""}
+    <details class="ep-study-meta"><summary>Задержка по фазам нагрузки</summary><div class="ep-table"><table><thead><tr><th>Фаза</th><th>Запросы</th><th>Опоздали</th><th>Средний сервис</th><th>Среднее ожидание</th></tr></thead><tbody>${d.strata.map((s) => `<tr><th>${s.name}</th><td>${s.count}</td><td>${s.misses}</td><td>${ms(s.inference_ms)}</td><td>${ms(s.wait_ms)}</td></tr>`).join("")}</tbody></table></div></details></div>`;
+}
+
+function summary(p, leaderboard, history, diagnosis) {
   return `<div class="ep-finish" data-ep-end><h2 tabindex="-1" data-ep-focus>Эпизод завершён</h2><p>Окно приёма длилось ${ms(p.duration_ms)}. Все ${count(p.totals.served)} запросов получили ответ${p.now_ms > p.duration_ms ? ", последний ход закончился на " + ms(p.now_ms) : ""}.</p>
     ${totals(p)}
     <div class="ep-table"><table><caption>Полные независимые прогоны на вашем потоке</caption><thead><tr><th>Политика</th><th>Примеры</th><th>Просрочки</th><th>Пик очереди</th><th>p99 ответа</th></tr></thead><tbody>${leaderboard.map((r) => `<tr class="${r.id === "player" ? "is-you" : ""}"><th>${policy[r.id]}</th><td>${count(r.work)}</td><td>${count(r.misses)}</td><td>${count(r.peak_queue)}</td><td>${r.p99_ms === null ? "—" : ms(r.p99_ms)}</td></tr>`).join("")}</tbody></table></div>
-    <p>Здесь каждый агент сам выбирал все батчи от начала до конца. Время следующего решения и состояние очереди сложились из его собственных действий.</p>${peakLesson(history)}</div>`;
+    <p>Здесь каждый агент сам выбирал все батчи от начала до конца. Время следующего решения и состояние очереди сложились из его собственных действий.</p>${diagnosticPanel(diagnosis)}${peakLesson(history)}</div>`;
 }
 
 function logPanel(history) {
@@ -389,16 +405,69 @@ function logPanel(history) {
   return `<details class="ep-log"><summary>Вернуться к сыгранному ходу · ${history.length}</summary><div class="ep-log-list">${history.map((r, i) => `<button type="button" data-ep-review="${i}"><strong>Ход ${i + 1}</strong> · ${action(r.transition.batch)} <small>${ms(r.transition.start_ms)} → ${ms(r.transition.end_ms)}</small></button>`).join("")}</div></details>`;
 }
 
-export function initEpisodeGame(el) {
-  if (initialized.has(el)) return;
-  initialized.add(el);
-  let seed = 42,
+export function initEpisodeGame(
+  host,
+  { seed: initialSeed = 42, scenario = "burst", actions = [] } = {},
+) {
+  if (initialized.has(host)) return;
+  initialized.add(host);
+  host.innerHTML =
+    "<div data-ep-mission-heading></div><div data-ep-live></div><div data-ep-rule-area></div>";
+  const el = host.querySelector("[data-ep-live]");
+  const chapter = host.querySelector("[data-ep-mission-heading]");
+  const saved = new Map();
+  const studies = new Map();
+  let mission = Object.hasOwn(challenges, scenario) ? scenario : "burst";
+  let seed = initialSeed,
     history = [],
     initial = null,
     viewing = -1,
     busy = false,
     closeReplay = () => {};
   const current = () => history.at(-1)?.preview ?? initial;
+  host.rlSnapshot = () => ({
+    seed,
+    scenario: mission,
+    actions: history
+      .slice(0, viewing >= 0 ? viewing : history.length)
+      .map((x) => x.transition.batch),
+  });
+  function chapterHeader() {
+    chapter.innerHTML = missionHeading(mission, seed);
+    chapter.querySelector("select").onchange = async (e) => {
+      if (busy) {
+        e.target.value = mission;
+        return;
+      }
+      const chosen = e.target.value;
+      saved.set(mission, { seed, initial, history, viewing });
+      const previousMission = mission;
+      mission = chosen;
+      const snapshot = saved.get(chosen);
+      if (snapshot) {
+        ({ seed, initial, history, viewing } = snapshot);
+        chapterHeader();
+        draw(false, true);
+      } else if (!(await reset(seed))) {
+        mission = previousMission;
+        chapterHeader();
+        draw(false, true);
+      }
+    };
+    if (!studies.has(mission)) {
+      const node = document.createElement("div");
+      host.querySelector("[data-ep-rule-area]").append(node);
+      mountProtocol(node, mission);
+      studies.set(mission, node);
+    }
+    for (const [id, panel] of studies) panel.hidden = id !== mission;
+    chapter.querySelector("[data-ep-open-protocol]").onclick = () => {
+      const section = studies.get(mission).querySelector(".ep-rulelab");
+      section.open = true;
+      section.scrollIntoView({ block: "start" });
+      section.querySelector("summary").focus({ preventScroll: true });
+    };
+  }
   function message(text, retry) {
     const area =
       el.querySelector("[data-ep-notice]") ?? document.createElement("p");
@@ -445,7 +514,7 @@ export function initEpisodeGame(el) {
     else {
       const t = r.transition;
       const report = `<div class="ep-turn" data-ep-turn><div class="ep-observed">${turnRecap(t, at)}${replayPanel(t, r.agents)}</div>${requestTable(t)}${advisers(r)}</div>`;
-      content = `${progress(at, reviewing)}${head}${!reviewing && p.done ? summary(p, r.leaderboard, history) : ""}${report}
+      content = `${progress(at, reviewing)}${head}${!reviewing && p.done ? summary(p, r.leaderboard, history, r.diagnosis) : ""}${telemetry(at)}${report}
          ${!reviewing && !p.done ? totals(p) : ""}${reviewing ? "" : nextButtons(p)}${controls(p, reviewing)}${logPanel(history)}`;
     }
     el.innerHTML = content;
@@ -453,25 +522,32 @@ export function initEpisodeGame(el) {
     if (focus) moveFocus();
   }
 
-  async function reset(nextSeed, focus = true) {
-    if (busy) return;
+  async function reset(nextSeed, focus = true, recordedMoves = []) {
+    if (busy) return false;
     busy = true;
     el.setAttribute("aria-busy", "true");
-    message("Готовим поток запросов…");
+    message(
+      recordedMoves.length
+        ? "Восстанавливаем журнал решений…"
+        : "Готовим поток запросов…",
+    );
     try {
-      const preview = await request("episode-preview", {
-        seed: nextSeed,
-        moves: [],
-      });
+      const loaded = await request(
+        recordedMoves.length ? "episode-replay" : "episode-preview",
+        { seed: nextSeed, mission, moves: recordedMoves },
+      );
       seed = nextSeed;
-      history = [];
+      initial = recordedMoves.length ? loaded.initial : loaded;
+      history = recordedMoves.length ? loaded.history : [];
       viewing = -1;
-      initial = preview;
+      chapterHeader();
       draw(false, focus);
+      return true;
     } catch (e) {
       message("Не удалось открыть эпизод. " + e.message, () =>
-        reset(nextSeed, focus),
+        reset(nextSeed, focus, recordedMoves),
       );
+      return false;
     } finally {
       busy = false;
       el.removeAttribute("aria-busy");
@@ -496,6 +572,7 @@ export function initEpisodeGame(el) {
     );
     try {
       const r = await request("episode-step", {
+        mission,
         seed,
         moves: history.map((x) => x.transition.batch),
         batch,
@@ -503,6 +580,26 @@ export function initEpisodeGame(el) {
       history.push(r);
       viewing = -1;
       draw(true, true);
+      if (r.preview.done) {
+        const t = r.preview.totals;
+        const metrics = [
+          { label: "Просрочки", value: t.misses, unit: "запр." },
+          { label: "Фоновое обучение", value: t.work, unit: "примеров" },
+          { label: "Пик очереди", value: t.peak_queue, unit: "запр." },
+        ];
+        if (t.p99_ms !== null)
+          metrics.push({ label: "p99", value: t.p99_ms, unit: "мс" });
+        host.dispatchEvent(
+          new CustomEvent("rl:result", {
+            bubbles: true,
+            detail: {
+              ...host.rlSnapshot(),
+              metrics,
+              conclusion: `В миссии «${challenges[mission].title}» получено ${t.served} ответов. Опоздали ${t.misses}. Завершено фоновых примеров: ${t.work}.`,
+            },
+          }),
+        );
+      }
     } catch (e) {
       message("Не удалось выполнить ход. " + e.message, () => step(batch));
       el.querySelectorAll("button[data-ep-action]").forEach(
@@ -546,5 +643,5 @@ export function initEpisodeGame(el) {
       draw(false, true);
     }
   });
-  void reset(seed, false);
+  void reset(seed, false, actions);
 }

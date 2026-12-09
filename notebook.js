@@ -1,0 +1,253 @@
+import references from "./reference-runs.mjs?v=3d34d20d753b";
+import {
+  missions,
+  record,
+  linkTo,
+  sameConditions,
+  firstDifference,
+  compareRuns,
+} from "./experiment-record.mjs?v=3d34d20d753b";
+
+const prefix = "rl-notebook.1.";
+const cache = new Map();
+const esc = (x) =>
+  String(x).replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const fmt = (x) =>
+  Number(x).toLocaleString("ru-RU", { maximumFractionDigits: 3 });
+const date = (x) =>
+  new Date(x).toLocaleString("ru-RU", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+const slug = /^[a-z0-9-]{1,60}$/;
+let storageAvailable = true;
+
+function readStored() {
+  try {
+    const disk = new Map();
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith(prefix)) continue;
+      try {
+        const id = key.slice(prefix.length),
+          r = JSON.parse(localStorage.getItem(key));
+        if (!slug.test(id) || r.version !== 1 || !Number.isFinite(r.date))
+          continue;
+        disk.set(id, { ...record(r.route, r, r.forecast, r.date), id });
+      } catch {
+        /* Ignore incomplete records from an interrupted or old client. */
+      }
+    }
+    for (const [id, r] of cache)
+      if (!r.memory && !disk.has(id)) cache.delete(id);
+    for (const [id, r] of disk) cache.set(id, r);
+  } catch {
+    storageAvailable = false;
+  }
+  return [...cache.values()].sort((a, b) => b.date - a.date);
+}
+
+export function storeRun(route, detail, prediction) {
+  const run = record(route, detail, prediction);
+  const old = readStored().find(
+    (v) =>
+      sameConditions(v, run) &&
+      firstDifference(v.actions, run.actions) === null &&
+      JSON.stringify(v.forecast) === JSON.stringify(run.forecast),
+  );
+  if (old) return old;
+  const id =
+    crypto.randomUUID?.() ??
+    Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+  try {
+    localStorage.setItem(prefix + id, JSON.stringify(run));
+  } catch {
+    storageAvailable = false;
+    run.memory = true;
+  }
+  const entry = { ...run, id };
+  cache.set(id, entry);
+  return entry;
+}
+
+function exportRows(rows) {
+  const data = {
+    format: "rl-laboratory/1",
+    experiments: rows.map(({ id, memory, ...r }) => ({
+      ...r,
+      replay: linkTo(r.route, r),
+    })),
+  };
+  const u = URL.createObjectURL(
+    new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+  );
+  const a = document.createElement("a");
+  a.href = u;
+  a.download = "rl-experiments.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(u), 1000);
+}
+
+export function predictionBox(parent, route, getState) {
+  const m = missions[route];
+  parent.innerHTML = `<details class="protocol-drawer"><summary>Условия сравнения и мой прогноз</summary>
+    <div class="protocol-columns"><div><h3>Что проверять</h3><p>${esc(m.question)}</p><p>${esc(m.protocol)}</p><a href="${m.source[1]}" target="_blank" rel="noopener noreferrer">${esc(m.source[0])} ↗</a></div>
+    <form><h3>Прогноз до первого хода</h3><label>${esc(m.metric)} · ${esc(m.units)}<span><select name="dir" aria-label="Граница прогноза"><option value="max">не больше</option><option value="min">не меньше</option></select><input name="target" aria-label="Численная граница прогноза" type="number" step="any" required placeholder="Число"></span></label>
+    <button>Зафиксировать</button><output aria-live="polite"></output></form></div></details><div class="mission-receipt" aria-live="polite"></div>`;
+  const form = parent.querySelector("form"),
+    result = form.querySelector("output");
+  form.elements.dir.value = m.direction;
+  let prediction = null;
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const st = getState();
+    if (!st || st.actions.length) {
+      result.textContent =
+        "Прогноз принимается до первого решения. Начните новый эпизод.";
+      return;
+    }
+    const target = form.elements.target.valueAsNumber;
+    if (!Number.isFinite(target)) return;
+    prediction = {
+      seed: st.seed,
+      scenario: st.scenario,
+      metric: m.metric,
+      direction: form.elements.dir.value,
+      target,
+    };
+    result.textContent = `Записано для seed ${st.seed}: ${m.metric.toLowerCase()} ${prediction.direction === "max" ? "≤" : "≥"} ${fmt(target)}.`;
+  };
+  return {
+    result(detail) {
+      const run = storeRun(route, detail, prediction);
+      prediction = null;
+      result.textContent = "Опыт завершён.";
+      form.reset();
+      form.elements.dir.value = m.direction;
+      return run;
+    },
+  };
+}
+
+function forecastText(r) {
+  const f = r.forecast;
+  if (!f) return "";
+  return `<p class="notebook-evidence"><b>${f.met ? "Прогноз выдержал проверку." : "Прогноз разошёлся с результатом."}</b> ${esc(f.metric)} ${f.direction === "min" ? "≥" : "≤"} ${fmt(f.target)}. Факт — ${fmt(f.actual)}.</p>`;
+}
+
+export function showReceipt(el, entry) {
+  el.innerHTML = `<span>${entry.memory ? "Запись доступна только в этой вкладке." : "Эпизод сохранён в вашем журнале."}</span> <a href="#journal?entry=${entry.id}">Разобрать результат →</a>${forecastText(entry)}`;
+}
+
+function workedExample(route) {
+  const { a, b, split, intervention } = references[route];
+  const d = compareRuns(a, b);
+  return `<div class="reference-sheet"><div class="run-title"><small>Воспроизводимый пример · seed ${a.seed} · ${esc(a.scenario)}</small><h2>${esc(missions[route].title)}</h2></div>
+  <p>${esc(intervention)}</p><div class="scroll"><table><caption>Фактические итоги двух полных прохождений</caption><thead><tr><th>Измерение</th><th>Исходный</th><th>С заменой</th><th>Изменение</th></tr></thead><tbody>${d.metrics.map((m) => `<tr><th>${esc(m.label)} · ${esc(m.unit)}</th><td>${fmt(m.base)}</td><td>${fmt(m.value)}</td><td>${m.delta > 0 ? "+" : ""}${fmt(m.delta)}</td></tr>`).join("")}</tbody></table></div>
+  <div class="book-actions"><a class="atlas-start" href="${linkTo(route, a, split)}">Принять решение на развилке →</a><a href="${linkTo(route, a)}">Исходная траектория</a><a href="${linkTo(route, b)}">Изменённая траектория</a></div>
+  <p><small>Это разобранный случай на одной трассе. Проверка на других потоках доступна в лаборатории самой миссии.</small></p></div>`;
+}
+
+export function renderJournal(el, requested) {
+  const runs = readStored();
+  const chosen = runs.find((r) => r.id === requested) ?? runs[0];
+  const storage = storageAvailable
+    ? "Журнал хранится в этом браузере."
+    : "Хранилище браузера недоступно. Экспортируйте записи до закрытия страницы.";
+  el.innerHTML = `<header class="folio-head"><div><a href="#home">← К миссиям</a><h1>Журнал опытов</h1><p>Вернитесь к развилке, измените одно решение и сравните два прогона при одинаковых условиях.</p></div>${runs.length ? "<button data-export>Скачать JSON</button>" : ""}</header>`;
+  const requestedSample = new URLSearchParams(location.hash.split("?")[1]).get(
+    "sample",
+  );
+  const sample = Object.hasOwn(missions, requestedSample)
+    ? requestedSample
+    : !runs.length && !location.hash.includes("mine")
+      ? "lab"
+      : null;
+  el.insertAdjacentHTML(
+    "beforeend",
+    `<div class="notebook-tabs"><a href="#journal?mine=1" aria-current="${sample ? "false" : "page"}">Мои прогоны · ${runs.length}</a><a href="#journal?sample=lab" aria-current="${sample ? "page" : "false"}">Разобранные развилки</a></div>`,
+  );
+  if (el.querySelector("[data-export]"))
+    el.querySelector("[data-export]").onclick = () => exportRows(runs);
+  if (sample) {
+    el.insertAdjacentHTML(
+      "beforeend",
+      `<div class="notebook-layout"><aside><h2>Пять разборов</h2><div class="run-list">${Object.keys(
+        missions,
+      )
+        .map(
+          (k) =>
+            `<a href="#journal?sample=${k}" aria-current="${k === sample}"><b>${esc(missions[k].title)}</b><span>Изменён ход ${references[k].split + 1}</span></a>`,
+        )
+        .join(
+          "",
+        )}</div></aside><article class="run-report">${workedExample(sample)}</article></div>${runs.length ? "" : "<p>Ваш первый собственный протокол появится здесь после завершения миссии.</p>"}<small>${storage}</small>`,
+    );
+    return;
+  }
+
+  if (!runs.length) {
+    el.insertAdjacentHTML(
+      "beforeend",
+      `<section class="empty-book"><h2>Здесь появится ваш первый результат</h2><p>Завершите миссию, чтобы вернуться к любому её решению. Для начала можно открыть один из пяти готовых разборов.</p><a href="#journal?sample=lab">Посмотреть пример →</a></section><small>${storage}</small>`,
+    );
+    return;
+  }
+  el.insertAdjacentHTML(
+    "beforeend",
+    `<div class="notebook-layout"><aside aria-label="Ваши прогоны"><h2>Прогоны · ${runs.length}</h2><div class="run-list">${runs.map((r) => `<a href="#journal?entry=${r.id}" aria-current="${r.id === chosen.id ? "true" : "false"}"><b>${esc(missions[r.route].title)}</b><span>${date(r.date)} · seed ${r.seed}</span><small>${esc(r.metrics[0].label)}: ${fmt(r.metrics[0].value)} ${esc(r.metrics[0].unit)}</small></a>`).join("")}</div></aside><article class="run-report"></article></div><small>${storage}</small>`,
+  );
+  const report = el.querySelector(".run-report"),
+    r = chosen;
+  const peers = runs.filter(
+    (v) =>
+      v.id !== r.id &&
+      sameConditions(v, r) &&
+      firstDifference(v.actions, r.actions) !== null,
+  );
+  report.innerHTML = `<div class="run-title"><h2>${esc(missions[r.route].title)}</h2><small>Сценарий ${esc(r.scenario)} · seed ${r.seed} · ходов ${r.actions.length}</small></div>
+   <div class="run-measures">${r.metrics.map((m) => `<div><span>${esc(m.label)}</span><strong>${fmt(m.value)}</strong><small>${esc(m.unit)}</small></div>`).join("")}</div>
+   <p>${esc(r.conclusion)}</p>${forecastText(r)}
+   <div class="branch-control"><h3>Изменить решение</h3><p>Выберите ход. Предыдущие действия будут воспроизведены на прежнем потоке. После выбранной развилки вы снова управляете агентом.</p>
+   <label>Начать перед ходом <output data-turn>1</output> из ${r.actions.length}<input aria-label="Ход для развилки" type="range" min="1" max="${r.actions.length}" value="1"></label>
+   <div class="book-actions"><a class="atlas-start" data-branch href="${linkTo(r.route, r, 0)}">Сыграть с этой точки →</a><a href="${linkTo(r.route, r)}">Открыть весь протокол</a></div></div>
+   <div class="paired-study"><h3>Парное сравнение</h3>${peers.length ? `<label>С чем сравнить выбранный прогон<select data-peer>${peers.map((v) => `<option value="${v.id}">${date(v.date)} · ${v.actions.length} ходов · ${fmt(v.metrics[0].value)} ${esc(v.metrics[0].unit)}</option>`).join("")}</select></label><div data-diff></div>` : "<p>Завершите ещё один вариант на том же seed и сценарии. В журнале появятся первый расходящийся ход и разница итоговых показателей.</p>"}</div>
+   <details class="run-admin"><summary>Управление записью</summary><button data-remove>Удалить выбранную запись</button></details>`;
+  const slider = report.querySelector('input[type="range"]');
+  slider.oninput = () => {
+    report.querySelector("[data-turn]").textContent = slider.value;
+    report.querySelector("[data-branch]").href = linkTo(
+      r.route,
+      r,
+      Number(slider.value) - 1,
+    );
+  };
+  const select = report.querySelector("[data-peer]");
+  if (select) {
+    const display = () => {
+      const baseline = peers.find((v) => v.id === select.value),
+        d = compareRuns(baseline, r);
+      report.querySelector("[data-diff]").innerHTML =
+        `<p>Первые ${d.after} решений совпали. Траектории разошлись на ходе ${d.after + 1}. Разница включает последствия всех последующих действий.</p>
+    <div class="scroll"><table><thead><tr><th>Метрика</th><th>Для сравнения</th><th>Выбранный</th><th>Разница</th></tr></thead><tbody>${d.metrics.map((m) => `<tr><th>${esc(m.label)}</th><td>${fmt(m.base)}</td><td>${fmt(m.value)}</td><td>${m.delta > 0 ? "+" : ""}${fmt(m.delta)} ${esc(m.unit)}</td></tr>`).join("")}</tbody></table></div>`;
+    };
+    select.onchange = display;
+    display();
+  }
+  report.querySelector("[data-remove]").onclick = () => {
+    try {
+      localStorage.removeItem(prefix + r.id);
+    } catch {}
+    cache.delete(r.id);
+    if (location.hash === "#journal") renderJournal(el);
+    else location.hash = "journal";
+  };
+}

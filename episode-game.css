@@ -535,3 +535,248 @@
 #episode-game .ep-key-turn button {
   margin-top: 5px;
 }
+#episode-game .ep-mission-lead {
+  display: grid;
+  grid-template-columns: minmax(175px, 0.47fr) 1.53fr;
+  gap: clamp(16px, 3vw, 40px);
+  padding: 16px 0 18px;
+  align-items: start;
+}
+#episode-game .ep-mission-lead label {
+  font-size: 0.77rem;
+  line-height: 1.55;
+  color: var(--ep-dim);
+}
+#episode-game .ep-mission-lead select {
+  width: 100%;
+  margin-top: 5px;
+  font: 550 1rem/1.45 var(--body, system-ui);
+}
+#episode-game .ep-mission-lead h2 {
+  font-size: clamp(24px, 3.2vw, 40px);
+  max-width: 31ch;
+}
+#episode-game .ep-mission-lead p {
+  font-size: 0.92rem;
+  margin-bottom: 0;
+}
+#episode-game .ep-study-meta {
+  border: 0;
+  border-bottom: 1px solid var(--ep-line);
+  border-radius: 0;
+  background: transparent;
+  padding: 4px 0 12px;
+  margin: 0 0 20px;
+}
+#episode-game .ep-study-meta summary,
+#episode-game .ep-rulelab > summary {
+  cursor: pointer;
+  color: var(--ep-grn);
+  font-weight: 550;
+}
+#episode-game .ep-study-meta p {
+  font-size: 0.85rem;
+}
+#episode-game .ep-study-meta a {
+  color: var(--ep-grn);
+  text-underline-offset: 3px;
+}
+#episode-game .ep-research-signal {
+  background: #e8eddf;
+  padding: 11px 15px;
+  border-radius: 8px;
+  margin: 12px 0;
+  font-size: 0.88rem;
+}
+#episode-game .ep-rulelab {
+  margin: 22px 0 0;
+  padding: 16px clamp(14px, 2.4vw, 25px);
+  background: #faf9f2;
+  border: 1px solid var(--ep-line);
+  border-radius: 10px;
+}
+#episode-game .ep-rulelab > summary {
+  font-size: 1.02rem;
+}
+#episode-game .ep-rule-body {
+  padding-top: 18px;
+}
+#episode-game .ep-rule-form {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+#episode-game .ep-rule-form label {
+  font-size: 0.8rem;
+}
+#episode-game .ep-rule-form .ep-check {
+  display: flex;
+  align-items: center;
+}
+#episode-game .ep-rule-form select,
+#episode-game .ep-rule-form input[type="number"] {
+  max-width: 9em;
+}
+#episode-game .ep-rule-form button,
+#episode-game .ep-holdout {
+  background: #2c5948;
+  border-color: #2c5948;
+  color: #fff;
+}
+#episode-game [data-ep-rule-status] {
+  font-size: 0.86rem;
+}
+#episode-game .ep-rule-result {
+  border-top: 1px solid var(--ep-line);
+  padding: 16px 0;
+}
+#episode-game .ep-rule-title {
+  display: flex;
+  gap: 15px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+#episode-game .ep-rule-title h4 {
+  font-size: 1.28rem;
+}
+#episode-game .ep-rule-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 30px;
+  margin: 12px 0;
+}
+#episode-game .ep-rule-figures strong,
+#episode-game .ep-rule-figures span {
+  display: block;
+}
+#episode-game .ep-rule-figures strong {
+  font: 500 1.8rem var(--display);
+}
+#episode-game .ep-rule-figures span {
+  color: var(--ep-dim);
+  font-size: 0.77rem;
+}
+#episode-game .ep-pairs {
+  margin: 16px 0;
+  background: #e8ecdf;
+  padding: 14px 18px;
+  border-radius: 8px;
+}
+#episode-game .ep-pairs figcaption {
+  font-weight: 550;
+}
+#episode-game .ep-pair-key {
+  color: var(--ep-dim);
+  font-size: 0.75rem;
+}
+#episode-game .ep-pair-key b,
+#episode-game .ep-pair-key i {
+  display: inline-block;
+  width: 10px;
+  height: 7px;
+  background: #31614f;
+  margin: 6px 4px 0;
+}
+#episode-game .ep-pair-key i {
+  background: #b37551;
+}
+#episode-game .ep-pair-bars {
+  display: flex;
+  gap: 5px;
+  margin-top: 12px;
+}
+#episode-game .ep-pair-bars > div {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+#episode-game .ep-pair-bars > div > div {
+  height: 60px;
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 1px solid #879880;
+}
+#episode-game .ep-pair-bars b,
+#episode-game .ep-pair-bars i {
+  display: block;
+  width: 34%;
+  max-width: 28px;
+  background: #31614f;
+}
+#episode-game .ep-pair-bars i {
+  background: #b37551;
+}
+#episode-game .ep-pair-bars small {
+  font-size: 10px;
+}
+@media (max-width: 620px) {
+  #episode-game .ep-mission-lead {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  #episode-game .ep-rule-form {
+    justify-content: space-between;
+  }
+  #episode-game .ep-rule-figures {
+    gap: 10px 16px;
+  }
+  #episode-game .ep-pair-bars small {
+    writing-mode: vertical-rl;
+    line-height: 1.1;
+  }
+  #episode-game .ep-mission-lead label {
+    max-width: 17em;
+  }
+}
+#episode-game .ep-study-link {
+  border: 0;
+  background: transparent;
+  color: var(--ep-grn);
+  padding: 3px 0;
+  font: 550 0.84rem var(--body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#episode-game .ep-start-brief {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+#episode-game .ep-start-brief .ep-ready {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  border-radius: 20px;
+}
+#episode-game .ep-start-brief p {
+  font-size: 0.92rem;
+  max-width: 54ch;
+  margin: 0;
+}
+#episode-game .ep-rulelab {
+  scroll-margin: 20px;
+}
+#episode-game [data-ep-transfer-results] h4 {
+  margin-top: 16px;
+}
+
+#episode-game [data-ep-transfer-results] th:first-child {
+  white-space: normal;
+}
+#episode-game [data-ep-transfer-results] th {
+  font-size: 0.82rem;
+}
+#episode-game [data-ep-transfer-results] td b,
+#episode-game [data-ep-transfer-results] td small {
+  display: block;
+}
+#episode-game [data-ep-transfer-results] td small {
+  font-size: 0.76rem;
+}

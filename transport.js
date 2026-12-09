@@ -7,7 +7,7 @@ function browserCall(route, body) {
   if (!worker) {
     document.querySelector("#compute").textContent =
       "Первый запуск: загружаем Python и модели в браузер (около 18 МБ).";
-    worker = new Worker(new URL("./worker.js?v=2e2434f9bd3a", import.meta.url));
+    worker = new Worker(new URL("./worker.js?v=3d34d20d753b", import.meta.url));
     worker.onmessage = ({ data }) => {
       const job = pending.get(data.id);
       if (!job) return;
@@ -62,6 +62,7 @@ export async function request(route, body) {
   if (
     portable &&
     body.seed === 42 &&
+    (body.mission ?? "burst") === "burst" &&
     Array.isArray(body.moves) &&
     body.moves.length === 0
   ) {
