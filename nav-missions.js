@@ -6,8 +6,8 @@ import {
   ports,
   chart,
   distances,
-} from "./nav-model.mjs?v=7034fe93f325";
-import { missionMetrics } from "./challenge.mjs?v=7034fe93f325";
+} from "./nav-model.mjs?v=635aeac41e47";
+import { missionMetrics } from "./challenge.mjs?v=635aeac41e47";
 
 const names = {
   exact: "Обратное планирование",
@@ -502,7 +502,7 @@ export function mountNavMission(el, route, config = {}) {
       return;
     }
     if (b.hasAttribute("data-nav-export") && study.length) {
-      const { downloadStudy } = await import("./study-export.js?v=7034fe93f325");
+      const { downloadStudy } = await import("./study-export.js?v=635aeac41e47");
       downloadStudy(route, navigationStudyData(game, study));
       return;
     }

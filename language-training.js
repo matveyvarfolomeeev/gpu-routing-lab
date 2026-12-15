@@ -1,12 +1,12 @@
-import { answers, defaults, sigmoid, train } from "./language-model.mjs?v=7034fe93f325";
+import { answers, defaults, sigmoid, train } from "./language-model.mjs?v=635aeac41e47";
 import {
   fmt,
   pct,
   signed,
   learningPlot,
   tokenTree,
-} from "./language-figures.mjs?v=7034fe93f325";
-import { downloadStudy } from "./study-export.js?v=7034fe93f325";
+} from "./language-figures.mjs?v=635aeac41e47";
+import { downloadStudy } from "./study-export.js?v=635aeac41e47";
 
 const sources = {
   human: "Оценки человека",
@@ -239,7 +239,7 @@ export function mountTraining(root, votes, demo, next) {
         "Серию не удалось запустить. Обновите страницу и повторите.";
     }
     try {
-      worker = new Worker(new URL("./language-worker.js?v=7034fe93f325", import.meta.url), {
+      worker = new Worker(new URL("./language-worker.js?v=635aeac41e47", import.meta.url), {
         type: "module",
       });
       worker.onerror = failed;

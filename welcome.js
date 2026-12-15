@@ -1,6 +1,6 @@
 /** The first decision runs without the research tools, checkpoint loader or worker. */
-import { mountFirstLesson } from "./first-lesson.js?v=7034fe93f325";
-import { readDraft, resumeLink } from "./drafts.mjs?v=7034fe93f325";
+import { mountFirstLesson } from "./first-lesson.js?v=635aeac41e47";
+import { readDraft, resumeLink } from "./drafts.mjs?v=635aeac41e47";
 
 export function catalogEntries() {
   return [...document.querySelectorAll(".catalog-item")].map((item) => {

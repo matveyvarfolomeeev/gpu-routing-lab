@@ -1,4 +1,4 @@
-import { openFirstLesson } from "./welcome.js?v=7034fe93f325";
+import { openFirstLesson } from "./welcome.js?v=635aeac41e47";
 
 let loading = false;
 // Keep the lesson in this document when the entry URL carries tracking parameters.
@@ -58,7 +58,7 @@ async function start() {
         });
       }),
     );
-    await import("./app.js?v=7034fe93f325");
+    await import("./app.js?v=635aeac41e47");
     document.removeEventListener("click", followFragment);
     window.removeEventListener("hashchange", start);
     status.hidden = true;

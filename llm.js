@@ -8,9 +8,9 @@ import {
   distribution,
   clippedTerm,
   groupAdvantages,
-} from "./language-model.mjs?v=7034fe93f325";
-import { fmt, signed, pct, clipPlot, tokenTree } from "./language-figures.mjs?v=7034fe93f325";
-import { mountTraining } from "./language-training.js?v=7034fe93f325";
+} from "./language-model.mjs?v=635aeac41e47";
+import { fmt, signed, pct, clipPlot, tokenTree } from "./language-figures.mjs?v=635aeac41e47";
+import { mountTraining } from "./language-training.js?v=635aeac41e47";
 
 const chapters = {
   rlhf: "Ваш выбор",
@@ -78,7 +78,7 @@ function preferences() {
   root.innerHTML = `<div class="ll-spread ll-opening">
     <div><h1>Как модель учится <em>на ваших оценках?</em></h1>
     <p class="ll-lead">Побудьте редактором. В трёх парах выберите ответ, который вы бы оставили ученику. Затем обучите модель и проверьте, чему она научилась.</p>
-    <img class="ll-press" src="./press.webp?v=7034fe93f325" alt="" width="840" height="620"/></div>
+    <img class="ll-press" src="./press.webp?v=635aeac41e47" alt="" width="840" height="620"/></div>
     <div class="ll-ballot">${choice}
       ${
         votes.length

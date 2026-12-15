@@ -5,7 +5,7 @@ import {
   trainingVoyages,
   voyageDays,
   voyageStep,
-} from "./worlds-model.mjs?v=7034fe93f325";
+} from "./worlds-model.mjs?v=635aeac41e47";
 
 const sites = ["Хребет", "Берег"];
 const fmt = (n, digits = 2) =>

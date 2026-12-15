@@ -1,27 +1,27 @@
-import { catalogEntries, openFirstLesson } from "./welcome.js?v=7034fe93f325";
-import { draftPrefix, matchingDraft, resumeLink } from "./drafts.mjs?v=7034fe93f325";
-import { mountNavMission } from "./nav-missions.js?v=7034fe93f325";
-import { mountUncertaintyMission } from "./uncertainty-missions.js?v=7034fe93f325";
+import { catalogEntries, openFirstLesson } from "./welcome.js?v=635aeac41e47";
+import { draftPrefix, matchingDraft, resumeLink } from "./drafts.mjs?v=635aeac41e47";
+import { mountNavMission } from "./nav-missions.js?v=635aeac41e47";
+import { mountUncertaintyMission } from "./uncertainty-missions.js?v=635aeac41e47";
 import {
   missions,
   readLocation,
   linkTo,
   challengeLink,
-} from "./experiment-record.mjs?v=7034fe93f325";
+} from "./experiment-record.mjs?v=635aeac41e47";
 import {
   challengeNotice,
   predictionBox,
   showReceipt,
   renderJournal,
   readStored,
-} from "./notebook.js?v=7034fe93f325";
-import references from "./reference-runs.mjs?v=7034fe93f325";
-import { initEpisodeGame } from "./episode-game.js?v=7034fe93f325";
-import { initWorld } from "./worlds.js?v=7034fe93f325";
-import { initGpuGame } from "./gpu-game.js?v=7034fe93f325";
-import { environmentPage } from "./environment-page.js?v=7034fe93f325";
-import { course } from "./lesson.js?v=7034fe93f325";
-import { request, closeSession } from "./transport.js?v=7034fe93f325";
+} from "./notebook.js?v=635aeac41e47";
+import references from "./reference-runs.mjs?v=635aeac41e47";
+import { initEpisodeGame } from "./episode-game.js?v=635aeac41e47";
+import { initWorld } from "./worlds.js?v=635aeac41e47";
+import { initGpuGame } from "./gpu-game.js?v=635aeac41e47";
+import { environmentPage } from "./environment-page.js?v=635aeac41e47";
+import { course } from "./lesson.js?v=635aeac41e47";
+import { request, closeSession } from "./transport.js?v=635aeac41e47";
 const $ = (id) => document.getElementById(id),
   num = (id) => Number($(id).value);
 const names = {

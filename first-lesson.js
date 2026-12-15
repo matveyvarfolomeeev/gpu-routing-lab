@@ -4,10 +4,10 @@ import {
   menus,
   packetPoints,
   prior,
-} from "./lunch-model.mjs?v=7034fe93f325";
-import { downloadStudy } from "./study-export.js?v=7034fe93f325";
+} from "./lunch-model.mjs?v=635aeac41e47";
+import { downloadStudy } from "./study-export.js?v=635aeac41e47";
 
-export { menus, packetPoints, playLunches } from "./lunch-model.mjs?v=7034fe93f325";
+export { menus, packetPoints, playLunches } from "./lunch-model.mjs?v=635aeac41e47";
 
 const cafes = { home: "У дома", garden: "У сада" };
 const fmt = (n) => n.toLocaleString("ru-RU", { maximumFractionDigits: 2 });

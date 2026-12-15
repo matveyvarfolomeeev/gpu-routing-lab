@@ -3,9 +3,9 @@ import {
   missionHeading,
   mountProtocol,
   telemetry,
-} from "./gpu-protocol.js?v=7034fe93f325";
-import { request } from "./transport.js?v=7034fe93f325";
-import { missionMetrics } from "./challenge.mjs?v=7034fe93f325";
+} from "./gpu-protocol.js?v=635aeac41e47";
+import { canPrepareEngine, request } from "./transport.js?v=635aeac41e47";
+import { missionMetrics } from "./challenge.mjs?v=635aeac41e47";
 
 const msFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 const countFormat = new Intl.NumberFormat("ru-RU");
@@ -54,7 +54,8 @@ function choices(p, first) {
       <strong>${action(a.batch)}</strong><small>${a.batch ? "≈ " : "до "}${ms(a.estimate_ms)}</small><span aria-hidden="true"><i style="width:${(100 * a.estimate_ms) / max}%"></i></span>
     </button>`,
       )
-      .join("")}</div></div>`;
+      .join("")}</div>
+    ${canPrepareEngine() && p.turn < 2 ? '<p class="ep-protocol">Первые два хода готовы. С третьего понадобится симулятор. <button class="ep-study-link" data-ep-prepare type="button">Загрузить заранее · около 18 МБ</button></p>' : ""}</div>`;
 }
 
 function startPanel(p) {
@@ -647,6 +648,21 @@ export function initEpisodeGame(
   el.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b || busy) return;
+    if (b.hasAttribute("data-ep-prepare")) {
+      b.disabled = true;
+      b.textContent = "Готовим симулятор. Можно играть дальше.";
+      request("prepare", {}).then(
+        () => {
+          if (b.isConnected)
+            b.parentElement.textContent = "Симулятор готов для всей партии.";
+        },
+        () => {
+          b.disabled = false;
+          b.textContent = "Не удалось загрузить. Повторить";
+        },
+      );
+      return;
+    }
     if (b.hasAttribute("data-ep-action")) {
       void step(Number(b.dataset.epAction));
       return;

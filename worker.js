@@ -1,20 +1,49 @@
 let runtime;
 
+async function archive() {
+  const response = await fetch("./simulator.zip?v=635aeac41e47");
+  if (!response.ok) throw Error("Не удалось загрузить модель GPU.");
+  return response.arrayBuffer();
+}
+
 async function initialize() {
   postMessage({
     phase:
-      "Первый полный расчёт: загружаем Python в браузер. Движок и модели займут около 18 МБ.",
+      "Готовим симулятор GPU. Python, библиотеки и модели займут около 18 МБ.",
   });
-  importScripts("./runtime/pyodide.js");
-  const py = await loadPyodide({
-    indexURL: new URL("./runtime/", location.href).href,
-  });
-  postMessage({ phase: "Подготавливаем численные библиотеки." });
-  await py.loadPackage("autograd");
+  // Count decoded resources, including local HTTP cache hits, not network bytes.
+  let observer;
+  if (
+    typeof PerformanceObserver !== "undefined" &&
+    PerformanceObserver.supportedEntryTypes?.includes("resource")
+  ) {
+    let bytes = 0;
+    observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries())
+        bytes += entry.decodedBodySize || 0;
+      if (bytes > 0)
+        postMessage({
+          phase: `Готовим симулятор GPU. Загружено ${(bytes / 1048576).toFixed(1).replace(".", ",")} из ≈ 18 МБ.`,
+        });
+    });
+    observer.observe({ type: "resource" });
+  }
+  let py, model;
+  try {
+    importScripts("./runtime/pyodide.js");
+    // Let Pyodide fetch wheels during boot while the model archive loads separately.
+    [py, model] = await Promise.all([
+      loadPyodide({
+        indexURL: new URL("./runtime/", location.href).href,
+        packages: ["autograd"],
+      }),
+      archive(),
+    ]);
+  } finally {
+    observer?.disconnect();
+  }
   postMessage({ phase: "Открываем профиль Tesla T4 и чекпойнты агентов." });
-  const response = await fetch("./simulator.zip?v=7034fe93f325");
-  if (!response.ok) throw Error("Не удалось загрузить модель GPU.");
-  py.unpackArchive(await response.arrayBuffer(), "zip", {
+  py.unpackArchive(model, "zip", {
     extractDir: "/home/pyodide",
   });
   py.runPython("import json\nfrom gpurouting.lab.service import api");
@@ -32,6 +61,10 @@ onmessage = async ({ data }) => {
       throw error;
     });
     const py = await runtime;
+    if (data.route === "prepare") {
+      postMessage({ id: data.id, result: true });
+      return;
+    }
     py.globals.set("_payload", JSON.stringify(data.body));
     py.globals.set("_route", data.route);
     const result = py.runPython(

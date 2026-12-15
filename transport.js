@@ -3,6 +3,10 @@ let worker,
   sequence = 0;
 const pending = new Map();
 
+export function canPrepareEngine() {
+  return portable && !worker;
+}
+
 function browserCall(route, body) {
   if (!worker) {
     const status = document.querySelector("#compute");
@@ -13,7 +17,7 @@ function browserCall(route, body) {
       worker = null;
       status.hidden = true;
     }
-    worker = new Worker(new URL("./worker.js?v=7034fe93f325", import.meta.url));
+    worker = new Worker(new URL("./worker.js?v=635aeac41e47", import.meta.url));
     worker.onmessage = ({ data }) => {
       if (data.bootError) {
         reset(Error(data.bootError));

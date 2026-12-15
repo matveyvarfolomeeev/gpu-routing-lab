@@ -1,4 +1,4 @@
-import { randomFrom } from "./environments.mjs?v=7034fe93f325";
+import { randomFrom } from "./environments.mjs?v=635aeac41e47";
 
 export const prior = { home: [2, 3, 4], garden: [] };
 export const menus = {

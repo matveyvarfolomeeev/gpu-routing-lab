@@ -1,4 +1,4 @@
-import { randomFrom } from "./environments.mjs?v=7034fe93f325";
+import { randomFrom } from "./environments.mjs?v=635aeac41e47";
 
 // A two-decision autoregressive policy. A leaf fixes the remaining text.
 // States: 0 = question, 1 = prefix "30", 2 = prefix "15".
