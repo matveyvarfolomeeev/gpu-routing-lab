@@ -396,15 +396,7 @@ main:focus,
   display: inline-block;
   margin: 15px 0;
 }
-.sandbox details {
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 12px;
-}
-.sandbox details p {
-  margin-top: 8px;
-}
+
 .sandbox input {
   max-width: 12em;
 }

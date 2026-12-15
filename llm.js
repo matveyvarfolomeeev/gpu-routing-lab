@@ -8,9 +8,12 @@ import {
   distribution,
   clippedTerm,
   groupAdvantages,
-} from "./language-model.mjs?v=635aeac41e47";
-import { fmt, signed, pct, clipPlot, tokenTree } from "./language-figures.mjs?v=635aeac41e47";
-import { mountTraining } from "./language-training.js?v=635aeac41e47";
+} from "./language-model.mjs?v=f6eaa61482c8";
+import { fmt, signed, pct, clipPlot, tokenTree } from "./language-figures.mjs?v=f6eaa61482c8";
+import { mountTraining } from "./language-training.js?v=f6eaa61482c8";
+import { installControls, sheet, choices, syncRanges } from "./ui.js?v=f6eaa61482c8";
+
+installControls();
 
 const chapters = {
   rlhf: "Ваш выбор",
@@ -78,7 +81,7 @@ function preferences() {
   root.innerHTML = `<div class="ll-spread ll-opening">
     <div><h1>Как модель учится <em>на ваших оценках?</em></h1>
     <p class="ll-lead">Побудьте редактором. В трёх парах выберите ответ, который вы бы оставили ученику. Затем обучите модель и проверьте, чему она научилась.</p>
-    <img class="ll-press" src="./press.webp?v=635aeac41e47" alt="" width="840" height="620"/></div>
+    <img class="ll-press" src="./press.webp?v=f6eaa61482c8" alt="" width="840" height="620"/></div>
     <div class="ll-ballot">${choice}
       ${
         votes.length
@@ -91,7 +94,8 @@ function preferences() {
     </div></div>
     <div class="ll-lesson"><h2>Где здесь RLHF?</h2>
     <p><b>RLHF</b> означает «обучение с подкреплением по обратной связи от людей». Здесь вы даёте обратную связь. По ней мы научим программу оценивать ответы. Затем другая программа, которая пишет текст, попробует получить более высокую оценку.</p>
-    <p>Выбор числа и решение дописать расчёт — два действия. Их вероятности задаёт <b>политика</b>. На следующих шагах вы увидите, как её меняют алгоритмы PPO и GRPO.</p></div>`;
+    <p>Выбор числа и решение дописать расчёт — два действия. Их вероятности задаёт <b>политика</b>. На следующих шагах вы увидите, как её меняют алгоритмы PPO и GRPO.</p>
+    <p><a href="./studio.html">Обучить настоящий Transformer на своих оценках</a></p></div>`;
   const redraw = () => {
     save();
     preferences();
@@ -141,8 +145,10 @@ function reward() {
         <dl class="ll-weights"><div><dt>Число 30</dt><dd>${signed(weights[0])}</dd></div><div><dt>Вторая строка</dt><dd>${signed(weights[1])}</dd></div></dl>
         <p>Сложим веса тех признаков, которые есть в ответе. Например, для 30 с расчётом получится <b>${fmt(weights[0])} + (${fmt(weights[1])}) ≈ ${fmt(rewards[0])}</b>.</p>
         <p class="ll-caption">Судья не вычисляет проценты. Он запоминает, какие признаки чаще встречались в выбранных ответах. Числа округлены.</p>
-        <details><summary>Как он учился на трёх парах</summary>
-          <p>Ответы сначала имели равную оценку. Для каждой пары повышаем вероятность того, что судья выберет победителя. В модели Брэдли — Терри она равна <b>1 / (1 + exp(−Δ))</b>, где Δ — разница наград победителя и проигравшего.</p>
+        ${sheet(
+          "training-pairs",
+          "Расчёт по парам",
+          `<p>Ответы сначала имели равную оценку. Для каждой пары повышаем вероятность того, что судья выберет победителя. В модели Брэдли — Терри она равна <b>1 / (1 + exp(−Δ))</b>, где Δ — разница наград победителя и проигравшего.</p>
           ${ratings
             .map((winner, i) => {
               const loser = pairs[i].find((id) => id !== winner);
@@ -150,8 +156,9 @@ function reward() {
               return `<p>Пара ${i + 1}. Выбран ответ ${winner === pairs[i][0] ? "А" : "Б"}. Разница ${signed(diff)}. Судья выберет его с вероятностью ${pct(sigmoid(diff))}.</p>`;
             })
             .join("")}
-          <p>Сделано 100 шагов градиентного подъёма с шагом 0,6 по среднему логарифму вероятности выбора за вычетом 0,05 суммы квадратов весов. Это подгонка по трём парам. Качество на других вопросах мы не проверяли.</p>
-        </details><a href="#rlhf">Изменить оценки</a>
+          <p>Сделано 100 шагов градиентного подъёма с шагом 0,6 по среднему логарифму вероятности выбора за вычетом 0,05 суммы квадратов весов. Это подгонка по трём парам. Качество на других вопросах мы не проверяли.</p>`,
+          { symbol: "series", title: `Как он учился на трёх парах` },
+        )}<a href="#rlhf">Изменить оценки</a>
       </div>
       <div class="ll-sheet"><h2>Рейтинг четырёх ответов</h2>
         <div class="ll-rank">${order.map((id) => `<div><span>${answer(id)}</span><strong>${signed(rewards[id])}</strong></div>`).join("")}</div>
@@ -169,7 +176,7 @@ function reward() {
 
 function ppo() {
   root.innerHTML = `<h1>Как сильно <em>менять модель?</em></h1>
-    <p class="ll-lead">Для наглядности заменим судью проверкой числа. За 30 она даёт 1, за 15 даёт 0. <b>Критик</b> предсказывает награду до ответа. Если результат лучше прогноза, PPO усиливает выбранное действие. Если хуже — ослабляет.</p>
+    <p class="ll-lead">Для наглядности заменим судью проверкой числа. За 30 она даёт 1, за 15 даёт 0. <b>Критик</b> предсказывает награду до ответа. Если результат лучше прогноза, появляется сигнал повысить вероятность выбранного токена. Если хуже — снизить её.</p>
     <div class="ll-spread">
     <div><h2>Выберите выпавший токен</h2>
     <div class="ll-toggle"><button data-token="30" aria-pressed="true">30 · верно</button><button data-token="15" aria-pressed="false">15 · ошибка</button></div>
@@ -184,14 +191,15 @@ function ppo() {
     <div class="ll-lesson"><h2>Зачем ограничивать вклад?</h2>
       <p>Одна и та же группа ответов участвует в нескольких обновлениях. Если бесконечно вознаграждать агента за усиление удачного действия, он может слишком быстро перестать пробовать другие. <b>Clipping</b> убирает стимул продолжать такое усиление для конкретного примера.</p>
       <p>Поставьте верный токен на 80%, затем ошибочный на 20%. В обоих случаях вы увидите плато. Теперь повысьте вероятность ошибки. Вклад снова меняется, потому что такое движение ухудшает цель.</p>
-      <details><summary>Формула PPO-Clip и роль критика</summary><p class="ll-equation">L = min(ρA, clip(ρ, 1 − ε, 1 + ε) A)</p>
+      <div class="ll-derivation"><h3>Формула PPO-Clip и роль критика</h3><p class="ll-equation">L = min(ρA, clip(ρ, 1 − ε, 1 + ε) A)</p>
       <p>Мы максимизируем L. Здесь ρ — отношение новой вероятности к вероятности при сборе группы. A — преимущество, ε = 0,2. При положительном A плато справа, при отрицательном слева. Ограничение относится к вкладу примера. Сама вероятность может выйти за эти границы.</p>
-      <p>Критик предсказывает будущую награду с учётом уже написанного. В этом примере до награды один шаг. В тренировке ниже используем итоговую награду минус прогноз в каждом состоянии. Это вариант с γ = λ = 1 и без промежуточных наград.</p></details>
+      <p>Критик предсказывает будущую награду с учётом уже написанного. В этом примере до награды один шаг. В тренировке ниже используем итоговую награду минус прогноз в каждом состоянии. Это вариант с γ = λ = 1 и без промежуточных наград.</p></div>
     </div>${next("grpo", "А если убрать критика?")}`;
   const expect = root.querySelector("#expect");
   const prob = root.querySelector("#prob");
   let right = true;
   function update() {
+    syncRanges(root);
     const old = right ? 0.4 : 0.6;
     const value = Number(right);
     const advantage = value - expect.valueAsNumber;
@@ -240,13 +248,20 @@ function grpo() {
     <div class="ll-spread">
     <div><h2>Одна группа из четырёх</h2><p>За ошибку даём 0, за верное число 1, за число с правильным расчётом 2. Здесь оценки задаёт простое правило.</p>
       <div class="ll-toggle"><button data-group="weak">Слабее</button><button data-group="strong">Сильнее</button><button data-group="equal">Все равны</button></div>
-      <div class="ll-group"><div><span>Ответ</span><span>Награда и текст</span><span>Сигнал A</span></div>
+      <div class="ll-group"><div><span>Текст ответа</span><span>Награда</span><span>Сигнал A</span></div>
         ${[1, 2, 3, 4]
           .map(
-            (
-              n,
-            ) => `<div><label for="sample-${n}">${n === 1 ? "Первый" : "№ " + n}</label>
-          <select id="sample-${n}" aria-label="Ответ ${n}"><option value="0">0 · 15</option><option value="1">1 · 30</option><option value="2">2 · 30 с расчётом</option></select><b></b></div>`,
+            (n) =>
+              `<div><span data-answer-text></span>${choices(
+                "sample-" + n,
+                "Ответ " + n,
+                [
+                  [0, "0"],
+                  [1, "1"],
+                  [2, "2"],
+                ],
+                0,
+              )}<b></b></div>`,
           )
           .join("")}</div>
     </div>
@@ -254,19 +269,19 @@ function grpo() {
     <div class="ll-lesson"><h2>Почему исчез критик?</h2>
       <p>У PPO есть отдельный прогноз для каждого начала ответа. В GRPO с наградой за результат один ответ получает одно преимущество относительно группы. Оно применяется ко всем его сгенерированным токенам. Отдельно учить прогноз ценности здесь не нужно. Зато приходится сгенерировать несколько ответов на один вопрос.</p>
       <p>В этом есть риск. Хороший итог может усилить и случайную ошибку внутри ответа. Если все ответы получили одну оценку, относительного сигнала нет, даже когда они все верны. Штраф за отклонение от опорной модели при этом может действовать.</p>
-      <details><summary>Откуда берётся разброс и как он влияет на масштаб</summary>
-        <p>Вычитаем среднее из каждой награды, возводим разности в квадрат, усредняем по всем четырём и извлекаем квадратный корень. Получаем стандартное отклонение σ. Деление на него делает сигнал относительным. У разных реализаций могут отличаться делитель, малая добавка и способ нормировки.</p>
-        <p>GRPO тоже может использовать ограничение PPO-Clip. Основное отличие в нашем опыте — откуда берётся преимущество.</p>
-      </details>
+      <div class="ll-derivation"><h3>Откуда берётся разброс и как он влияет на масштаб</h3><p>Вычитаем среднее из каждой награды, возводим разности в квадрат, усредняем по всем четырём и извлекаем квадратный корень. Получаем стандартное отклонение σ. Деление на него делает сигнал относительным. У разных реализаций могут отличаться делитель, малая добавка и способ нормировки.</p>
+        <p>GRPO тоже может использовать ограничение PPO-Clip. Основное отличие в нашем опыте — откуда берётся преимущество.</p></div>
     </div>${next("training", "Обучить две модели")}`;
-  const select = [...root.querySelectorAll(".ll-group select")];
+  const groups = [...root.querySelectorAll(".ll-group fieldset")];
   const presets = {
     weak: [1, 0, 0, 0],
     strong: [1, 2, 2, 2],
     equal: [1, 1, 1, 1],
   };
   function update() {
-    const rewards = select.map((el) => Number(el.value));
+    const rewards = groups.map((el) =>
+      Number(el.querySelector("input:checked").value),
+    );
     const { center, spread, values } = groupAdvantages(rewards);
     root
       .querySelectorAll("[data-group]")
@@ -276,7 +291,10 @@ function grpo() {
           String(presets[b.dataset.group].every((v, i) => v === rewards[i])),
         ),
       );
-    select.forEach((s, i) => {
+    groups.forEach((s, i) => {
+      s.previousElementSibling.textContent = ["15", "30", "30 с расчётом"][
+        rewards[i]
+      ];
       s.nextElementSibling.textContent = signed(values[i]);
       s.nextElementSibling.className = values[i] < 0 ? "ll-negative" : "";
     });
@@ -299,13 +317,16 @@ function grpo() {
       <p class="ll-caption">Измените группу или оценку в любой строке. Следите за знаком в первой строке.</p>`;
   }
   function preset(id) {
-    select.forEach((el, i) => (el.value = presets[id][i]));
+    groups.forEach(
+      (el, i) =>
+        (el.querySelector(`[value="${presets[id][i]}"]`).checked = true),
+    );
     update();
   }
   root
     .querySelectorAll("[data-group]")
     .forEach((b) => (b.onclick = () => preset(b.dataset.group)));
-  select.forEach((el) => (el.onchange = update));
+  groups.forEach((el) => (el.onchange = update));
   preset("weak");
 }
 
@@ -374,7 +395,7 @@ function check() {
             `<div><b>${quiz[i] === answer ? "Верно" : "Повторить"}</b><span>${q}</span><a href="#${chapter}">${chapters[chapter]}</a></div>`,
         )
         .join("")}</div>
-      <div class="ll-actions"><button class="ll-primary" data-again>Пройти ещё раз</button><a href="./#experiments">К другим миссиям</a></div>`;
+      <div class="ll-actions"><a class="ll-primary" href="./studio.html">Обучить Transformer</a><button data-again>Пройти ещё раз</button><a href="./#experiments">К другим миссиям</a></div>`;
     root.querySelector("[data-again]").onclick = () => {
       question = 0;
       quiz = [];

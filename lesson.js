@@ -1,3 +1,4 @@
+import { sheet } from "./ui.js?v=f6eaa61482c8";
 const fmt = (n) => n.toLocaleString("ru-RU", { maximumFractionDigits: 3 });
 
 function deadlineFigure(u, reveal) {
@@ -236,11 +237,11 @@ export function course(launch) {
   function render() {
     const u = units[index];
     el.innerHTML = `<article class="gpu-story">
-      <div class="story-navigation"><details><summary>Опыт ${index + 1} из ${steps} · ${u.label}</summary><div>${units.map((x, i) => `<button data-unit="${i}" aria-current="${i === index ? "step" : "false"}">${i + 1}. ${x.label}</button>`).join("")}</div></details><div class="step-strokes" aria-hidden="true">${units.map((_, i) => `<i class="${i <= index ? "visited" : ""}"></i>`).join("")}</div></div>
+      <div class="story-navigation"><div class="lesson-list" role="navigation" aria-label="Уроки GPU"><div>${units.map((x, i) => `<button data-unit="${i}" aria-current="${i === index ? "step" : "false"}">${i + 1}. ${x.label}</button>`).join("")}</div></div><div class="step-strokes" aria-hidden="true">${units.map((_, i) => `<i class="${i <= index ? "visited" : ""}"></i>`).join("")}</div></div>
       <h1 tabindex="-1">${u.title}</h1><p class="story-lead">${u.text}</p>
       <div class="story-work"><div id="experiment"></div><div class="story-question"><h2>${u.question}</h2><div class="story-choices">${u.choices.map((v, i) => `<button data-answer="${i}" aria-pressed="false">${v}</button>`).join("")}</div></div></div>
-      <div id="result-zone" hidden><div id="result" aria-live="polite"></div><div class="story-follow"><details><summary>Изменить условие</summary><label class="story-dial"><span>${u.control} <output id="slider-value"></output></span><input id="dial" type="range" min="${u.min}" max="${u.max}" step="${u.step}" value="${value}"></label></details>
-      <details><summary>Подробнее об алгоритме</summary><p>${u.detail}</p></details></div>
+      <div id="result-zone" hidden><div id="result" aria-live="polite"></div><div class="story-follow"><div class="lesson-slider"><label class="story-dial"><span>${u.control} <output id="slider-value"></output></span><input id="dial" type="range" min="${u.min}" max="${u.max}" step="${u.step}" value="${value}"></label></div>
+      ${sheet("lesson-method", "Разбор алгоритма", `<p>${u.detail}</p>`, { symbol: "book", title: `Подробнее об алгоритме` })}</div>
       <div class="story-actions">${index < steps - 1 ? `<button class="story-next" id="forward">Далее · ${units[index + 1].label} →</button>` : ""}<button class="${index === steps - 1 ? "story-next" : "story-try"}" id="try-lab">${u.try} ↗</button></div></div>
     </article>`;
     for (const b of el.querySelectorAll("[data-unit]"))

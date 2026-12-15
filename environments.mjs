@@ -167,8 +167,21 @@ export class Grid {
     return { path, status: s === goal ? "выход" : "цикл" };
   }
 }
+export function fallRisk(state, intended, slips) {
+  const noise = slips ? 0.1 : 0;
+  return moves.reduce(
+    (risk, _, i) =>
+      risk +
+      (transition(state, i).reward === -100
+        ? noise / 4 + (i === intended ? 1 - noise : 0)
+        : 0),
+    0,
+  );
+}
 export class GridGame {
-  constructor(seed = 42) {
+  constructor(seed = 42, slips = false) {
+    this.seed = seed;
+    this.slips = slips;
     this.agents = ["Q-learning", "SARSA"].map(
       (method) => new Grid(method, seed),
     );
@@ -176,6 +189,7 @@ export class GridGame {
     this.reset();
   }
   reset() {
+    this.motor = randomFrom(this.seed ^ 0x64efba29);
     this.state = start - cols;
     this.steps = this.score = this.falls = 0;
     this.visits = [this.state];
@@ -189,7 +203,9 @@ export class GridGame {
       action >= moves.length
     )
       return;
-    const player = transition(this.state, action);
+    const actual =
+      this.slips && this.motor() < 0.1 ? Math.floor(this.motor() * 4) : action;
+    const player = transition(this.state, actual);
     const replies = this.agents.map((agent) => {
       const values = agent.q[this.state].slice();
       const chosen = agent.chooseAt(this.state, 0.1);
@@ -214,7 +230,7 @@ export class GridGame {
     this.score += player.reward;
     this.falls += Number(player.reward === -100);
     this.steps++;
-    this.result = { action, player, replies };
+    this.result = { action, actual, player, replies };
   }
   next() {
     if (!this.result || this.result.player.done) return;

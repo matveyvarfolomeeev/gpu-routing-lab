@@ -1,7 +1,7 @@
 let runtime;
 
 async function archive() {
-  const response = await fetch("./simulator.zip?v=635aeac41e47");
+  const response = await fetch("./simulator.zip?v=f6eaa61482c8");
   if (!response.ok) throw Error("Не удалось загрузить модель GPU.");
   return response.arrayBuffer();
 }

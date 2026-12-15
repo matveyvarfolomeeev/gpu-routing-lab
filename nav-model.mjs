@@ -1,4 +1,4 @@
-import { randomFrom } from "./environments.mjs?v=635aeac41e47";
+import { randomFrom } from "./environments.mjs?v=f6eaa61482c8";
 
 export const GRID_W = 9,
   GRID_H = 5;
@@ -10,6 +10,19 @@ const directions = [
   [-1, 0],
 ];
 export const gridNames = ["Вверх", "Вправо", "Вниз", "Влево"];
+export const gridOffset = [-GRID_W, 1, GRID_W, -1, 0];
+export const gridScenarios = {
+  calm: "Переменный ветер",
+  squall: "Частые порывы",
+  flood: "Паводок",
+};
+export const seaScenarios = {
+  regular: "Обычная погода",
+  storm: "Частые штормы",
+  convoy: "Рейсы с конвоем",
+};
+export const convoyDays = [3, 7, 10];
+export const highWater = (day) => day >= 9 && day <= 16;
 export const ports = ["Гавань", "Верфь", "Маяк", "Обсерватория"];
 export const chart = [
   [0.14, 0.67],
@@ -85,17 +98,19 @@ function branches(probBad, gustChance, good, bad) {
 
 export function landDomain(seed, scenario = "calm") {
   const map = gridLayout(seed),
-    storm = scenario === "squall";
+    storm = scenario === "squall",
+    flood = scenario === "flood";
   const domain = {
     kind: "grid",
-    scenario: storm ? "squall" : "calm",
-    days: 30,
+    scenario: Object.hasOwn(gridScenarios, scenario) ? scenario : "calm",
+    days: flood ? 26 : 30,
     nstates: cells * 8,
-    na: 4,
+    na: flood ? 5 : 4,
     map,
     initial: gridId(map.camp, 0, 0, storm),
     decode: decodeGrid,
-    names: gridNames,
+    names: flood ? [...gridNames, "Переждать"] : gridNames,
+    phase: (day) => (flood && highWater(day) ? "high" : "normal"),
     terminal: () => -12,
     options(id) {
       const s = decodeGrid(id);
@@ -121,12 +136,25 @@ export function landDomain(seed, scenario = "calm") {
         )
           moves.push(a);
       }
+      if (flood) moves.push(4);
       return moves;
     },
-    transitions(id, a) {
-      const s = decodeGrid(id),
-        [dx, dy] = directions[a],
-        n = s.pos + dx + 9 * dy;
+    transitions(id, a, left = domain.days) {
+      const s = decodeGrid(id);
+      if (flood && a === 4) {
+        return branches(
+          0,
+          dayWeather(s.gust, false),
+          {
+            next: gridId(s.pos, s.key, s.box, 0),
+            reward: -1,
+            done: false,
+            event: "rest",
+          },
+          null,
+        );
+      }
+      const n = s.pos + gridOffset[a];
       const box = Number(s.box || n === map.target),
         key = Number(s.key || n === map.cache);
       const completed = Boolean(box && n === map.camp);
@@ -149,8 +177,9 @@ export function landDomain(seed, scenario = "calm") {
         done: false,
         event: s.box && !s.key ? "lost" : "slip",
       };
-      const slip =
-        n === map.ford ? (s.gust ? 0.68 : 0.21) * (s.key ? 0.48 : 1) : 0;
+      const high = flood && highWater(domain.days - left + 1);
+      const risk = high ? (s.gust ? 0.9 : 0.72) : s.gust ? 0.68 : 0.21;
+      const slip = n === map.ford ? risk * (s.key ? 0.48 : 1) : 0;
       return branches(slip, dayWeather(s.gust, storm), good, bad);
     },
   };
@@ -159,7 +188,8 @@ export function landDomain(seed, scenario = "calm") {
 
 export function seaDomain(seed, scenario = "regular") {
   const rng = randomFrom(seed ^ 0x08bf372),
-    storm = scenario === "storm";
+    convoy = scenario === "convoy",
+    storm = scenario === "storm" || convoy;
   const contracts = [
     {
       name: "Медикаменты",
@@ -176,13 +206,18 @@ export function seaDomain(seed, scenario = "regular") {
       fee: 25 + Math.floor(5 * rng()),
     },
   ];
+  if (convoy) {
+    contracts[0].deadline = 4;
+    contracts[1].deadline = 8;
+  }
   const domain = {
     kind: "horizon",
-    scenario: storm ? "storm" : "regular",
-    days: 13,
+    scenario: Object.hasOwn(seaScenarios, scenario) ? scenario : "regular",
+    days: convoy ? 11 : 13,
     nstates: 4 * 7 * 4 * 3 * 2,
     na: 9,
     contracts,
+    phase: (day) => (convoy && convoyDays.includes(day) ? "guarded" : "normal"),
     initial: seaId(0, 4, 0, 0, storm),
     decode: decodeSea,
     names: [
@@ -224,6 +259,7 @@ export function seaDomain(seed, scenario = "regular") {
         event = "sail";
         const exposed = burn >= 2;
         risk = exposed ? (s.gust ? 0.52 : 0.14) : s.gust ? 0.08 : 0;
+        if (convoy && convoyDays.includes(day)) risk = 0;
         failed = {
           next: seaId(port, fuel, done, hold, 0),
           reward,
@@ -281,6 +317,15 @@ function sampled(row, u) {
   return row.at(-1);
 }
 
+// Time buckets are shared by exact planning and offline pooling. Never
+// merge days with different tariffs, hazards or availability of an escort.
+function phaseAt(domain, left) {
+  const day = domain.days - left + 1;
+  const deadlines =
+    domain.contracts?.map((c) => Number(day <= c.deadline)).join("") ?? "";
+  return deadlines + (domain.phase?.(day) ?? "");
+}
+
 // Two known-model baselines and a delivery-first dynamic program.
 export function solve(domain, method = "exact") {
   if (!["exact", "schedule", "contracts"].includes(method))
@@ -300,13 +345,9 @@ export function solve(domain, method = "exact") {
     ? Array.from({ length: days + 1 }, () => new Float64Array(nstates * na))
     : null;
   const legal = Array.from({ length: nstates }, (_, id) => domain.options(id));
-  // Only delivery timeliness changes with the remaining horizon.
   const cache = new Map();
   for (let left = 1; left <= days; left++) {
-    const phase =
-      domain.contracts
-        ?.map((c) => Number(days - left + 1 <= c.deadline))
-        .join("") ?? "";
+    const phase = phaseAt(domain, left);
     if (!cache.has(phase)) {
       cache.set(
         phase,
@@ -387,6 +428,33 @@ export function realize(row, [hazard, weather]) {
     hazard,
   );
 }
+// A lower bound, not an adviser with access to future weather. Each edge is a
+// legal successful transition. This accounts for equipment, loads and fuel.
+export function fastestRoute(domain, initial) {
+  const delivered = (id) => {
+    const state = domain.decode(id);
+    return domain.kind === "grid"
+      ? state.box && state.pos === domain.map.camp
+      : state.done === 3;
+  };
+  if (delivered(initial)) return [];
+  const queue = [{ id: initial, steps: [] }];
+  const seen = new Set([initial]);
+  for (let i = 0; i < queue.length; i++) {
+    const { id, steps } = queue[i];
+    for (const action of domain.options(id)) {
+      const next = domain
+        .transitions(id, action, Math.max(1, domain.days - steps.length))
+        .find((b) => !["slip", "lost", "delay"].includes(b.event)).next;
+      if (seen.has(next)) continue;
+      const path = [...steps, action];
+      if (delivered(next)) return path;
+      seen.add(next);
+      queue.push({ id: next, steps: path });
+    }
+  }
+  return null;
+}
 // The collector interacts with the simulator. The learner below takes only
 // completed log records, dimensions and legal masks; it has no transition API.
 function surveyor(d, rng, preferEquipment, firstContract) {
@@ -405,7 +473,7 @@ function surveyor(d, rng, preferEquipment, firstContract) {
       for (let j = 0; j < queue.length; j++) {
         const pos = queue[j];
         for (const a of d.options(gridId(pos, s.key, 0, 0))) {
-          const n = pos + [-GRID_W, 1, GRID_W, -1][a];
+          const n = pos + gridOffset[a];
           if (dist[n] > dist[pos] + 1) {
             dist[n] = dist[pos] + 1;
             queue.push(n);
@@ -416,10 +484,7 @@ function surveyor(d, rng, preferEquipment, firstContract) {
     }
     const dist = distCache.get(k);
     return legal.reduce((best, a) =>
-      dist[s.pos + [-GRID_W, 1, GRID_W, -1][a]] <
-      dist[s.pos + [-GRID_W, 1, GRID_W, -1][best]]
-        ? a
-        : best,
+      dist[s.pos + gridOffset[a]] < dist[s.pos + gridOffset[best]] ? a : best,
     );
   }
   function seaAction(s, legal) {
@@ -453,11 +518,7 @@ export function collectLog(d, seed, episodes = 1200) {
   const phaseByDay = Array.from({ length: d.days + 1 }, (_, left) => {
     // Calendar day and posted deadlines are observed when the transition is logged.
     if (left === 1) return "terminal";
-    return (
-      d.contracts
-        ?.map((c) => Number(d.days - left + 1 <= c.deadline))
-        .join("") ?? "all"
-    );
+    return phaseAt(d, left);
   });
   const behaviors = [0, 1, 2, 3].map((i) =>
     surveyor(d, rng, Boolean(i & 1), (i >> 1) & 1),
@@ -709,7 +770,7 @@ export function navigationStudyData(game, study) {
       behavior:
         "маршрутная эвристика, вероятность равномерного случайного разрешённого действия 0,30",
       pooling:
-        "при n < 6 одинаковые состояние, действие и фаза тарифов; последний день отдельно",
+        "при n < 6 одинаковые состояние, действие, тарифы и фаза риска. Последний день отдельно.",
     },
     evaluation:
       "32 независимых потока на одной карте, погода спарена по номеру дня; каждая политика проходит эпизод самостоятельно",

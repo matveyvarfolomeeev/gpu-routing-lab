@@ -275,22 +275,7 @@
   max-width: 80ch;
   font-size: 17px;
 }
-.ll-lesson details {
-  max-width: 81ch;
-}
-.ll details {
-  margin: 14px 0;
-}
-.ll summary {
-  cursor: pointer;
-  color: var(--forest);
-  font-weight: 550;
-  padding: 8px 0;
-}
-.ll summary:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
+
 .ll .ll-guide {
   margin-top: 42px;
   padding: 10px 0;
@@ -559,9 +544,7 @@
 .ll-controls p {
   margin: 8px 0;
 }
-.ll-controls details {
-  margin: 8px 0 14px;
-}
+
 .ll-settings {
   display: flex;
   gap: 12px 18px;
@@ -898,4 +881,169 @@
   .ll .ll-answer {
     grid-template-columns: auto 1fr;
   }
+}
+
+.ll .ll-derivation {
+  max-width: 76ch;
+  margin: 25px 0;
+  background: #e9ede3;
+  padding: 23px 26px;
+  border-radius: 12px;
+}
+.ll .ll-derivation p {
+  font-size: 15px;
+}
+.ll .ll-derivation p.ll-equation {
+  font-size: 21px;
+}
+.ll .ll-derivation p:last-child {
+  margin-bottom: 0;
+}
+.ll .ll-group > div {
+  grid-template-columns: minmax(82px, 1fr) minmax(148px, 1.3fr) minmax(
+      60px,
+      0.7fr
+    );
+}
+.ll .ll-group .lab-choices legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ll .ll-group [data-answer-text] {
+  font-size: 15px;
+  color: #294536;
+  font-weight: 550;
+}
+.ll .ll-group .lab-choices > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ll .ll-group .lab-choices span {
+  font-size: 15px;
+  margin: 0;
+}
+.ll .ll-group .lab-choices input:checked + span {
+  background: var(--forest);
+  color: white;
+}
+.ll .ll-lesson .lab-tool {
+  margin-right: 16px;
+}
+.ll .ll-guide {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.ll .ll-guide dl {
+  margin: 0;
+  gap: 14px;
+}
+.ll .ll-guide dt {
+  color: #183f30;
+  font: 550 16px/1.4 var(--body);
+}
+.ll .ll-guide dd {
+  font-size: 15px;
+}
+.ll #ll-analysis {
+  margin: 30px 0 5px;
+}
+.ll .ll-controls .ll-actions {
+  margin-top: 15px;
+}
+.ll .ll-actions .ll-text {
+  text-decoration: none;
+}
+.ll .ll-toggle {
+  gap: 5px;
+  background: #e8ebe1;
+  border-radius: 11px;
+  padding: 4px;
+  width: fit-content;
+  max-width: 100%;
+}
+.ll .ll-toggle button {
+  border: none;
+  background: none;
+  min-height: 39px;
+  border-radius: 8px;
+}
+.ll .ll-toggle button:hover:enabled {
+  background: #f9f8f2;
+}
+.ll .ll-toggle button[aria-pressed="true"] {
+  box-shadow: 0 1px 3px #34483224;
+  background: #fffefa;
+  color: #1b3c2c;
+}
+.ll .ll-toggle button[aria-pressed="true"]:hover {
+  background: #fffefa;
+}
+.ll #replication {
+  margin: 16px 0;
+}
+.ll .ll-pair-head .ll-letter {
+  color: var(--copper);
+}
+.ll .ll-plot-head select {
+  width: auto;
+  min-width: 176px;
+}
+.ll .ll-actions:has([data-export-study]) {
+  margin: 24px 0 16px;
+}
+.ll .lab-body .ll-settings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.ll .lab-body .ll-settings label {
+  min-width: 0;
+}
+@media (max-width: 560px) {
+  .ll .ll-group > div {
+    grid-template-columns: minmax(72px, 1fr) minmax(122px, 1.35fr) minmax(
+        52px,
+        0.6fr
+      );
+    gap: 6px;
+  }
+  .ll .ll-group .lab-choices label > span {
+    min-height: 34px;
+    padding: 6px;
+  }
+  .ll .ll-group [data-answer-text] {
+    font-size: 14px;
+  }
+  .ll .ll-group .lab-choices > div {
+    gap: 2px;
+    padding: 3px;
+  }
+  .ll .ll-derivation {
+    padding: 16px;
+  }
+  .ll .ll-toggle {
+    gap: 2px;
+  }
+  .ll .ll-group > div:first-child > span:last-child {
+    font-size: 11px;
+  }
+  .ll .ll-toggle button {
+    min-width: 65px;
+  }
+  .ll .ll-guide dl {
+    gap: 6px;
+  }
+  .ll .lab-body .ll-settings {
+    gap: 12px;
+  }
+}
+
+.ll .ll-toggle button[data-token] {
+  flex: 1 0 auto;
+  white-space: nowrap;
+  min-width: 101px;
 }

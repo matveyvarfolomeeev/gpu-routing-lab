@@ -1,5 +1,6 @@
-import { downloadStudy } from "./study-export.js?v=635aeac41e47";
-import { request } from "./transport.js?v=635aeac41e47";
+import { sheet, icon } from "./ui.js?v=f6eaa61482c8";
+import { downloadStudy } from "./study-export.js?v=f6eaa61482c8";
+import { request } from "./transport.js?v=f6eaa61482c8";
 
 export const challenges = {
   burst: {
@@ -44,7 +45,7 @@ function sizes(selected) {
 
 export function missionHeading(mission, seed) {
   const c = challenges[mission];
-  return `<div class="ep-mission-lead"><label>Условия смены<select data-ep-mission>${Object.entries(
+  return `<div class="ep-mission-lead"><label>Сценарий<select data-ep-mission>${Object.entries(
     challenges,
   )
     .map(
@@ -53,9 +54,14 @@ export function missionHeading(mission, seed) {
     )
     .join(
       "",
-    )}</select></label><div><h2>${c.question}</h2><button class="ep-study-link" data-ep-open-protocol type="button">Собрать правило для серии потоков ↓</button></div></div>
-    <details class="ep-study-meta"><summary>Как устроен поток и откуда данные</summary><p>${c.design}</p><p>Seed ${seed}. Сравниваем совместное использование GPU при приоритете FIFO-инференса: максимизируем фоновые примеры при доле просрочек до 1% за окно. Дедлайн ответа — 12 мс. Одна видеокарта выполняет одну операцию одновременно. В SIRIUS авторы исследуют пространственное совмещение и передачу памяти, в Berth — подачу ядер с учётом SLO. Здесь проверяется точка уступки между микробатчами.</p>
-    <p>${mission === "fanout" ? "В комплекте 64 непересекающихся окна. Seed выбирает окно, размеры входов CNN и выборки длительностей. Токены и время исполнения исходного LLM в модель не входят. " : ""}<a href="https://www.usenix.org/conference/atc25/presentation/wang-jiali" target="_blank" rel="noopener noreferrer">SIRIUS ↗</a> · <a href="https://arxiv.org/html/2611.25091v1" target="_blank" rel="noopener noreferrer">Berth ↗</a> · <a href="https://github.com/kvcache-ai/Mooncake/tree/main/FAST25-release" target="_blank" rel="noopener noreferrer">Mooncake FAST’25 ↗</a></p></details>`;
+    )}</select></label><div><h2>${c.question}</h2><div class="lab-actions"><button class="lab-tool" data-ep-open-protocol type="button">${icon("science")} Проверить правило</button>
+    ${sheet(
+      "gpu-method",
+      "Данные и метод",
+      `<p>${c.design}</p><p>Seed ${seed}. Сравниваем совместное использование GPU при приоритете FIFO-инференса: максимизируем фоновые примеры при доле просрочек до 1% за окно. Дедлайн ответа — 12 мс. Одна видеокарта выполняет одну операцию одновременно. В SIRIUS авторы исследуют пространственное совмещение и передачу памяти, в Berth — подачу ядер с учётом SLO. Здесь проверяется точка уступки между микробатчами.</p>
+    <p>${mission === "fanout" ? "В комплекте 64 непересекающихся окна. Seed выбирает окно, размеры входов CNN и выборки длительностей. Токены и время исполнения исходного LLM в модель не входят. " : ""}<a href="https://www.usenix.org/conference/atc25/presentation/wang-jiali" target="_blank" rel="noopener noreferrer">SIRIUS ↗</a> · <a href="https://arxiv.org/html/2611.25091v1" target="_blank" rel="noopener noreferrer">Berth ↗</a> · <a href="https://github.com/kvcache-ai/Mooncake/tree/main/FAST25-release" target="_blank" rel="noopener noreferrer">Mooncake FAST’25 ↗</a></p>`,
+      { symbol: "book", title: `Как устроен поток и откуда данные` },
+    )}</div></div></div>`;
 }
 
 export function telemetry(p) {
@@ -101,19 +107,19 @@ function report(r) {
       })
       .join("")}</div></figure>
     <p>95% интервал парной средней разницы по примерам: [${delta(r.paired_interval[0])}; ${delta(r.paired_interval[1])}]. Без фоновой работы нарушений лимита: ${impossible} из ${n} окон. В каждом окне оцениваются собственные решения политики на одной общей трассе.</p>
-    <details class="ep-study-meta"><summary>Все политики и протокол сравнения</summary><div class="ep-table"><table><thead><tr><th>Политика</th><th>В лимите</th><th>Примеров/окно</th><th>Просрочки</th><th>Медиана p99, мс</th></tr></thead><tbody>${r.summary.map((m) => `<tr><th>${labels[m.id]}</th><td>${m.safe}/${n}</td><td>${fmt(m.work)}</td><td>${m.misses}/${m.receipts}</td><td>${fmt(m.median_p99, 2)}</td></tr>`).join("")}</tbody></table></div><p>Лимит проверяется в каждом целом окне по всем принятым запросам. Интервал получен из 2 000 бутстрэп-выборок целых пар окон. На малом числе окон интервал зависит от состава выборки. Политики получают одинаковые приходы и выборки из одного профиля устройства. После просмотра результаты этих окон уже известны игроку.</p></details></div>`;
+    ${sheet("gpu-metrics", "Все измерения", `<div class="ep-table" tabindex="0"><table><thead><tr><th>Политика</th><th>В лимите</th><th>Примеров/окно</th><th>Просрочки</th><th>Медиана p99, мс</th></tr></thead><tbody>${r.summary.map((m) => `<tr><th>${labels[m.id]}</th><td>${m.safe}/${n}</td><td>${fmt(m.work)}</td><td>${m.misses}/${m.receipts}</td><td>${fmt(m.median_p99, 2)}</td></tr>`).join("")}</tbody></table></div><p>Лимит проверяется в каждом целом окне по всем принятым запросам. Интервал получен из 2 000 бутстрэп-выборок целых пар окон. На малом числе окон интервал зависит от состава выборки. Политики получают одинаковые приходы и выборки из одного профиля устройства. После просмотра результаты этих окон уже известны игроку.</p>`, { wide: true, symbol: "series" })}</div>`;
 }
 
 export function mountProtocol(host, mission) {
   const c = challenges[mission];
-  host.innerHTML = `<details class="ep-rulelab"><summary>Исследование · собрать и испытать своё правило</summary><div class="ep-rule-body"><h3>Перенесётся ли решение на другой поток?</h3>
+  host.innerHTML = `<div class="ep-rulelab"><h3 tabindex="-1">Сработает ли правило на другом потоке?</h3><div class="ep-rule-body">
     <p>В миссии «${c.title}» правило принимает решения на свободной GPU. Выберите предел батча для тихого потока и для перегрузки. Условие проверяется на каждом ходу по работе уже обслуженных запросов за 50 мс.</p>
     <form class="ep-rule-form"><label>При низкой нагрузке<select name="quiet">${sizes(64)}</select></label><label>При высокой нагрузке<select name="busy">${sizes(8)}</select></label>
     <label>Порог загрузки, %<input type="number" name="threshold" min="0" max="200" value="35" step="1" required></label>
     ${mission === "rollout" ? '<label class="ep-check"><input name="notice" type="checkbox" checked> Считать уведомление сигналом перегрузки</label>' : ""}
     <button class="primary" type="submit">Проверить на 4 потоках</button></form>
     <p data-ep-rule-status role="status"></p><div data-ep-development></div><button hidden type="button" class="ep-holdout" data-ep-holdout>Зафиксировать и проверить на 12 новых потоках</button><div data-ep-held></div><button hidden type="button" data-ep-transfer>Испытать то же правило в двух других миссиях</button><div data-ep-transfer-results></div><button hidden type="button" data-ep-download>Скачать результаты исследования</button>
-    </div></details>`;
+    </div></div>`;
   const form = host.querySelector("form"),
     state = host.querySelector("[data-ep-rule-status]"),
     hold = host.querySelector("[data-ep-holdout]");
@@ -242,7 +248,7 @@ export function mountProtocol(host, mission) {
         return `<tr><th>${challenges[r.mission].title}</th>${cell(custom)}${cell(fixed)}</tr>`;
       });
       host.querySelector("[data-ep-transfer-results]").innerHTML =
-        `<h4>Перенос между нагрузками</h4><div class="ep-table"><table><caption>Окна в лимите и миллионы примеров в час</caption><thead><tr><th>Миссия</th><th>Ваше правило</th><th>Фикс. 32</th></tr></thead><tbody>${rows.join("")}</tbody></table></div><p>Здесь скорость приведена к часу, чтобы сравнить окна разной длины. Правило зафиксировано на этапе настройки в миссии «${c.title}».</p>`;
+        `<h4>Перенос между нагрузками</h4><div class="ep-table" tabindex="0"><table><caption>Окна в лимите и миллионы примеров в час</caption><thead><tr><th>Миссия</th><th>Ваше правило</th><th>Фикс. 32</th></tr></thead><tbody>${rows.join("")}</tbody></table></div><p>Здесь скорость приведена к часу, чтобы сравнить окна разной длины. Правило зафиксировано на этапе настройки в миссии «${c.title}».</p>`;
       state.textContent = "Проверка переноса завершена.";
       transfer.hidden = true;
     } catch (e) {

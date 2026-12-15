@@ -98,7 +98,7 @@
   display: block;
   width: 100%;
   aspect-ratio: 1.19;
-  background: #e8ded0 url("./cafes.webp?v=635aeac41e47") left 65% / 200% auto no-repeat;
+  background: #e8ded0 url("./cafes.webp?v=f6eaa61482c8") left 65% / 200% auto no-repeat;
 }
 .fl-garden .fl-shop {
   background-position-x: right;
@@ -224,12 +224,7 @@
   border-block: 1px solid var(--line);
   padding: 10px 0;
 }
-.fl-other summary {
-  color: #375841;
-  font-size: 15px;
-  font-weight: 550;
-  cursor: pointer;
-}
+
 .fl-answers,
 .fl-links {
   display: flex;
@@ -420,5 +415,34 @@
   }
   .lunch-lesson .fl-choice:hover:enabled {
     transform: none;
+  }
+}
+
+.fl-forks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+.fl-forks button {
+  min-height: 42px;
+}
+.fl-forks [aria-pressed="true"],
+.fl-forks [aria-pressed="true"]:hover:enabled {
+  color: white;
+  background: var(--fl-moss);
+  border-color: var(--fl-moss);
+}
+#lunch-fork p {
+  margin: 8px 0;
+  font-size: 15px;
+}
+
+@media (min-width: 821px) and (max-height: 850px) {
+  .lunch-lesson {
+    padding-block: clamp(28px, 4.5vh, 47px);
+  }
+  .fl-shop {
+    aspect-ratio: 1.33;
   }
 }

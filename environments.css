@@ -151,14 +151,7 @@
   border-top: 1px solid var(--ex-line);
   padding-top: 8px;
 }
-.ex-step summary,
-.ex-settings summary {
-  cursor: pointer;
-  color: var(--ex-green);
-  font-size: 0.9rem;
-  font-weight: 550;
-  padding: 4px 0;
-}
+
 .ex-step [data-explain],
 .ex-settings p {
   font-size: 0.88rem;
@@ -368,28 +361,33 @@
 }
 /* A move is made in one shared state, before the advisers are shown. */
 .turn-mode {
-  display: flex;
-  width: fit-content;
-  padding: 3px;
-  border: 1px solid var(--ex-line);
-  border-radius: 24px;
-  background: #eceee6;
-  margin: 18px 0 24px;
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  border-radius: 11px;
+  background: #e6eadf;
+  gap: 4px;
+  padding: 4px;
+  margin: 16px 0 20px;
 }
 .turn-mode button {
+  min-height: 38px;
   border: 0;
-  border-radius: 20px;
+  border-radius: 8px;
   background: transparent;
-  color: var(--ex-dim);
+  color: #46584c;
   padding: 7px 15px;
-  font-size: 14px;
+  font: 500 14px/1.35 var(--body);
 }
-.turn-mode button[aria-pressed="true"] {
-  background: var(--ex-ink);
-  color: #fff;
+.turn-mode button:hover:enabled {
+  background: #f2f4ec;
 }
-.turn-mode button[aria-pressed="true"]:hover {
-  background: #37453b;
+.turn-mode button[aria-pressed="true"],
+.turn-mode button[aria-pressed="true"]:hover:enabled {
+  background: #fffef9;
+  color: #214436;
+  box-shadow: 0 1px 3px #162c1c24;
+  font-weight: 580;
 }
 [data-turn-game] {
   scroll-margin-top: 12px;
@@ -438,13 +436,13 @@
   font-size: 0.94rem;
   line-height: 1.52;
 }
-.turn-prompt h3,
+.turn-prompt h2,
 .turn-ruling h3 {
   margin: 0;
   font: normal clamp(23px, 2.4vw, 36px) / 1.13 var(--display, Georgia, serif);
   letter-spacing: -0.043em;
 }
-.turn-answer h3 {
+.turn-answer h2 {
   margin-bottom: 8px;
   color: var(--ex-green);
 }
@@ -703,19 +701,13 @@
   margin: 3px 0 0;
   font-size: 0.89rem;
 }
-.sandbox .judge-row details,
 .sandbox .turn-protocol {
   border: 0;
   padding: 0;
   background: transparent;
   margin: 6px 0 0;
 }
-.judge-row summary,
-.turn-protocol summary {
-  color: var(--ex-green);
-  font-size: 0.85rem;
-  cursor: pointer;
-}
+
 .judge-numbers {
   display: flex;
   gap: 10px;
@@ -789,11 +781,14 @@
   }
 }
 .practice-decision {
-  max-width: 760px;
+  border-top: 1px solid var(--ex-line);
+  padding: 20px 0;
+}
+.practice-decision.revealed {
   background: #fcfbf6;
   border: 1px solid var(--ex-line);
-  border-radius: 12px;
   padding: clamp(16px, 3vw, 30px);
+  border-radius: 12px;
 }
 .practice-decision h2 {
   font: 450 clamp(24px, 3.2vw, 38px) / 1.15 var(--display, Georgia, serif);
@@ -849,22 +844,6 @@
 .practice-rule h3 {
   margin: 0 0 5px;
 }
-.practice-decision .practice-more,
-.sandbox .practice-training {
-  background: transparent;
-  border: 0;
-  border-top: 1px solid var(--ex-line);
-  padding: 10px 0;
-  margin-top: 12px;
-}
-.practice-training {
-  max-width: 950px;
-}
-.practice-more summary {
-  cursor: pointer;
-  color: var(--ex-green);
-  font-size: 0.9rem;
-}
 .practice-decision .turn-next {
   display: inline-block;
   text-decoration: none;
@@ -884,5 +863,489 @@
   }
   .practice-rule {
     margin: 12px 0;
+  }
+}
+
+.lb {
+  min-width: 0;
+}
+.lb p {
+  margin: 12px 0;
+  max-width: 73ch;
+  color: #425344;
+}
+.lb label.lb-boost,
+.cliff-rule,
+.lb-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px 16px;
+  flex-wrap: wrap;
+}
+.lb label.lb-boost {
+  min-height: 44px;
+  font-size: 15px;
+  color: #294a36;
+  cursor: pointer;
+}
+.lb-boost input {
+  width: 18px;
+  height: 18px;
+}
+.lb-meter {
+  height: 5px;
+  margin-bottom: 12px;
+  background: #d3d9ce;
+}
+.lb-meter i {
+  display: block;
+  height: 100%;
+  background: #356247;
+}
+.lb .lb-legend,
+.cliff-rule span {
+  font-size: 14px;
+  color: #526250;
+}
+.lb-status,
+.lb-reveal {
+  background: #e5ebe0;
+  padding: 12px 16px;
+  line-height: 1.45;
+  border-radius: 8px;
+  color: #244738;
+}
+.lb-actions button,
+.cliff-rule button,
+.practice-again {
+  min-height: 44px;
+  border: 1px solid #b5c3b4;
+  border-radius: 9px;
+  color: #234733;
+  background: #fffdf6;
+  padding: 9px 14px;
+}
+.lb-actions button:hover:enabled,
+.cliff-rule button:hover:enabled,
+.practice-again:hover:enabled,
+.lb-history button:hover:enabled {
+  background: #e4eddd;
+}
+.lb-reveal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 16px 0 7px;
+}
+.lb-history {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.lb-history button {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  min-width: 0;
+  padding: 6px 1px;
+  color: #274033;
+  background: #fffdf7;
+  border-color: var(--line);
+}
+.lb-history b {
+  font-size: 12px;
+}
+.lb-history .switch {
+  background: #efdac6;
+  border-color: #946243;
+}
+.lb-actions {
+  margin-top: 16px;
+}
+.lb caption {
+  text-align: left;
+  color: #41604b;
+  margin: 10px 0;
+}
+.lb table th {
+  white-space: normal;
+}
+.lb-actions a {
+  color: var(--ex-green);
+  text-underline-offset: 3px;
+}
+.cliff-rule {
+  margin-bottom: 10px;
+}
+.cliff-rule span {
+  flex: 1 1 270px;
+}
+.turn-square[data-cell-move] {
+  outline: 1px solid #719073;
+  outline-offset: -2px;
+  cursor: pointer;
+}
+.turn-square[data-cell-move]:hover {
+  outline-width: 3px;
+  outline-offset: -3px;
+}
+@media (max-width: 620px) {
+  .lb-history {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .lb label.lb-boost {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    font-size: 14px;
+    gap: 7px;
+  }
+  .cliff-rule span {
+    font-size: 13px;
+  }
+}
+
+/* A button doubles as a meter. The face is still readable with no history. */
+.sandbox .ex-heading h1 {
+  font-size: clamp(37px, 4vw, 55px);
+  line-height: 1.1;
+}
+.practice-decision.ready > p,
+.lb p {
+  max-width: 84ch;
+}
+.practice-decision.ready > small,
+.lb .lb-legend {
+  font-size: 14px;
+  line-height: 1.55;
+  display: block;
+  margin-top: 12px;
+}
+.practice-decision.ready .practice-arms,
+.lb-machines {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1.3vw, 18px);
+  margin: 16px 0 10px;
+}
+.sandbox :is(button.practice-arm, [data-lb-arm]) {
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  align-items: stretch;
+  justify-items: stretch;
+  text-align: left;
+  min-width: 0;
+  gap: 0;
+  border-radius: 14px;
+  border: 1px solid #bac5b5;
+  color: #193a2d;
+  background: #fcfbf4;
+  padding: 0;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.sandbox :is(button.practice-arm, [data-lb-arm]):hover:enabled {
+  background: #fffef9;
+  border-color: #34654a;
+  box-shadow: 0 4px 10px rgb(34 62 43 / 9%);
+}
+.arm-dial {
+  background: #224238;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 19px;
+  gap: 6px;
+  color: #faf0d7;
+}
+.arm-dial svg {
+  width: 53%;
+  max-width: 158px;
+  flex-shrink: 1;
+  min-width: 0;
+}
+.arm-dial strong {
+  font: 500 clamp(24px, 2.4vw, 33px) / 1 var(--display);
+}
+.arm-dial b {
+  font: 500 clamp(19px, 1.8vw, 25px) / 1 var(--body);
+  min-width: 3ch;
+  text-align: right;
+}
+.arm-stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px 15px;
+  padding: 15px 19px;
+}
+.arm-stats > b {
+  font-size: 16px;
+  font-weight: 550;
+}
+.arm-stats .tape-dots,
+.lb-dots {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-height: 12px;
+  margin: 0;
+}
+.arm-stats :is(.tape-dots, .lb-dots) i {
+  height: 9px;
+  width: 9px;
+  border: 1.5px solid #42664e;
+  border-radius: 50%;
+}
+.arm-stats :is(.tape-dots, .lb-dots) .hit {
+  background: #42664e;
+}
+.arm-window {
+  display: flex;
+  grid-column: 1/-1;
+  justify-content: space-between;
+  gap: 8px;
+  color: #485f50;
+  flex-wrap: wrap;
+  font: 400 14px/1.3 var(--body);
+}
+.arm-window b {
+  font-weight: 550;
+  color: #1c4333;
+}
+.arm-key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-top: 1px solid #d5dacd;
+  padding: 12px 19px;
+  color: #254c37;
+  font: 560 15px/1.4 var(--body);
+}
+.arm-key svg {
+  transition: transform 0.16s;
+}
+button:hover:enabled .arm-key {
+  background: #e6ecdf;
+}
+button:hover:enabled .arm-key svg {
+  transform: translateX(3px);
+}
+button:active:enabled .arm-key {
+  background: #224238;
+  color: white;
+}
+.turn-protocol .arm-stats {
+  padding: 0;
+  gap: 7px;
+  grid-template-columns: 1fr;
+}
+.turn-protocol .practice-arms .arm-stats > b {
+  font-size: 14px;
+}
+.lb label.lb-boost {
+  width: fit-content;
+  gap: 9px;
+  min-height: 42px;
+}
+.lb .lb-actions {
+  display: inline-flex;
+  gap: 10px;
+}
+.lb .lb-actions + .lab-tool,
+.practice-decision .turn-next + .lab-tool {
+  margin-left: 14px;
+}
+.practice-rule h3,
+.sandbox :is(.ex-settings, .ex-step) h3 {
+  font: 500 23px/1.25 var(--display);
+  letter-spacing: -0.03em;
+  color: #223f30;
+  margin: 0 0 10px;
+}
+.sandbox .ex-step h3 {
+  font-size: 19px;
+}
+.sandbox .ex-step {
+  padding-top: 16px;
+}
+.sandbox .ex-settings {
+  padding: 22px 0;
+  margin-top: 22px;
+}
+.sandbox .ex-settings form {
+  gap: 10px;
+  margin: 12px 0 18px;
+}
+.sandbox .ex-settings label {
+  gap: 6px;
+}
+.sandbox .ex-fields {
+  gap: 12px;
+}
+.sandbox .ex-fields input {
+  max-width: 146px;
+}
+.sandbox .ex-settings form button {
+  min-height: 44px;
+  background: #fffef9;
+  color: #254734;
+}
+.sandbox .ex-settings form button:hover {
+  background: #edf1e8;
+}
+.sandbox .ex-settings [data-single] {
+  background: #234d3a;
+  color: #fff;
+}
+.sandbox .ex-settings [data-single]:hover {
+  background: #133d2a;
+}
+.sandbox .ex-settings .ex-references {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+}
+@media (max-width: 900px) {
+  .arm-dial {
+    padding: 15px 12px;
+  }
+  .arm-stats {
+    padding: 13px 12px;
+    gap: 10px;
+  }
+  .arm-key {
+    padding: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .arm-dial {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+    align-items: center;
+    padding: 11px;
+  }
+  .arm-dial svg {
+    grid-column: 1/-1;
+    grid-row: 2;
+    width: 100%;
+    margin: auto;
+  }
+  .arm-dial b {
+    font-size: 17px;
+  }
+  .arm-dial strong {
+    font-size: 21px;
+  }
+  .arm-stats {
+    padding: 12px 10px;
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .arm-stats > b {
+    font-size: 14px;
+  }
+  .arm-window {
+    display: grid;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .arm-key {
+    font-size: 14px;
+    justify-content: center;
+    text-align: center;
+    padding: 11px 6px;
+  }
+  .arm-key svg {
+    display: none;
+  }
+  .arm-stats .tape-dots,
+  .lb-dots {
+    gap: 4px;
+  }
+  .arm-stats :is(.lb-dots, .tape-dots) i {
+    width: 7px;
+    height: 7px;
+    border-width: 1px;
+  }
+  .turn-mode button {
+    font-size: 13px;
+    line-height: 1.3;
+    padding-inline: 11px;
+  }
+  .lb .lb-actions + .lab-tool,
+  .practice-decision .turn-next + .lab-tool {
+    margin: 8px 0 0;
+  }
+  .sandbox .ex-fields {
+    flex: 1 0 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(83px, 1fr));
+    align-items: end;
+  }
+  .sandbox .ex-fields input {
+    max-width: none;
+  }
+  .sandbox .ex-settings form button {
+    font-size: 14px;
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 520px) {
+  .sandbox .ex-heading {
+    margin-bottom: 0;
+  }
+  .practice-decision.ready > small,
+  .lb .lb-legend {
+    font-size: 13px;
+  }
+  .practice-decision.ready .practice-arms,
+  .lb-machines {
+    gap: 6px;
+  }
+  .arm-dial {
+    padding: 10px 8px 8px;
+  }
+  .arm-dial b {
+    font-size: 15px;
+  }
+  .arm-stats {
+    padding: 11px 8px;
+  }
+  .arm-key {
+    font-size: 13px;
+  }
+  .practice-decision.ready {
+    padding-top: 15px;
+  }
+  .practice-decision.ready .practice-arms {
+    margin-top: 12px;
+  }
+  .lb .lb-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .lb .lb-actions button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .arm-stats,
+  .arm-dial {
+    padding-inline: 6px;
+  }
+  .arm-stats > b,
+  .arm-key {
+    font-size: 12px;
+  }
+  .turn-mode button {
+    padding-inline: 8px;
   }
 }

@@ -1,4 +1,4 @@
-import { randomFrom } from "./environments.mjs?v=635aeac41e47";
+import { randomFrom } from "./environments.mjs?v=f6eaa61482c8";
 
 export const prior = { home: [2, 3, 4], garden: [] };
 export const menus = {
@@ -47,6 +47,21 @@ function month(random) {
     home: Array.from({ length: 30 }, () => score(3)),
     garden: Array.from({ length: 30 }, () => score(gardenMean)),
   };
+}
+
+export function newMenu(seed) {
+  const random = randomFrom(seed);
+  for (let i = 0; i < 8; i++) random();
+  const { home, garden } = month(random);
+  return { home: home.slice(0, 4), garden: garden.slice(0, 4) };
+}
+
+export function lunchFork(menu, path, day) {
+  const prefix = path.slice(0, day).map((visit) => visit.cafe);
+  return ["home", "garden"].map((cafe) => {
+    const visits = lunches(menu, [...prefix, cafe]);
+    return { cafe, points: visits[day].points, total: visits.at(-1).total };
+  });
 }
 
 export function lunchStudy(days, trials) {

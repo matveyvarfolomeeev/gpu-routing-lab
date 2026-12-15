@@ -1,12 +1,13 @@
-import { answers, defaults, sigmoid, train } from "./language-model.mjs?v=635aeac41e47";
+import { sheet, panelTabs, icon } from "./ui.js?v=f6eaa61482c8";
+import { answers, defaults, sigmoid, train } from "./language-model.mjs?v=f6eaa61482c8";
 import {
   fmt,
   pct,
   signed,
   learningPlot,
   tokenTree,
-} from "./language-figures.mjs?v=635aeac41e47";
-import { downloadStudy } from "./study-export.js?v=635aeac41e47";
+} from "./language-figures.mjs?v=f6eaa61482c8";
+import { downloadStudy } from "./study-export.js?v=f6eaa61482c8";
 
 const sources = {
   human: "Оценки человека",
@@ -59,7 +60,7 @@ function describe(ppo, grpo, rounds) {
 }
 
 function replications(result) {
-  return `<div class="scroll"><table><thead><tr><th>Алгоритм</th><th>Шанс верного числа в среднем</th><th>От минимума до максимума</th><th>Награда выросла, точность упала</th></tr></thead>
+  return `<div class="scroll" tabindex="0"><table><thead><tr><th>Алгоритм</th><th>Шанс верного числа в среднем</th><th>От минимума до максимума</th><th>Награда выросла, точность упала</th></tr></thead>
     <tbody>${["ppo", "grpo"]
       .map((method) => {
         const { mean, min, max, drift } = result[method];
@@ -149,7 +150,7 @@ function trace(inspection, run, round, epoch) {
     : `Средняя награда группы ${fmt(group.group.center)}, стандартное отклонение ${fmt(group.group.spread)}. ${group.group.spread < 1e-10 ? "Сигнал от награды нулевой, возможен только вклад KL." : "Внутри одного ответа оба токена получают одинаковое преимущество."}`;
   inspection.innerHTML = `<p><b>${method} · группа ${round} · проход ${epoch}.</b> ${baseline}</p>
     <p>Ограничение сработало у ${clipped} из ${step.tokens.length} решений. ${epoch === 1 ? "На первом проходе вероятности ещё совпадают со старыми. Откройте четвёртый проход." : "Вклад измеряется до усреднения и штрафа KL."}</p>
-    <div class="scroll"><table class="ll-trace"><thead><tr><th>Ответ</th><th>Выбор</th><th>R</th><th>A</th><th>Старая</th><th>Текущая</th><th>ρ</th><th>Вклад</th><th>Clip</th></tr></thead>
+    <div class="scroll" tabindex="0"><table class="ll-trace"><thead><tr><th>Ответ</th><th>Выбор</th><th>R</th><th>A</th><th>Старая</th><th>Текущая</th><th>ρ</th><th>Вклад</th><th>Clip</th></tr></thead>
     <tbody>${step.tokens
       .map((t, i) => {
         const row = group.batch[Math.floor(i / 2)];
@@ -177,18 +178,23 @@ export function mountTraining(root, votes, demo, next) {
         )
         .join("")}</div>
       <p id="ll-rule"></p><div id="ll-demo">${demo}</div>
-      <details><summary>Настроить размер группы, ограничение и штраф</summary>
-        <div class="ll-settings">
+
+      <div class="ll-actions">
+        <button class="ll-primary" data-rounds="1">Одна группа</button>
+        <button data-rounds="10">Ещё 10 групп</button>
+        <button class="lab-tool" data-reset>${icon("redo")}Сначала</button>
+     ${sheet(
+       "study-settings",
+       "Параметры",
+       `<div class="ll-settings">
         <label>Ответов в группе<select id="size">${options([4, 8, 16], 8)}</select></label>
         <label>Коридор ε<select id="epsilon">${options([0.1, 0.2, 0.4], 0.2)}</select></label>
         <label>Штраф за KL · β<select id="beta">${options([0, 0.1, 0.5, 1], 0.1)}</select></label>
         <label>Начальное число<select id="seed">${options([42, 101, 314, 7001, 9001], 42)}</select></label></div>
         <p>Чем больше β, тем сильнее штраф за уход от стартовой модели. ε определяет ширину коридора PPO-Clip для обоих алгоритмов. Изменение условий начинает опыт заново. При одном начальном числе запуск воспроизводится.</p>
-      </details>
-      <div class="ll-actions">
-        <button class="ll-primary" data-rounds="1">Одна группа</button>
-        <button data-rounds="10">Ещё 10 групп</button>
-        <button class="ll-text" data-reset>Сначала</button>
+       <div class="lab-actions"><button data-dismiss class="lab-main">Готово</button></div>`,
+       { title: "Условия обучения", symbol: "adjust" },
+     )}
         <button class="ll-text" data-counter>Опыт с плохой наградой</button>
       </div>
     </div>
@@ -202,28 +208,44 @@ export function mountTraining(root, votes, demo, next) {
     </div>
     <div class="ll-note" id="ll-comment" role="status"></div>
     <div id="replication" hidden><button data-repeat>Проверить на 32 запусках</button><div id="replicas" role="status"></div></div>
-    <div id="first-group"></div>
-    <details class="ll-inspect" id="ll-inspect" hidden><summary>Разобрать обновление по токенам</summary>
-      <div class="ll-settings">
+    <div id="ll-analysis">
+    ${panelTabs("learning", "Разбор обучения", [
+      {
+        id: "group",
+        label: "Первый шаг",
+        icon: "compare",
+        html: '<div id="first-group"></div>',
+      },
+      {
+        id: "tokens",
+        label: "По токенам",
+        icon: "series",
+        html: `<div id="ll-inspect"><div class="ll-settings">
       <label>Алгоритм<select id="algorithm"><option value="grpo">GRPO</option><option value="ppo">PPO</option></select></label>
       <label>Группа<select id="round"></select></label>
       <label>Проход<select id="epoch">${options([1, 2, 3, 4], 4)}</select></label></div>
-      <div id="trace"></div>
-    </details>
-    <details class="ll-inspect"><summary>Проследить путь каждого ответа</summary>
-      <div class="ll-results" id="trees"></div>
-      <p>Первое разветвление — число. Второе — переход к пояснению или остановка. В нижнем ряду указана вероятность всего ответа, то есть произведение вероятностей обоих выборов.</p>
-    </details>
-    <details class="ll-inspect"><summary>Что именно считает тренажёр</summary>
-      <p>Обе модели стартуют с одних и тех же вероятностей. В первой группе они получают одинаковые ответы. Дальше случайные числа остаются общими, но каждая модель выбирает по своему распределению, поэтому ответы могут разойтись.</p>
+      <div id="trace"></div></div>`,
+      },
+      {
+        id: "paths",
+        label: "Пути ответов",
+        icon: "map",
+        html: `<div class="ll-results" id="trees"></div>
+      <p>Первое разветвление — число. Второе — переход к пояснению или остановка. В нижнем ряду указана вероятность всего ответа, то есть произведение вероятностей обоих выборов.</p>`,
+      },
+    ])}</div>${sheet(
+      "training-math",
+      "Математика обучения",
+      `<p>Обе модели стартуют с одних и тех же вероятностей. В первой группе они получают одинаковые ответы. Дальше случайные числа остаются общими, но каждая модель выбирает по своему распределению, поэтому ответы могут разойтись.</p>
       <p>В каждой группе ответы выбираются с возвращением. Три параметра — логиты выбора числа 30, продолжения после 30 и продолжения после 15. Вероятность получается через сигмоиду. Всё после второго выбора задано шаблоном.</p>
       <p>PPO использует критика из трёх чисел. Вначале прогнозы равны нулю. После группы каждый посещённый прогноз сдвигается на половину расстояния к средней итоговой награде ответов, которые прошли через него. На время обновления политики прогнозы зафиксированы.</p>
       <p>GRPO рассчитывает преимущество по всем ответам этой группы. Дисперсия делится на размер группы. Когда σ меньше 10⁻¹⁰, все преимущества полагаем нулевыми.</p>
       <p>Делаем четыре прохода градиентного подъёма с шагом 0,9 на одной группе. Цель каждого — среднее PPO-Clip по двум решениям каждого ответа минус β × KL(текущая || стартовая). KL вычисляется точно как сумма p × ln(p / q) по четырём ответам. p — текущая вероятность, q — стартовая.</p>
       <p>Пример расчёта градиента. Если вероятность 30 равна 0,4 и выпало 30, производная логарифма этой вероятности по первому логиту равна 1 − 0,4 = 0,6. Если выпало 15, она равна 0 − 0,4 = −0,4. Умножаем её на ρA. На плато вклад в градиент нулевой. Усредняем по решениям, вычитаем градиент штрафа, умножаем на шаг и прибавляем к логиту.</p>
-      <p>Общий штраф здесь позволяет отдельно сравнить способы получения преимущества. В классическом RLHF с PPO штраф часто включают в награду за токены. В исходном GRPO используют оценку KL по выборке. Настоящие языковые модели работают со словарём из множества токенов, большим числом вопросов и нейросетями. Результат этого опыта относится к одной задаче.</p>
-    </details>
-    <div class="ll-actions">${next}<button data-export-study>Скачать расчёты JSON</button></div>`;
+      <p>Общий штраф здесь позволяет отдельно сравнить способы получения преимущества. В классическом RLHF с PPO штраф часто включают в награду за токены. В исходном GRPO используют оценку KL по выборке. Настоящие языковые модели работают со словарём из множества токенов, большим числом вопросов и нейросетями. Результат этого опыта относится к одной задаче.</p>`,
+      { wide: true },
+    )}
+    <div class="ll-actions">${next}<a href="./studio.html">Дообучить Transformer</a><button data-export-study>Скачать расчёты JSON</button></div>`;
   const get = (id) => root.querySelector("#" + id);
   const runs = {};
   const repeat = root.querySelector("[data-repeat]");
@@ -239,7 +261,7 @@ export function mountTraining(root, votes, demo, next) {
         "Серию не удалось запустить. Обновите страницу и повторите.";
     }
     try {
-      worker = new Worker(new URL("./language-worker.js?v=635aeac41e47", import.meta.url), {
+      worker = new Worker(new URL("./language-worker.js?v=f6eaa61482c8", import.meta.url), {
         type: "module",
       });
       worker.onerror = failed;
@@ -330,7 +352,7 @@ export function mountTraining(root, votes, demo, next) {
           `<figure><figcaption>${run.method.toUpperCase()}</figcaption>${tokenTree(run.history.at(-1).probabilities)}</figure>`,
       )
       .join("");
-    get("ll-inspect").hidden = !rounds;
+    get("ll-analysis").hidden = !rounds;
     get("round").innerHTML = options(
       Array.from({ length: rounds }, (_, i) => i + 1),
       rounds,

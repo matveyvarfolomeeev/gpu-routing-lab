@@ -1,4 +1,4 @@
-import { randomFrom } from "./environments.mjs?v=635aeac41e47";
+import { randomFrom } from "./environments.mjs?v=f6eaa61482c8";
 
 const best = (xs) => xs.indexOf(Math.max(...xs));
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);
@@ -21,10 +21,12 @@ export const radioNames = [
 export const radioScenarios = {
   relay: "Ответ через ретранслятор",
   direct: "Прямой ответ",
+  blackout: "Окно радиомолчания",
 };
 export const windScenarios = {
   evening: "Вечерний контракт",
   stable: "Ровный контракт",
+  peaks: "Два пика спроса",
 };
 export const radioPolicies = ["LinUCB", "Томпсон", "Общая частота успеха"];
 export const windPolicies = ["План по вероятностям", "Ближайшая поставка"];
@@ -114,7 +116,10 @@ export class RadioMission {
     );
   }
   delay(t = this.turn) {
-    return this.scenario === "direct" ? 1 : 2 + (t % 3);
+    if (this.scenario === "direct") return 1;
+    const due = t + 2 + (t % 3);
+    if (this.scenario === "blackout" && due >= 5 && due < 12) return 12 - t;
+    return due - t;
   }
   get done() {
     return this.turn === this.length;
@@ -221,12 +226,20 @@ const stay = 0.85,
   accuracy = 0.89;
 const yieldChance = (regime, site) => (regime === site ? 0.86 : 0.22);
 export function contract(hour, scenario) {
+  if (scenario === "peaks")
+    return {
+      demand: [1, 2, 3, 3, 1, 1, 3, 3, 2, 1][hour],
+      price: [3, 2, 1, 1, 3, 3, 1, 1, 2, 1][hour],
+    };
   return scenario === "stable"
     ? { demand: 1, price: 1 }
     : {
         demand: hour >= 6 && hour <= 8 ? 3 : 1,
         price: [1, 1, 1, 3, 2, 1, 2, 3, 2, 1][hour],
       };
+}
+export function shortageFee(hour, scenario) {
+  return scenario === "peaks" && contract(hour, scenario).demand === 3 ? 9 : 5;
 }
 export function posterior(prior, like1, like0) {
   return (prior * like1) / (prior * like1 + (1 - prior) * like0);
@@ -256,10 +269,12 @@ export function dispatch({ hour, soc, last, scenario }, action, generated) {
   const spill = spare - sold - stored,
     switching = Number(last !== null && last !== site);
   const salvage = hour === WIND_HOURS - 1 ? stored : 0;
+  const penalty = shortageFee(hour, scenario) * shortage;
   const profit =
-    3 * delivered - 5 * shortage + price * sold - 0.8 * switching + salvage;
+    3 * delivered - penalty + price * sold - 0.8 * switching + salvage;
   return {
     site,
+    penalty,
     sold,
     stored,
     spill,
@@ -270,6 +285,22 @@ export function dispatch({ hour, soc, last, scenario }, action, generated) {
     generated,
     profit,
   };
+}
+
+// Use only the published contract and the player's current belief. No weather tape.
+export function windPreview(state) {
+  return windActions.slice(0, 4).map((name, action) => {
+    const chance = yieldProb(state.belief, action % 2);
+    const still = dispatch(state, action, 0),
+      windy = dispatch(state, action, 3);
+    return {
+      name,
+      chance,
+      still,
+      windy,
+      mean: (1 - chance) * still.profit + chance * windy.profit,
+    };
+  });
 }
 
 // Finite-horizon belief MDP. Interpolation only approximates the continuation

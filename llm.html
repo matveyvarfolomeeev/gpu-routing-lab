@@ -31,24 +31,26 @@
     />
     <meta
       property="og:image:alt"
-      content="Практикум по RLHF. Выбор между двумя ответами модели."
+      content="Практикум по RLHF, PPO и GRPO. Печатная машинка выдаёт два варианта ответа."
     />
     <meta property="og:locale" content="ru_RU" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="./mark.png?v=635aeac41e47" />
-    <link rel="stylesheet" href="./style.css?v=635aeac41e47" />
-    <link rel="stylesheet" href="./atlas.css?v=635aeac41e47" />
-    <link rel="stylesheet" href="./publication.css?v=635aeac41e47" />
-    <link rel="stylesheet" href="./llm.css?v=635aeac41e47" />
+    <link rel="icon" href="./mark.png?v=f6eaa61482c8" />
+    <link rel="stylesheet" href="./style.css?v=f6eaa61482c8" />
+    <link rel="stylesheet" href="./atlas.css?v=f6eaa61482c8" />
+    <link rel="stylesheet" href="./publication.css?v=f6eaa61482c8" />
+    <link rel="stylesheet" href="./llm.css?v=f6eaa61482c8" />
+    <link rel="stylesheet" href="./ui.css?v=f6eaa61482c8" />
   </head>
   <body>
     <header class="masthead">
       <a class="wordmark" href="./" aria-label="RL Лаборатория, главная"
-        ><img src="./mark.png?v=635aeac41e47" width="32" height="32" alt="" />RL Лаборатория</a
+        ><img src="./mark.png?v=f6eaa61482c8" width="32" height="32" alt="" />RL Лаборатория</a
       >
       <span class="mast-subject">Практикум по обучению с подкреплением</span>
       <div class="page-links">
         <a href="./llm.html" aria-current="page">RL для LLM</a>
+        <a href="./studio.html" class="language-link">Своя модель</a>
         <a href="./#experiments" id="home-link"><span>Все </span>миссии</a>
         <a id="journal-link" href="./#journal">Журнал</a>
       </div>
@@ -60,90 +62,98 @@
         обучение.</noscript
       >
       <article id="lesson"></article>
-      <details class="ll-guide" id="guide">
-        <summary>Памятка по терминам и первоисточники</summary>
-        <dl>
-          <dt>LLM и токен</dt>
-          <dd>
-            Большая языковая модель выбирает очередной фрагмент текста по уже
-            написанному. Фрагмент может быть словом, частью слова, числом или
-            знаком.
-          </dd>
-          <dt>Политика π</dt>
-          <dd>
-            Правило, которое для каждого начала ответа задаёт вероятности
-            следующего токена. В обучении с подкреплением выбор токена —
-            действие, а вопрос вместе с написанной частью ответа — состояние.
-          </dd>
-          <dt>SFT</dt>
-          <dd>
-            Обучение на примерах хороших ответов. Модель учится продолжать
-            текст, повышая вероятность токенов из демонстраций.
-          </dd>
-          <dt>RLHF</dt>
-          <dd>
-            Обучение с подкреплением по обратной связи от людей. В классическом
-            варианте люди сравнивают ответы, модель награды учится предсказывать
-            их выбор, затем политика учится получать большую награду.
-            <a href="https://arxiv.org/abs/2203.02155"
-              >InstructGPT, Ouyang и соавторы, 2022</a
-            >.
-          </dd>
-          <dt>Модель награды</dt>
-          <dd>
-            Оценивает готовый ответ. Может ошибаться. Для задач с точным
-            решением награду также может выдавать программа, например проверка
-            числа. Обучение с проверяемой наградой называют RLVR.
-          </dd>
-          <dt>Критик V</dt>
-          <dd>
-            Прогнозирует будущую суммарную награду по началу ответа.
-            Преимущество A показывает, насколько лучше или хуже ожидания
-            получилось конкретное действие.
-          </dd>
-          <dt>PPO</dt>
-          <dd>
-            Proximal Policy Optimization. В этом практикуме критик даёт
-            ориентир, а ограничение вклада в целевую функцию сдерживает
-            повторное усиление одного примера.
-            <a href="https://arxiv.org/abs/1707.06347"
-              >Schulman и соавторы, 2017</a
-            >
-            и
-            <a
-              href="https://spinningup.openai.com/en/latest/algorithms/ppo.html"
-              >разбор PPO-Clip</a
-            >.
-          </dd>
-          <dt>GRPO</dt>
-          <dd>
-            Group Relative Policy Optimization. В варианте с наградой за целый
-            ответ ориентир берётся из группы ответов на один вопрос.
-            <a href="https://arxiv.org/html/2402.03300v3#S4.SS1"
-              >DeepSeekMath, раздел 4.1</a
-            >.
-            <a href="https://huggingface.co/docs/trl/grpo_trainer"
-              >Варианты в TRL</a
-            >
-            различаются нормировкой и штрафами.
-          </dd>
-          <dt>Старая и опорная модели</dt>
-          <dd>
-            Старая политика собрала текущую группу. Её обновляют перед следующей
-            группой. Опорная модель фиксируется в начале опыта. Расхождение KL
-            показывает, насколько распределение ответов ушло от неё.
-          </dd>
-        </dl>
-      </details>
+      <div
+        data-reading="terms"
+        data-label="Словарь и источники"
+        data-title="Термины и первоисточники"
+      >
+        <div class="ll-guide" id="guide">
+          <dl>
+            <dt>LLM и токен</dt>
+            <dd>
+              Большая языковая модель выбирает очередной фрагмент текста по уже
+              написанному. Фрагмент может быть словом, частью слова, числом или
+              знаком.
+            </dd>
+            <dt>Политика π</dt>
+            <dd>
+              Правило, которое для каждого начала ответа задаёт вероятности
+              следующего токена. В обучении с подкреплением выбор токена —
+              действие, а вопрос вместе с написанной частью ответа — состояние.
+            </dd>
+            <dt>SFT</dt>
+            <dd>
+              Обучение на примерах хороших ответов. Модель учится продолжать
+              текст, повышая вероятность токенов из демонстраций.
+            </dd>
+            <dt>RLHF</dt>
+            <dd>
+              Обучение с подкреплением по обратной связи от людей. В
+              классическом варианте люди сравнивают ответы, модель награды
+              учится предсказывать их выбор, затем политика учится получать
+              большую награду.
+              <a href="https://arxiv.org/abs/2203.02155"
+                >InstructGPT, Ouyang и соавторы, 2022</a
+              >.
+            </dd>
+            <dt>Модель награды</dt>
+            <dd>
+              Оценивает готовый ответ. Может ошибаться. Для задач с точным
+              решением награду также может выдавать программа, например проверка
+              числа. Обучение с проверяемой наградой называют RLVR.
+            </dd>
+            <dt>Критик V</dt>
+            <dd>
+              Прогнозирует будущую суммарную награду по началу ответа.
+              Преимущество A показывает, насколько лучше или хуже ожидания
+              получилось конкретное действие.
+            </dd>
+            <dt>PPO</dt>
+            <dd>
+              Proximal Policy Optimization. В этом практикуме критик даёт
+              ориентир, а ограничение вклада в целевую функцию сдерживает
+              повторное усиление одного примера.
+              <a href="https://arxiv.org/abs/1707.06347"
+                >Schulman и соавторы, 2017</a
+              >
+              и
+              <a
+                href="https://spinningup.openai.com/en/latest/algorithms/ppo.html"
+                >разбор PPO-Clip</a
+              >.
+            </dd>
+            <dt>GRPO</dt>
+            <dd>
+              Group Relative Policy Optimization. В варианте с наградой за целый
+              ответ ориентир берётся из группы ответов на один вопрос.
+              <a href="https://arxiv.org/html/2402.03300v3#S4.SS1"
+                >DeepSeekMath, раздел 4.1</a
+              >.
+              <a href="https://huggingface.co/docs/trl/grpo_trainer"
+                >Варианты в TRL</a
+              >
+              различаются нормировкой и штрафами.
+            </dd>
+            <dt>Старая и опорная модели</dt>
+            <dd>
+              Старая политика собрала текущую группу. Её обновляют перед
+              следующей группой. Опорная модель фиксируется в начале опыта.
+              Расхождение KL показывает, насколько распределение ответов ушло от
+              неё.
+            </dd>
+          </dl>
+        </div>
+      </div>
       <p class="ll-limits">
-        Учебная модель делает два выбора и дописывает остальной текст по
-        шаблону. Все расчёты и ваши оценки остаются в браузере. Для опыта не
-        нужны API, аккаунт или видеокарта.
+        На этой странице генератор делает два выбора и дописывает остальной
+        текст по шаблону.
+        <a href="./studio.html">Перейдите к дообучению Transformer</a>, чтобы
+        генерировать текст по токенам и менять все веса в браузере.
       </p>
     </main>
     <footer class="author-footer">
       <div class="byline">
-        <img src="./mark.png?v=635aeac41e47" width="32" height="32" alt="" />
+        <img src="./mark.png?v=f6eaa61482c8" width="32" height="32" alt="" />
         <div><span>Автор проекта</span><strong>Матвей Варфоломеев</strong></div>
       </div>
       <div class="author-links">
@@ -162,6 +172,6 @@
         >
       </div>
     </footer>
-    <script type="module" src="./llm.js?v=635aeac41e47"></script>
+    <script type="module" src="./llm.js?v=f6eaa61482c8"></script>
   </body>
 </html>

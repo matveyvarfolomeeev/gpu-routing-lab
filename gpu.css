@@ -19,7 +19,7 @@
 }
 #lab .gpu-head h1,
 #lab .gpu-lead h2,
-#lab #train > h2,
+#lab #gpu-train > h2,
 #lab #comparison-story > h2,
 #lab .gpu-timeline h2 {
   font-family: Georgia, serif;
@@ -90,14 +90,14 @@
   align-items: center;
 }
 #lab .gpu-lead h2,
-#lab #train > h2,
+#lab #gpu-train > h2,
 #lab #comparison-story > h2,
 #lab .gpu-timeline h2 {
   font-size: clamp(27px, 3.8vw, 45px);
   margin-bottom: 12px;
 }
 #lab .gpu-lead p,
-#lab #train > p,
+#lab #gpu-train > p,
 #lab .gpu-timeline > p {
   max-width: 61ch;
   color: #50574d;
@@ -144,69 +144,186 @@
 #lab #editor {
   background: transparent;
 }
-#lab .gpu-disclosure {
-  border-top: 1px solid var(--edge);
-  padding-top: 13px;
-  margin: 19px 0 0;
-}
-#lab .gpu-disclosure > summary,
-#lab details > summary {
-  color: #375446;
-  font-weight: 600;
-  cursor: pointer;
-  line-height: 1.45;
-}
-#lab .gpu-disclosure[open] > summary {
-  margin-bottom: 13px;
-}
 #lab .gpu-settings {
-  background: #eeeee6;
-  border: 1px solid var(--edge);
-  border-radius: 12px;
-  padding: 13px 20px;
-  margin: 0 0 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 20px;
+  border-block: 1px solid #cdd5c8;
+  padding: 21px 0 25px;
+  margin: 20px 0 28px;
+}
+#lab .gpu-settings p {
+  font-size: 14px;
 }
 #lab .gpu-settings .controls {
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  margin: 12px 0 16px;
+  grid-column: 1/-1;
+  grid-template-columns: 1.35fr 1fr 1fr 1fr 1fr 1fr;
+  margin: 13px 0 0;
+  gap: 16px;
+  align-items: end;
 }
-#lab .gpu-presets {
-  max-width: 230px;
-  margin-top: 12px;
+#lab .gpu-settings .gpu-risk-actions {
+  grid-row: 1/3;
+  grid-column: 2;
+}
+#lab .gpu-settings #riskout {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+#lab #riskout:empty {
+  display: none;
+}
+#lab
+  :is(
+    .gpu-settings h2,
+    .gpu-policies h3,
+    .gpu-pair h3,
+    .gpu-parameters h3,
+    .gpu-inspection h3
+  ) {
+  font: 500 clamp(22px, 2.1vw, 26px) / 1.2 var(--display);
+  color: #254434;
+  margin: 0 0 5px;
+  letter-spacing: -0.03em;
 }
 #lab #policies {
-  margin: 6px 0 14px;
+  gap: 6px 12px;
+  margin: 14px 0 18px;
 }
-#lab .gpu-basic {
-  display: flex;
+#lab #policies label {
+  background: #f7f7f0;
+  padding: 10px 12px;
+  min-height: 44px;
+  gap: 9px;
+  border: 1px solid #d6dacd;
+  border-radius: 8px;
+  color: #3e5548;
+  font: 500 14px/1.35 var(--body);
+  cursor: pointer;
+}
+#lab #policies label:has(input:checked) {
+  background: #e8efe2;
+  border-color: #aec6af;
+  color: #1b3f32;
+}
+#lab #policies label:has(input:disabled) {
+  cursor: default;
+  background: transparent;
+}
+#lab #policies #fixed {
+  width: 90px;
+}
+#lab .gpu-policies,
+#lab .gpu-parameters,
+#lab .gpu-inspection,
+#lab .gpu-pair {
+  border-top: 1px solid var(--ui-line);
+  margin-top: 25px;
+  padding-top: 21px;
+}
+#lab #gpu-train .gpu-basic {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(158px, 100%), 1fr));
   gap: 16px;
 }
-#lab #train .gpu-training-actions {
+#lab #gpu-train .controls:not(.gpu-basic) {
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 16px;
+  align-items: end;
+}
+#lab :is(.controls, .bar) label {
+  gap: 7px;
+  min-width: 0;
+}
+#lab .gpu-pair p {
+  font-size: 14px;
+}
+#lab .gpu-pair .bar {
+  align-items: flex-end;
+}
+#lab .gpu-pair #pair {
+  min-height: 44px;
+}
+@media (max-width: 1070px) {
+  #lab .gpu-settings .controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 740px) {
+  #lab .gpu-settings {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 8px 0 17px;
+  }
+  #lab .gpu-settings .controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  #lab .gpu-settings .gpu-risk-actions {
+    grid-row: auto;
+    grid-column: auto;
+    margin: 12px 0 0;
+  }
+  #lab #gpu-train .controls:not(.gpu-basic),
+  #lab #gpu-train .gpu-basic {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  #lab #policies {
+    gap: 8px;
+  }
+}
+@media (max-width: 530px) {
+  #lab #gpu-train .gpu-basic {
+    grid-template-columns: 1fr 1fr;
+  }
+  #lab #gpu-train .gpu-basic label:has(#family) {
+    grid-column: 1/-1;
+  }
+  #lab #gpu-train .gpu-basic:not(:has([hidden])) label:has(#budget) {
+    grid-column: 1/-1;
+  }
+  #lab .gpu-settings .controls {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+  #lab .gpu-settings label:has(#preset),
+  #lab .gpu-settings label:has(#group) {
+    grid-column: 1/-1;
+  }
+  #lab .gpu-pair .bar {
+    display: grid;
+    grid-template-columns: minmax(80px, 0.65fr) minmax(0, 1fr);
+  }
+  #lab .gpu-pair #pair {
+    font-size: 13px;
+    padding: 4px 9px;
+  }
+}
+#lab #gpu-train .gpu-training-actions {
   margin: 20px 0;
 }
-#lab #train:not([data-live]) :is(#next, #auto, #adapt, #pause),
+#lab #gpu-train:not([data-live]) :is(#next, #auto, #adapt, #pause),
 #lab #pause:disabled {
   display: none;
 }
-#lab #train[data-live] #next {
+#lab #gpu-train[data-live] #next {
   background: var(--sage);
   color: white;
   border-color: var(--sage);
   order: -1;
 }
-#lab #train[data-live] #start {
+#lab #gpu-train[data-live] #start {
   background: transparent;
   border-color: var(--edge);
   color: var(--sage);
   padding: 7px 13px;
 }
-#lab #train :is(.formula, .card, #pilot .forecast-key) {
+#lab #gpu-train :is(.formula, .card, #pilot .forecast-key) {
   background: #f1f2eb;
 }
-#lab #train .grid {
+#lab #gpu-train .grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-#lab #pilot details,
 #lab #archive {
   margin-top: 16px;
 }
@@ -377,36 +494,24 @@
 #lab #status:not([hidden]) {
   min-height: 0;
 }
-#lab summary:focus-visible,
 #lab button:focus-visible,
 #lab canvas:focus-visible {
   outline-color: var(--sage);
 }
-body[data-tab="train"] #lab:has(#playback:not([hidden])) {
-  display: block;
-}
-body[data-tab="train"] #lab #playback {
-  position: static;
-}
 @media (min-width: 1050px) {
-  body[data-tab="train"] #lab:has(#playback:not([hidden])) {
-    display: grid;
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-    column-gap: 20px;
-  }
-  body[data-tab="train"]
-    #lab
-    :is(.gpu-head, .gpu-tabs, .gpu-settings, #status) {
-    grid-column: 1/-1;
-    grid-row: auto;
-  }
-  body[data-tab="train"] #lab #train {
+  body[data-tab="train"] #lab:has(#playback:not([hidden])) #gpu-train {
     grid-column: 1;
-    grid-row: auto;
+    grid-row: 3;
+  }
+  body[data-tab="train"] #lab #status {
+    grid-row: 2;
+  }
+  body[data-tab="train"] #lab #traffic-options {
+    grid-row: 4;
   }
   body[data-tab="train"] #lab #playback {
     grid-column: 2;
-    grid-row: auto;
+    grid-row: 3;
     position: sticky;
     top: 15px;
   }
@@ -443,27 +548,111 @@ body[data-tab="train"] #lab #playback {
 #lab .gpu-decision-why {
   margin: 12px 0;
 }
-/* A compact mode switch leaves the actual decision at the top of the game. */
-body[data-tab="game"] #lab {
+/* Shared header for queue, single decision, evaluation and training. */
+body[data-tab] #lab {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 22px;
   align-content: start;
-  align-items: center;
 }
-body[data-tab="game"] #lab .gpu-head {
-  margin: 8px 0 16px;
+#lab > * {
+  grid-column: 1/-1;
+  min-width: 0;
 }
-body[data-tab="game"] #gpu-heading {
-  font: 500 clamp(23px, 2.1vw, 32px) / 1.16 var(--display);
+body[data-tab] #lab .gpu-head {
+  margin: 0 0 20px;
+  grid-column: 1;
+  grid-row: 1;
+}
+body[data-tab] #lab #gpu-heading {
+  font: 500 clamp(25px, 2.4vw, 36px) / 1.16 var(--display);
+  color: var(--ui-ink);
   letter-spacing: -0.04em;
-  margin: 8px 0 0;
+  margin: 7px 0 0;
 }
-body[data-tab="game"] #gpu-intro {
+body[data-tab] #lab .gpu-tabs {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  justify-self: end;
+  margin: 0 0 10px;
+}
+#lab .gpu-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 37px;
+}
+#lab .gpu-links a {
+  margin: 0;
+  line-height: 34px;
+}
+#lab .gpu-links #gpu-forecast-slot {
+  display: flex;
+}
+#lab #gpu-intro {
   display: none;
 }
-body[data-tab="game"] #lab .gpu-tabs {
-  grid-column: 2;
-  margin: 8px 0;
+#lab nav.gpu-tabs {
+  background: #e8ebdf;
+  border: none;
+  padding: 4px;
+  border-radius: 11px;
+}
+#lab nav.gpu-tabs button {
+  border-radius: 8px;
+  min-height: 38px;
+}
+#lab nav.gpu-tabs button:hover:enabled {
+  color: #164433;
+  background: #f6f7f0;
+}
+#lab nav.gpu-tabs button[aria-pressed="true"] {
+  color: #17392c;
+}
+#lab .lab-tool {
+  color: var(--ui-ink);
+  background: none;
+  border-color: transparent;
+}
+#lab .lab-tool:hover:enabled {
+  background: #e5ebe0;
+  border-color: #b8c5b4;
+}
+#lab button.lab-close {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+}
+#lab .lab-tabs button {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: 10px 0;
+}
+#lab .lab-tabs button:hover:enabled {
+  background: none;
+  color: var(--ui-warm);
+}
+#lab #gpu-train > h2,
+#lab .gpu-lead h2 {
+  font-size: clamp(29px, 3vw, 39px);
+  line-height: 1.13;
+}
+#lab :is(.gpu-timeline, .gpu-inspection) select {
+  width: auto;
+  min-width: min(100%, 125px);
+  max-width: 100%;
+}
+body[data-tab="train"] #lab #traffic-options {
+  margin-top: 0;
+}
+@media (min-width: 1050px) {
+  body[data-tab="train"] #lab:has(#playback:not([hidden])) {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    align-items: start;
+  }
 }
 body[data-tab="game"] #gpu-game {
   grid-column: 1/-1;
@@ -473,25 +662,166 @@ body[data-tab="game"] #gpu-game {
 body[data-tab="game"] #lab #status:empty {
   display: none;
 }
-@media (max-width: 620px) {
-  body[data-tab="game"] #lab {
+@media (max-width: 850px) {
+  body[data-tab] #lab {
     display: block;
   }
-  body[data-tab="game"] #lab .gpu-head {
-    display: flex;
-    align-items: center;
-    margin: 10px 0;
+  body[data-tab] #lab .gpu-head {
+    margin: 0 0 13px;
   }
-  body[data-tab="game"] #lab .gpu-head > div {
-    display: flex;
-    gap: 12px;
-    align-items: baseline;
+  body[data-tab] #lab .gpu-tabs {
+    margin: 0 0 16px;
   }
-  body[data-tab="game"] #gpu-heading {
+}
+@media (max-width: 620px) {
+  #lab .gpu-links #gpu-forecast-slot {
+    margin-left: auto;
+  }
+  #lab .gpu-links {
+    gap: 10px;
+  }
+  body[data-tab] #lab #gpu-heading {
     margin: 0;
-    font-size: 21px;
   }
-  body[data-tab="game"] #lab .gpu-tabs {
-    margin: 12px 0 15px;
+  #lab .gpu-links #course-link {
+    order: initial;
   }
+  #lab nav.gpu-tabs button {
+    font-size: 13px;
+    letter-spacing: -0.02em;
+  }
+}
+@media (max-width: 365px) {
+  #lab nav.gpu-tabs button {
+    font-size: 12px;
+  }
+}
+
+#lab .gpu-flow,
+.gpu-risk-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px 18px;
+  flex-wrap: wrap;
+}
+#lab .gpu-flow {
+  justify-content: space-between;
+  margin-top: 10px;
+  color: #46594e;
+  font-size: 14px;
+}
+#lab .gpu-example {
+  background: #ebefe4;
+  border-radius: 11px;
+  padding: 18px 22px 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+  align-items: center;
+  column-gap: 24px;
+  font: 400 14px/1.5 var(--body);
+}
+.gpu-example-label b {
+  display: block;
+  font: 500 21px/1.3 var(--display);
+  margin-bottom: 5px;
+}
+#gpu-reward-info {
+  grid-column: 1/-1;
+}
+#lab #reward-sample dl {
+  margin: 0 0 10px;
+  display: flex;
+  gap: 12px 30px;
+  flex-wrap: wrap;
+}
+#lab #reward-sample dt {
+  font-size: 13px;
+  color: #425a4d;
+}
+#lab #reward-sample dd {
+  font: 500 26px/1.4 var(--display);
+  margin: 0;
+  color: #1a4934;
+}
+#lab #reward-sample div:last-child dd {
+  color: #963d20;
+}
+#lab #reward-sample p {
+  font-size: 14px;
+}
+#lab #traffic-options,
+#lab #gpu-train {
+  scroll-margin-top: 14px;
+}
+body:not([data-tab="train"]) #back-to-training {
+  display: none;
+}
+#lab #traffic-options h2:focus {
+  outline: 0;
+}
+#lab #gpu-train {
+  container-type: inline-size;
+}
+@container (max-width:710px) {
+  #lab .gpu-example {
+    grid-template-columns: 1fr;
+    padding: 16px 16px 8px;
+    gap: 15px;
+  }
+  #lab #reward-sample dl {
+    gap: 8px 18px;
+  }
+  #lab #reward-sample dd {
+    font-size: 23px;
+  }
+  #lab .gpu-flow {
+    gap: 2px;
+  }
+}
+@media (max-width: 620px) {
+  #lab #gpu-train {
+    padding: 18px 15px;
+  }
+  #lab #gpu-train .controls label {
+    font-size: 13px;
+  }
+  #lab #gpu-train .controls select {
+    font-size: 14px;
+  }
+  #lab #gpu-train .controls input {
+    padding: 9px 11px;
+  }
+  #lab .gpu-parameters {
+    margin-top: 12px;
+  }
+  #lab #reward-sample dt {
+    font-size: 12px;
+  }
+  #lab .gpu-example {
+    font-size: 14px;
+  }
+  #lab .gpu-training-actions {
+    gap: 9px;
+  }
+}
+@media (max-width: 390px) {
+  #lab #gpu-train .controls.train.gpu-basic {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+#lab input[type="number"][aria-invalid="true"] {
+  border-color: #a54125;
+  background-color: #fff8f1;
+}
+#lab .gpu-field-error {
+  font: 500 13px/1.35 var(--body);
+  color: #893a22;
+}
+#lab #status.error {
+  color: #853819;
+  background: #f4e3d4;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin: 12px 0;
 }

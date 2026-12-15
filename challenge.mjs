@@ -1,6 +1,6 @@
-import { firstDifference, snapshot } from "./experiment-record.mjs?v=635aeac41e47";
-import { Expedition } from "./nav-model.mjs?v=635aeac41e47";
-import { RadioMission, WindDispatch } from "./uncertainty-model.mjs?v=635aeac41e47";
+import { firstDifference, snapshot } from "./experiment-record.mjs?v=f6eaa61482c8";
+import { Expedition } from "./nav-model.mjs?v=f6eaa61482c8";
+import { RadioMission, WindDispatch } from "./uncertainty-model.mjs?v=f6eaa61482c8";
 
 export function missionMetrics(route, game) {
   if (route === "lab") {
@@ -14,7 +14,7 @@ export function missionMetrics(route, game) {
     return metrics;
   }
   if (route === "grid" || route === "horizon") {
-    return [
+    const metrics = [
       { label: "Итог", value: game.score, unit: "балл." },
       {
         label: "Длительность",
@@ -22,6 +22,15 @@ export function missionMetrics(route, game) {
         unit: route === "grid" ? "шагов" : "дней",
       },
     ];
+    if (game.domain.scenario === "convoy") {
+      const { done } = game.domain.decode(game.state);
+      metrics.push({
+        label: "Доставлено",
+        value: Number(!!(done & 1)) + Number(!!(done & 2)),
+        unit: "грузов",
+      });
+    }
+    return metrics;
   }
   const radio = route === "bandit";
   return [

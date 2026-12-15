@@ -1,4 +1,4 @@
-import { replicate } from "./language-model.mjs?v=635aeac41e47";
+import { replicate } from "./language-model.mjs?v=f6eaa61482c8";
 
 onmessage = ({ data }) => {
   const { votes, rounds, settings } = data;

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f6f4ee" />
+    <title>Дообучить свой Transformer · RL Лаборатория</title>
+    <meta
+      name="description"
+      content="Дайте оценки настоящей языковой модели, обучите две копии с PPO и GRPO и проверьте влияние каждой оценки на вероятность токена. Прямо в браузере."
+    />
+    <meta name="author" content="Матвей Варфоломеев" />
+    <link
+      rel="canonical"
+      href="https://matveyvarfolomeeev.github.io/gpu-routing-lab/studio.html"
+    />
+    <meta
+      property="og:url"
+      content="https://matveyvarfolomeeev.github.io/gpu-routing-lab/studio.html"
+    />
+    <meta property="og:locale" content="ru_RU" />
+    <meta
+      property="og:title"
+      content="Дообучите Transformer на своих оценках"
+    />
+    <meta
+      property="og:description"
+      content="Один старт, две модели. Проследите, как PPO и GRPO меняют ответы по токенам."
+    />
+    <meta
+      property="og:image"
+      content="https://matveyvarfolomeeev.github.io/gpu-routing-lab/social-studio.jpg"
+    />
+    <meta
+      property="og:image:alt"
+      content="Дообучение Transformer на оценках читателя. Под лупой видны отдельные токены."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./mark.png?v=f6eaa61482c8" />
+    <link rel="stylesheet" href="./style.css?v=f6eaa61482c8" />
+    <link rel="stylesheet" href="./atlas.css?v=f6eaa61482c8" />
+    <link rel="stylesheet" href="./publication.css?v=f6eaa61482c8" />
+    <link rel="stylesheet" href="./studio.css?v=f6eaa61482c8" />
+    <link rel="stylesheet" href="./ui.css?v=f6eaa61482c8" />
+  </head>
+  <body>
+    <header class="masthead">
+      <a class="wordmark" href="./" aria-label="RL Лаборатория, главная"
+        ><img src="./mark.png?v=f6eaa61482c8" width="32" height="32" alt="" />RL Лаборатория</a
+      >
+      <span class="mast-subject">Практикум по обучению с подкреплением</span>
+      <div class="page-links">
+        <a href="./llm.html">RL для LLM</a>
+        <a href="./studio.html" aria-current="page">Своя модель</a>
+        <a href="./#experiments" id="home-link"><span>Все </span>миссии</a>
+      </div>
+    </header>
+    <main class="studio">
+      <div class="model-strip">
+        <div id="origin">Маленький Transformer · русский язык</div>
+        <div class="model-tools" hidden>
+          <button data-tool="undo" hidden>Вернуть предыдущую</button>
+          <button data-tool="base" hidden>К исходной модели</button>
+          <button data-tool="save" hidden>Скачать текущие веса</button>
+          <button data-tool="open">Открыть веса</button>
+          <input
+            type="file"
+            id="upload"
+            accept=".rlm,application/octet-stream"
+            hidden
+          />
+        </div>
+      </div>
+      <div id="storage-note" class="st-warning" role="status" hidden>
+        <span id="weights-warning" hidden
+          >Сохранение модели в браузере недоступно. Скачайте нужные веса до
+          закрытия страницы.</span
+        >
+        <span id="draft-warning" hidden
+          >Оценки и ход опыта пропадут при перезагрузке.</span
+        >
+      </div>
+      <div id="st-notice" role="status" hidden></div>
+      <div id="st-error" role="alert" hidden></div>
+      <article id="workspace">
+        <div class="st-loading">
+          <img src="./loupe.webp?v=f6eaa61482c8" alt="" width="760" height="506" />
+          <h1>Готовим модель</h1>
+          <p>Загружаем словарь и веса для обучения в браузере. Около 1,9 МБ.</p>
+          <noscript>Для обучения включите JavaScript.</noscript>
+        </div>
+      </article>
+      <div
+        data-reading="model"
+        data-label="Устройство модели"
+        data-title="Как учится Transformer"
+      >
+        <div class="st-prose">
+          <h2>Что здесь настоящее</h2>
+          <p>
+            Текст пишет небольшой авторегрессионный Transformer. Он выбирает
+            следующий токен из словаря по всему предыдущему тексту. Веса
+            внимания, эмбеддинги, нормализации, внутренние линейные слои и
+            выходная матрица участвуют в дообучении. Ответы заранее не
+            перечислены.
+          </p>
+          <p id="model-spec"></p>
+          <h2>Что модель знает</h2>
+          <p>
+            Исходный корпус собран программно из авторских текстов о 16 темах
+            обучения с подкреплением и коротких русских историй. Формулировки и
+            сюжеты в нём повторяются. Модель может воспроизвести знакомый
+            оборот, перепутать понятия или потерять нить рассказа. Факты в
+            ответах стоит проверять.
+          </p>
+          <p>
+            В этом словаре токен — слово, число, знак препинания или служебная
+            метка. Регистр восстанавливается при выводе. Пробелы в вероятности
+            не входят. Незнакомые фрагменты запроса получают общий код
+            &lt;unk&gt;. Вопрос занимает до 22 токенов, ответ — до 40 вместе с
+            остановкой. Если места больше нет, последний токен считается концом
+            оценённого отрывка.
+          </p>
+          <h2>От оценки к изменению весов</h2>
+          <p>
+            Обе копии начинают с одной политики. Она один раз генерирует общую
+            группу. Оценка от 1 до 5 превращается в награду R = (оценка − 3) /
+            2. Сигнал даёт человек напрямую. Отдельный судья здесь не обучается.
+            Если два случайных ответа совпали, они участвуют в группе с
+            одинаковой оценкой.
+          </p>
+          <p>
+            Для PPO преимущество токена A = R − V. Критик видит вопрос и только
+            предыдущие токены. Сначала его прогноз нулевой. В конце раунда мы
+            обучаем линейного критика предсказывать вашу награду по скрытым
+            признакам исходного Transformer. Выбранная версия сохраняет этот
+            прогноз для будущих раундов PPO. В этой задаче одна конечная
+            награда, γ = λ = 1.
+          </p>
+          <p>
+            Для GRPO преимущество A = (R − среднее группы) / σ. Разброс σ
+            считаем с делителем, равным размеру группы. При одинаковых оценках A
+            = 0. Критик для GRPO не используется. Преимущество одно для всех
+            токенов данного ответа.
+          </p>
+          <p>
+            На каждом проходе берём отношение вероятностей ρ = p / p₀. Здесь p₀
+            — вероятность при сборе группы. Максимизируем меньший из двух
+            вкладов, ρA и clip(ρ, 1 − ε, 1 + ε)A. Для PPO усредняем по
+            сгенерированным токенам, для GRPO сначала по каждому ответу, затем
+            по группе. Токены вопроса в сумму не входят, но градиент проходит и
+            через контекст.
+          </p>
+          <p>
+            Из цели каждого метода вычитается β × KL(текущая || исходная).
+            Считаем KL точно по словарю в каждой посещённой позиции. Опорная
+            модель остаётся исходной, в том числе в следующих раундах. Этот
+            общий штраф упрощает сравнение алгоритмов. В исходных работах есть
+            другие варианты учёта KL. Состояние Adam в каждой новой паре
+            начинается с нуля.
+          </p>
+          <h2>Как читать результат</h2>
+          <p>
+            Для новых ответов все три версии получают одинаковые случайные
+            числа. После первого различия меняется контекст. Поэтому при выборе
+            слова мы заново подаём всем трём моделям именно его начало фразы.
+            Сравнение изолирует различие весов на этом префиксе. Возможны
+            одинаковые тексты при разных вероятностях.
+          </p>
+          <p>
+            Опыт с заменой оценки запускает оба обучения повторно с той же
+            группы и тех же весов. В GRPO при этом меняются среднее и разброс
+            для всей группы. Результат показывает эффект этой замены в данном
+            опыте. Одна партия не измеряет качество модели на других задачах.
+          </p>
+          <p>
+            <a href="./llm.html">Пройти объяснение с нуля</a> ·
+            <a href="https://arxiv.org/abs/1706.03762">Transformer</a> ·
+            <a href="https://arxiv.org/abs/1707.06347">PPO</a> ·
+            <a href="https://arxiv.org/html/2402.03300v3#S4.SS1">GRPO</a> ·
+            <a href="https://arxiv.org/abs/2203.02155">RLHF</a>
+          </p>
+        </div>
+      </div>
+      <p class="st-small" id="persistence">
+        Обучение идёт на вашем устройстве. Текст, оценки и личные веса не
+        отправляются на сервер.
+      </p>
+    </main>
+    <footer class="author-footer">
+      <div class="byline">
+        <img src="./mark.png?v=f6eaa61482c8" width="32" height="32" alt="" />
+        <div><span>Автор проекта</span><strong>Матвей Варфоломеев</strong></div>
+      </div>
+      <div class="author-links">
+        <a href="./llm.html">Как работают PPO и GRPO</a
+        ><a
+          href="https://t.me/matveyvarfolomeev"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Telegram ↗</a
+        ><a
+          href="https://github.com/matveyvarfolomeeev"
+          target="_blank"
+          rel="noopener noreferrer"
+          >GitHub ↗</a
+        >
+      </div>
+    </footer>
+    <script type="module" src="./studio.js?v=f6eaa61482c8"></script>
+  </body>
+</html>

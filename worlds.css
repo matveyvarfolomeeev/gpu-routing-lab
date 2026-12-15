@@ -1,11 +1,11 @@
-.learning-world {
+.sandbox .learning-world {
   --w-green: #315f50;
   --w-ink: #23352b;
   --w-muted: #565f53;
   --w-line: #cfd3c7;
   max-width: 1160px;
   margin: 0 auto 60px;
-  padding: clamp(20px, 4vw, 48px) clamp(18px, 4vw, 48px);
+  padding: 0 0 18px;
   color: var(--w-ink);
   font-variant-numeric: tabular-nums;
 }
@@ -14,21 +14,20 @@
   font-size: 14px;
   text-decoration: none;
 }
-.world-back:hover,
-.world-how summary:hover {
+.world-back:hover {
   text-decoration: underline;
 }
 .world-heading {
-  margin: 20px 0 25px;
+  margin: 14px 0 16px;
 }
 .learning-world .world-heading h1 {
-  font: 400 clamp(44px, 6.1vw, 78px) / 1.02 var(--display, Georgia, serif);
-  letter-spacing: -0.055em;
+  font: 475 clamp(34px, 4vw, 52px) / 1.07 var(--display, Georgia, serif);
+  letter-spacing: -0.04em;
 }
 .world-heading p {
-  max-width: 65ch;
+  max-width: 77ch;
   color: var(--w-muted);
-  font-size: clamp(16px, 1.35vw, 19px);
+  font-size: clamp(15px, 1.22vw, 17px);
   margin: 14px 0 0;
 }
 .world-turn {
@@ -261,8 +260,8 @@
   margin-bottom: 12px;
   font-size: 12px;
 }
-.world-prompt h3,
-.world-verdict h3 {
+.world-prompt h2,
+.world-verdict h2 {
   font: 400 clamp(25px, 2.7vw, 38px) / 1.15 var(--display, Georgia, serif);
   letter-spacing: -0.04em;
   margin: 8px 0 14px;
@@ -323,7 +322,7 @@
   border-left: 1px solid var(--w-line);
   padding-left: 22px;
 }
-.world-voices h4 {
+.world-voices h3 {
   margin: 0;
   color: var(--w-muted);
   font: 500 14px/1.35 system-ui;
@@ -350,18 +349,14 @@
   border-top: 1px solid var(--w-line);
   font-size: 14px;
 }
-.world-how summary {
-  cursor: pointer;
-  color: var(--w-green);
-  font-weight: 550;
-}
+
 .learning-world section.world-finale {
   background: #e9ecdf;
   border: 0;
   border-radius: 8px;
   padding: 20px;
 }
-.world-finale h3 {
+.world-finale h2 {
   font: 400 29px var(--display, Georgia, serif);
   margin: 0;
 }
@@ -392,7 +387,7 @@
   .sea-map {
     height: 90px;
   }
-  .world-prompt h3 {
+  .world-prompt h2 {
     margin: 6px 0 9px;
   }
   .world-turn {
@@ -418,7 +413,7 @@
   .world-instrument figcaption span {
     font-size: 11px;
   }
-  .world-verdict h3 {
+  .world-verdict h2 {
     margin: 4px 0 8px;
   }
 }
@@ -439,7 +434,7 @@
   padding: 14px 0;
   border-block: 1px solid var(--w-line);
 }
-.voyage-ledger h3 {
+.voyage-ledger h2 {
   margin: 0 0 9px;
   font-size: 1.05rem;
 }
@@ -490,4 +485,88 @@
   .voyage-lesson .world-turn {
     padding: 10px 0;
   }
+}
+
+.learning-world .world-notice,
+.voyage-review {
+  background: #e9ecdf;
+  color: #2d4d36;
+  padding: 13px 16px;
+  margin: 12px 0;
+  border-radius: 10px;
+  font-size: 15px;
+}
+.voyage-offers {
+  table-layout: fixed;
+  margin: 14px 0 18px;
+  font-size: 14px;
+}
+.voyage-offers caption {
+  text-align: left;
+  margin-bottom: 8px;
+  font-weight: 550;
+}
+.voyage-offers th,
+.voyage-offers td {
+  padding: 6px 2px;
+  text-align: center;
+}
+.voyage-offers th:first-child {
+  text-align: left;
+  width: 60px;
+}
+.voyage-offers strong {
+  color: #994327;
+}
+.voyage-offers [aria-current],
+.voyage-offers td.today {
+  background: #dce7d7;
+}
+.voyage-review h2 {
+  margin-top: 0;
+  font: 500 24px/1.26 var(--display);
+}
+.voyage-review button {
+  margin-top: 10px;
+}
+.learning-world .turn-mode {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.learning-world .turn-mode button {
+  min-height: 42px;
+}
+@media (max-width: 500px) {
+  .learning-world .turn-mode button {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+  .voyage-offers {
+    font-size: 13px;
+  }
+}
+
+.world-scores-wrap {
+  border-top: 1px solid var(--w-line);
+  padding-top: 20px;
+  margin-top: 24px;
+}
+.world-scores-wrap .world-finale {
+  margin-top: 0;
+}
+.learning-world .world-actions {
+  gap: 8px 13px;
+}
+.learning-world .world-actions button,
+.voyage-review button {
+  background: #fffdf6;
+  color: #254a35;
+  padding: 9px 14px;
+  border: 1px solid #b5c3b4;
+  border-radius: 9px;
+  min-height: 44px;
+}
+.learning-world .world-actions button:hover,
+.learning-world .voyage-review button:hover {
+  background: #e8eddf;
 }

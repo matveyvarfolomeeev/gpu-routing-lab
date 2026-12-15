@@ -122,8 +122,8 @@
 .um-mission .um-summary {
   padding: 10px 0;
 }
-.um-mission .um-input h3,
-.um-summary h3,
+.um-mission .um-input h2,
+.um-summary h2,
 .um-readout h3,
 .um-debrief h3 {
   margin: 0 0 9px;
@@ -174,8 +174,7 @@
 .um-fold button:hover {
   background: #e2e8da;
 }
-.um-mission button:focus-visible,
-.um-mission summary:focus-visible {
+.um-mission button:focus-visible {
   outline: 3px solid #448266;
   outline-offset: 3px;
 }
@@ -201,19 +200,7 @@
 .um-readout {
   margin-top: 24px;
 }
-.um-mission details.um-fold {
-  background: transparent;
-  border-radius: 0;
-  border-left: none;
-  border-right: none;
-  border-bottom: 0;
-}
-.um-fold summary {
-  cursor: pointer;
-  line-height: 1.5;
-  font-weight: 600;
-  color: #304e3c;
-}
+
 .um-fold label {
   display: inline-grid;
   margin: 12px 12px 0 0;
@@ -533,4 +520,50 @@
 .um-demand > small {
   font-size: 11px;
   color: #cbd9cb;
+}
+
+.um-heading .um-rule-note {
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: #5d4029;
+  background: #f2e7d8;
+  font-size: 14px;
+  margin: 12px 0 0;
+  max-width: none;
+}
+.um-outlook {
+  display: flex;
+  gap: 5px 13px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  background: #e4ebdf;
+  color: #254d35;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.um-outlook span {
+  white-space: nowrap;
+}
+.um-mission .um-help {
+  font-size: 14px;
+  margin: 12px 0 0;
+  padding: 8px 0;
+  background: transparent;
+  border: none;
+}
+
+.um-mission .um-help p {
+  font-size: 14px;
+}
+.um-help table th:first-child {
+  white-space: normal;
+}
+.um-mission .um-summary .primary {
+  background: #27523e;
+  color: #fff;
+  border-color: #27523e;
+  min-height: 45px;
+}
+.um-mission .um-summary .primary:hover:enabled {
+  background: #183c2b;
 }

@@ -1,0 +1,674 @@
+.lab-icon {
+  display: inline-block;
+  flex: none;
+  width: 19px;
+  height: 19px;
+  vertical-align: middle;
+  pointer-events: none;
+}
+:root {
+  --field-bg: #fffef9;
+  --field-edge: #c3ccbd;
+  --field-text: #203d32;
+  --field-hover: #839986;
+  --field-focus: #236449;
+  --ui-dim: #526055;
+  --ui-line: #d3d8cc;
+  --ui-tint: #e9eee4;
+  --ui-ink: #1b4234;
+  --ui-warm: #9b4225;
+}
+:root body {
+  caret-color: var(--field-focus);
+  text-rendering: optimizeLegibility;
+}
+:root :is(input, textarea, select, button, a) {
+  -webkit-tap-highlight-color: transparent;
+}
+:root :is(a, button, select, input, textarea):focus-visible {
+  outline: 3px solid #458467;
+  outline-offset: 3px;
+}
+:root :is(input, textarea)::placeholder {
+  color: #647466;
+  opacity: 1;
+}
+:root body :is(main, .school, .lab-sheet) label {
+  color: #41584b;
+  font: 500 13px/1.45 var(--body);
+}
+:root
+  body
+  :is(main, .school, .lab-sheet)
+  :is(
+    input[type="number"],
+    input[type="text"],
+    input:not([type]),
+    textarea,
+    select
+  ) {
+  min-width: 0;
+  min-height: 44px;
+  max-width: 100%;
+  border-radius: 9px;
+  border: 1px solid var(--field-edge);
+  font: 500 15px/1.35 var(--body);
+  background-color: var(--field-bg);
+  padding: 10px 12px;
+  color: var(--field-text);
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    box-shadow 0.15s;
+}
+:root body :is(main, #school, .lab-sheet) select {
+  appearance: none;
+  padding-inline-end: 34px;
+  background-image: var(--field-glyph);
+  --field-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 18' fill='none' stroke='%23425e50' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'%3E%3Cpath d='M4.6 6 8 2.8 11.4 6M4.6 12 8 15.2 11.4 12'/%3E%3C/svg%3E");
+  background-position: right 10px center;
+  background-size: 15px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+:root body input[type="number"] {
+  appearance: textfield;
+}
+:root input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+:root
+  body
+  :is(main, .school, .lab-sheet)
+  :is(
+    input[type="number"],
+    input[type="text"],
+    input:not([type]),
+    textarea,
+    select
+  ):hover:enabled {
+  border-color: var(--field-hover);
+}
+:root
+  body
+  :is(main, .school, .lab-sheet)
+  :is(
+    input[type="number"],
+    input[type="text"],
+    input:not([type]),
+    textarea,
+    select
+  ):focus {
+  box-shadow: 0 0 0 3px rgb(61 124 90 / 14%);
+  outline: 0;
+  border-color: var(--field-focus);
+}
+:root body :is(main, .school, .lab-sheet) :is(input, select):disabled {
+  cursor: default;
+  color: #657466;
+  background-color: #eeefe8;
+  border-color: #d6dbd0;
+}
+:root body :is(main, .school, .lab-sheet) input[type="checkbox"] {
+  flex: none;
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  min-height: 19px;
+  margin: 0;
+  border-radius: 5px;
+  border: 1px solid #94a594;
+  background: var(--field-bg);
+  cursor: pointer;
+}
+:root body :is(main, .school, .lab-sheet) input[type="checkbox"]::before {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border: solid white;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+  opacity: 0;
+}
+:root body :is(main, .school, .lab-sheet) input[type="checkbox"]:checked {
+  background: var(--ui-ink);
+  border-color: var(--ui-ink);
+}
+:root
+  body
+  :is(main, .school, .lab-sheet)
+  input[type="checkbox"]:checked::before {
+  opacity: 1;
+}
+:root body :is(main, .school, .lab-sheet) input[type="checkbox"]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:root body input[type="range"] {
+  --slider-color: var(--field-focus);
+  --slider-base: #d4dbd0;
+  appearance: none;
+  height: 36px;
+  background: transparent;
+  margin: 0;
+  cursor: pointer;
+}
+:root body input[type="range"]::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 9px;
+  background: linear-gradient(
+    to right,
+    var(--slider-color) 0 var(--filled, 0%),
+    var(--slider-base) var(--filled, 0%) 100%
+  );
+}
+:root body input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6.5px;
+  border: 3px solid var(--slider-color);
+  background: var(--field-bg);
+  border-radius: 50%;
+  box-shadow: 0 2px 4px #213c3028;
+}
+:root body input[type="range"]::-moz-range-track {
+  height: 5px;
+  border-radius: 9px;
+  background: var(--slider-base);
+}
+:root body input[type="range"]::-moz-range-progress {
+  height: 5px;
+  border-radius: 9px;
+  background: var(--slider-color);
+}
+:root body input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--slider-color);
+  background: var(--field-bg);
+  border-radius: 50%;
+  box-shadow: 0 2px 4px #213c3028;
+}
+:root body :is(.ep-replay, .gg-dual) input[type="range"] {
+  --slider-color: #e9ba8a;
+  --slider-base: #617a70;
+}
+:root
+  body
+  :is(.lab-body, .scroll, .nm-scroll, .um-table, .ep-table, .run-list) {
+  scrollbar-width: thin;
+  scrollbar-color: #a6b3a5 transparent;
+}
+:root body button.lab-tool,
+:root body button.lab-close,
+:root body button.lab-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 41px;
+  padding: 8px 14px;
+  margin: 0;
+  border: 1px solid var(--field-edge);
+  border-radius: 9px;
+  background: var(--field-bg);
+  color: var(--ui-ink);
+  text-align: left;
+  font: 520 14px/1.35 var(--body);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+:root body button.lab-tool {
+  border-color: transparent;
+  background: transparent;
+  padding-inline: 5px;
+}
+:root body button.lab-tool .lab-icon {
+  color: #496d56;
+  width: 18px;
+  height: 18px;
+}
+:root body button.lab-tool:hover:enabled,
+:root body button.lab-close:hover:enabled,
+:root body button.lab-action:hover:enabled {
+  background: #e5ebe0;
+  border-color: #b8c5b4;
+  color: var(--ui-ink);
+}
+:root body button.lab-close {
+  padding: 0;
+  width: 42px;
+  min-height: 42px;
+  flex: none;
+}
+:root body :is(.lab-sheet, #lab, .lab-views) button.lab-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--ui-ink);
+  border: 1px solid var(--ui-ink);
+  border-radius: 9px;
+  color: white;
+  font: 550 15px/1.35 var(--body);
+  min-height: 45px;
+  padding: 11px 18px;
+}
+:root body :is(.lab-sheet, #lab, .lab-views) button.lab-main:hover:enabled {
+  color: white;
+  background: #123328;
+}
+body:has(.lab-sheet[open]) {
+  overflow: hidden;
+}
+:root body dialog.lab-sheet {
+  --ink: #1f382c;
+  --muted: #4e6054;
+  margin: auto;
+  padding: 0;
+  width: min(610px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: min(840px, calc(100dvh - 60px));
+  border: none;
+  border-radius: 18px;
+  color: #1e382b;
+  background: #fbfaf5;
+  box-shadow: 0 18px 70px #1124173d;
+  overflow: hidden;
+  text-align: left;
+  font: 400 16px/1.55 var(--body);
+}
+:root body .lab-sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+:root body dialog.lab-sheet.lab-wide {
+  width: min(900px, calc(100vw - 32px));
+}
+.lab-sheet::backdrop {
+  background: rgb(17 34 27 / 0.47);
+}
+.lab-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 23px 27px 19px;
+  border-bottom: 1px solid var(--ui-line);
+}
+:root body .lab-sheet .lab-sheet-head h2 {
+  margin: 0;
+  color: #1b382b;
+  letter-spacing: -0.03em;
+  font: 520 clamp(22px, 2.4vw, 30px) / 1.2 var(--display);
+}
+.lab-body:focus-visible {
+  outline: 2px solid #679177;
+  outline-offset: -3px;
+}
+.lab-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 22px 28px 28px;
+  max-width: 100%;
+}
+:root body .lab-body p {
+  margin: 0 0 14px;
+  color: #42564a;
+  font: 400 15px/1.55 var(--body);
+  max-width: 74ch;
+}
+:root body .lab-body p:last-child {
+  margin-bottom: 0;
+}
+:root body .lab-body a {
+  color: var(--ui-ink);
+  text-underline-offset: 4px;
+}
+:root body .lab-body label {
+  color: #364e40;
+}
+:root body .lab-body .lab-actions,
+.lab-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.lab-body > .lab-actions:last-child {
+  border-top: 1px solid var(--ui-line);
+  padding-top: 18px;
+  margin-top: 22px;
+}
+.lab-views {
+  min-width: 0;
+  margin: 20px 0;
+}
+.lab-tabs {
+  display: flex;
+  gap: 8px 23px;
+  align-items: end;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #c9d2c4;
+}
+:root body .lab-tabs button {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  font: 510 15px/1.3 var(--body);
+  padding: 12px 0;
+  margin: 0;
+  min-height: 44px;
+  background: none;
+  color: var(--ui-dim);
+  border: none;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+}
+:root body .lab-tabs button:hover:enabled {
+  color: #904025;
+  background: none;
+}
+:root body .lab-tabs [aria-selected="true"] {
+  border-color: var(--ui-ink);
+  color: var(--ui-ink);
+  font-weight: 600;
+}
+.lab-views > [data-panel] {
+  padding: 18px 0 6px;
+  min-width: 0;
+}
+.lab-views > [data-panel] > :first-child {
+  margin-top: 0;
+}
+.lab-tabs svg {
+  height: 17px;
+  width: 17px;
+}
+.lab-switch {
+  display: inline-flex;
+  align-items: stretch;
+  background: #e9ece3;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 10px;
+  width: max-content;
+  max-width: 100%;
+}
+:root body .lab-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
+  min-height: 37px;
+  border: 0;
+  border-radius: 7px;
+  color: #425749;
+  background: transparent;
+  font: 520 14px/1.3 var(--body);
+}
+:root body .lab-switch button:hover:enabled {
+  color: #213b2d;
+  background: #f2f3ed;
+}
+:root body .lab-switch button[aria-pressed="true"] {
+  background: white;
+  color: #1b4030;
+  box-shadow: 0 1px 3px #34483224;
+}
+@media (max-width: 720px) {
+  :root
+    body
+    :is(main, .school, .lab-sheet)
+    :is(
+      input[type="number"],
+      input[type="text"],
+      input:not([type]),
+      textarea,
+      select
+    ) {
+    font-size: 16px;
+  }
+  .lab-tabs {
+    gap: 0 14px;
+  }
+  :root body .lab-tabs button {
+    font-size: 14px;
+  }
+  .lab-tabs .lab-icon {
+    display: none;
+  }
+  .lab-body {
+    padding: 18px;
+  }
+  .lab-sheet-head {
+    padding: 17px 18px;
+    gap: 10px;
+  }
+  :root body dialog.lab-sheet {
+    max-height: calc(100dvh - 30px);
+    border-radius: 14px;
+  }
+  :root body .lab-switch button {
+    font-size: 13px;
+    padding: 9px;
+  }
+}
+@media (forced-colors: active) {
+  :root body :is(main, .school, .lab-sheet) input[type="checkbox"],
+  :root body input[type="range"],
+  :root body :is(main, #school, .lab-sheet) select {
+    appearance: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root body * {
+    scroll-behavior: auto;
+  }
+}
+
+.lab-choices {
+  border: none;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.lab-choices legend {
+  color: var(--field-text);
+  padding: 0;
+  font: 550 14px/1.35 var(--body);
+  margin-bottom: 8px;
+}
+:root body .lab-choices p {
+  margin-bottom: 11px;
+  font-size: 14px;
+}
+.lab-choices > div {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+  background: #e9ece3;
+  border-radius: 11px;
+}
+.lab-choices label {
+  display: block;
+  position: relative;
+  cursor: pointer;
+  flex: 1;
+}
+body .lab-choices input[type="radio"] {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  opacity: 0;
+  padding: 0;
+  border: 0;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+}
+.lab-choices label > span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 36px;
+  font: 510 14px var(--body);
+  padding: 7px 10px;
+  font-variant-numeric: tabular-nums;
+  border-radius: 8px;
+  color: #46594c;
+}
+.lab-choices label:hover span {
+  background: #f6f7f0;
+}
+.lab-choices input:checked + span {
+  color: #183d30;
+  box-shadow: 0 1px 3px #14281e25;
+  background: #fff;
+  font-weight: 600;
+}
+.lab-choices input:focus-visible + span {
+  outline: 2px solid #347758;
+  outline-offset: 1px;
+}
+.lab-body .lab-choices + .lab-choices {
+  margin-top: 22px;
+}
+.lab-body .lab-choices legend {
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+.lab-body .lab-choices > div {
+  max-width: 410px;
+}
+.lab-views .lab-tabs button:focus-visible {
+  outline-offset: 1px;
+}
+@media (max-width: 440px) {
+  .lab-choices label > span {
+    padding-inline: 6px;
+    min-height: 38px;
+  }
+}
+
+/* Shared instrument surfaces: comparison tabs, compact number fields and tables. */
+:root body .lab-tabs button {
+  position: relative;
+  border-bottom-width: 2px;
+}
+:root
+  body
+  :is(.lab-sheet, .lab-views, .scroll, .st-inspector, .ll-scores)
+  table {
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+:root body :is(.lab-sheet, .lab-views, .scroll, .st-inspector) table th {
+  color: #2d4739;
+  font-weight: 550;
+}
+:root body :is(.lab-sheet, .lab-views, .scroll, .st-inspector) thead th {
+  color: #526055;
+  font-size: 13px;
+  min-height: 38px;
+  padding: 10px 8px;
+  border-bottom: 1px solid #aebdae;
+}
+:root body :is(.lab-sheet, .lab-views, .scroll, .st-inspector) tbody td {
+  color: #253a2f;
+  padding: 11px 8px;
+  border-color: #dbe0d5;
+}
+:root body :is(.lab-sheet, .lab-views, .scroll, .st-inspector) tbody tr:hover {
+  background: #e8ecdf8f;
+}
+:root body .lab-body table {
+  font-size: 14px;
+}
+.lab-body .lab-choices > div {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.lab-body .lab-choices label {
+  min-width: 0;
+}
+.lab-body .lab-choices label span {
+  padding-inline: 6px;
+}
+:root body .lab-sheet .lab-body h3 {
+  font: 500 22px/1.3 var(--display);
+  margin: 18px 0 10px;
+}
+:root body .lab-actions .lab-tool {
+  white-space: normal;
+}
+:root
+  body
+  :is(.nm, .um-mission, #lab, .ll, .sandbox)
+  .lab-tabs
+  button[aria-selected="true"] {
+  background: transparent;
+  color: var(--ui-ink);
+  border-color: var(--ui-ink);
+}
+:root body :is(.nm, .um-mission, #lab, .ll, .sandbox) .lab-tabs button {
+  font-size: 14px;
+}
+@media (max-width: 620px) {
+  .lab-body .lab-choices label > span {
+    font-size: 13px;
+  }
+  :root body .lab-sheet .lab-body h2 {
+    font-size: 23px;
+  }
+  :root body .lab-actions,
+  .lab-actions {
+    gap: 7px 12px;
+  }
+  :root body :is(.nm, .um-mission, #lab, .ll, .sandbox) .lab-tabs button {
+    font-size: 13px;
+  }
+  :root body .lab-tabs {
+    gap: 0 12px;
+  }
+  :root body .lab-tool {
+    font-size: 13px;
+  }
+  :root body .lab-main {
+    font-size: 14px;
+  }
+}
+
+@media (pointer: coarse) {
+  :root
+    body
+    :is(main, #school, .lab-sheet)
+    :is(input[type="number"], input[type="text"], input:not([type]), select) {
+    font-size: 16px;
+  }
+}
+@media (forced-colors: active) {
+  :root body :is(main, #school, .lab-sheet) input[type="checkbox"] {
+    appearance: auto;
+  }
+  .lab-choices input:checked + span,
+  .lab-switch button[aria-pressed="true"],
+  :root body .st-tokens button[aria-pressed="true"],
+  .lab-tabs button[aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  :root body input[type="range"],
+  :root body :is(main, #school, .lab-sheet) select {
+    appearance: auto;
+  }
+}

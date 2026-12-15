@@ -1,9 +1,9 @@
 /** Reproduce the browser's paired policy experiments with Node, without a UI. */
-import { Expedition, navigationStudyData } from "./nav-model.mjs?v=635aeac41e47";
-import { batchStudy, pairedStudyData } from "./uncertainty-model.mjs?v=635aeac41e47";
-import { missions } from "./experiment-record.mjs?v=635aeac41e47";
-import { answers, replicate, train } from "./language-model.mjs?v=635aeac41e47";
-import { lunchStudy } from "./lunch-model.mjs?v=635aeac41e47";
+import { Expedition, navigationStudyData } from "./nav-model.mjs?v=f6eaa61482c8";
+import { batchStudy, pairedStudyData } from "./uncertainty-model.mjs?v=f6eaa61482c8";
+import { missions } from "./experiment-record.mjs?v=f6eaa61482c8";
+import { answers, replicate, train } from "./language-model.mjs?v=f6eaa61482c8";
+import { lunchStudy } from "./lunch-model.mjs?v=f6eaa61482c8";
 
 const [route, protocol, seedText, count] = process.argv.slice(2);
 if (!["bandit", "drift", "grid", "horizon", "llm", "cafes"].includes(route)) {

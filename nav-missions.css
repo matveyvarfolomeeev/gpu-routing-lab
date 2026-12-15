@@ -26,7 +26,8 @@
   font-size: clamp(32px, 4vw, 51px);
   line-height: 1.04;
 }
-.nm h3 {
+.nm h3,
+.nm-console h2 {
   font-size: clamp(22px, 2.1vw, 30px);
   line-height: 1.19;
 }
@@ -58,10 +59,16 @@
   background: #e3e8da;
   min-width: 0;
 }
+/* Reserve the chart's size before the canvas backing store is allocated. */
 .nm-chart canvas {
   display: block;
   width: 100%;
+  height: auto;
+  aspect-ratio: 100/55;
   border-radius: 5px;
+}
+#mission-horizon .nm-chart canvas {
+  aspect-ratio: 100/56;
 }
 .nm-scale,
 .nm-footer,
@@ -217,15 +224,7 @@
 .nm-contracts strong {
   color: var(--nm-rust);
 }
-.nm details {
-  margin-top: 12px;
-}
-.nm summary {
-  font-weight: 600;
-  color: var(--nm-green);
-  cursor: pointer;
-  padding: 5px 0;
-}
+
 .nm-lab {
   border-top: 1px solid var(--nm-edge);
   padding-top: 9px;
@@ -344,7 +343,7 @@
 .nm-debrief tbody tr:first-child {
   background: #dbe5d2;
 }
-.nm-console h3:focus {
+.nm-console h2:focus {
   outline: 0;
 }
 .nm-actions small {
@@ -356,4 +355,79 @@
 }
 .nm-actions small:empty {
   display: none;
+}
+
+.nm p.nm-advice,
+.nm p.nm-last,
+.nm .nm-plan,
+.nm .nm-plan p {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.nm .nm-controls-hint {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #425341;
+}
+.nm p.nm-last,
+.nm p.nm-calendar {
+  padding: 9px 12px;
+  border-radius: 8px;
+  color: #2d4d37;
+  background: #edf1e8;
+  margin: 0 0 11px;
+  max-width: none;
+}
+.nm p.nm-calendar {
+  background: #ece7d9;
+  color: #65482c;
+  font-size: 14px;
+}
+.nm .nm-plan {
+  padding: 10px 14px;
+  background: transparent;
+  margin: 8px 0;
+}
+
+#mission-grid .nm-chart canvas {
+  cursor: pointer;
+}
+.nm-actions button {
+  align-self: stretch;
+}
+.nm-actions {
+  margin: 8px 0 14px;
+}
+.nm button small {
+  display: block;
+}
+@media (max-width: 540px) {
+  .nm .nm-status {
+    margin-bottom: 10px;
+  }
+  .nm .nm-legend,
+  .nm .nm-controls-hint {
+    margin-top: 5px;
+  }
+  .nm .nm-actions {
+    gap: 6px;
+    margin: 6px 0 12px;
+  }
+  .nm-actions button {
+    flex: 1 1 43%;
+    padding: 7px;
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .nm-actions button small {
+    font-size: 12px;
+  }
+  .nm p.nm-advice {
+    margin: 6px 0;
+  }
+  .nm-chart .nm-controls-hint {
+    font-size: 11px;
+  }
 }

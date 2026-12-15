@@ -18,7 +18,7 @@ export const missions = {
   },
   bandit: {
     title: "Радиорубка",
-    scenarios: ["relay", "direct"],
+    scenarios: ["relay", "direct", "blackout"],
     metric: "Баллы связи",
     units: "баллов",
     direction: "min",
@@ -33,7 +33,7 @@ export const missions = {
   },
   drift: {
     title: "Диспетчер ветропарка",
-    scenarios: ["evening", "stable"],
+    scenarios: ["evening", "stable", "peaks"],
     metric: "Прибыль",
     units: "баллов",
     direction: "min",
@@ -48,7 +48,7 @@ export const missions = {
   },
   grid: {
     title: "Перевал",
-    scenarios: ["calm", "squall"],
+    scenarios: ["calm", "squall", "flood"],
     metric: "Итог",
     units: "балл.",
     direction: "min",
@@ -63,7 +63,7 @@ export const missions = {
   },
   horizon: {
     title: "Снабжение архипелага",
-    scenarios: ["regular", "storm"],
+    scenarios: ["regular", "storm", "convoy"],
     metric: "Итог",
     units: "балл.",
     direction: "min",

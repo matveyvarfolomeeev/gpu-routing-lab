@@ -300,21 +300,7 @@
 .ep-lineup .matched dd {
   font-weight: 650;
 }
-#episode-game details summary {
-  cursor: pointer;
-  color: var(--ep-grn);
-  font-weight: 600;
-  min-height: 32px;
-  line-height: 1.5;
-  padding: 4px 0;
-}
-#episode-game details summary:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-#episode-game details {
-  margin: 0;
-}
+
 .ep-advisers {
   padding: 0 0 10px;
 }
@@ -332,9 +318,7 @@
 #episode-game .ep-adviser-list p {
   margin: 0;
 }
-.ep-adviser-list details {
-  grid-column: 2;
-}
+
 .ep-adviser-list dl {
   display: flex;
   flex-wrap: wrap;
@@ -543,50 +527,56 @@
 }
 #episode-game .ep-mission-lead {
   display: grid;
-  grid-template-columns: minmax(175px, 0.47fr) 1.53fr;
-  gap: clamp(16px, 3vw, 40px);
-  padding: 8px 0;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(215px, 24%);
+  align-items: center;
+  padding: 22px 0 18px;
+  gap: 20px;
+  border-top: 1px solid var(--ep-line);
 }
 #episode-game .ep-mission-lead label {
-  font-size: 0.77rem;
-  line-height: 1.55;
-  color: var(--ep-dim);
-}
-#episode-game .ep-mission-lead select {
-  width: 100%;
-  margin-top: 5px;
-  font: 550 1rem/1.45 var(--body, system-ui);
+  order: 2;
+  font: 500 13px/1.35 var(--body);
+  gap: 7px;
 }
 #episode-game .ep-mission-lead h2 {
-  font-size: clamp(24px, 2.6vw, 34px);
-  max-width: 43ch;
+  font-size: clamp(26px, 3vw, 40px);
+  max-width: 42ch;
 }
-#episode-game .ep-mission-lead p {
-  font-size: 0.92rem;
-  margin-bottom: 0;
+#episode-game .ep-mission-lead .lab-actions {
+  margin-top: 6px;
+  gap: 8px 14px;
 }
-#episode-game .ep-study-meta {
-  border: 0;
-  border-bottom: 1px solid var(--ep-line);
-  border-radius: 0;
-  background: transparent;
-  padding: 4px 0 12px;
-  margin: 0 0 14px;
-  font-size: 0.88rem;
+#episode-game .ep-scores {
+  grid-column: 2;
 }
-#episode-game .ep-study-meta summary,
-#episode-game .ep-rulelab > summary {
-  cursor: pointer;
-  color: var(--ep-grn);
+#episode-game .ep-scores dl {
+  gap: 6px;
+}
+#episode-game .ep-scores dl div {
+  flex: 1;
+  background: #e8eddf;
+  padding: 8px;
+  border-radius: 6px;
+  min-width: 78px;
+}
+#episode-game .ep-scores dd {
   font-weight: 550;
 }
-#episode-game .ep-study-meta p {
-  font-size: 0.85rem;
+#episode-game .ep-replay label.ep-overlay select {
+  background-color: #f6f6ed;
+  background-image: var(--field-glyph);
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 15px;
+  padding: 8px 32px 8px 12px;
+  color: #173d2b;
+  min-height: 40px;
+  font: 500 14px/1.35 var(--body);
 }
-#episode-game .ep-study-meta a {
-  color: var(--ep-grn);
-  text-underline-offset: 3px;
+@media (max-width: 760px) {
+  #episode-game .ep-scores {
+    grid-column: 1/-1;
+  }
 }
 #episode-game .ep-research-signal {
   background: #e8eddf;
@@ -602,11 +592,9 @@
   border: 1px solid var(--ep-line);
   border-radius: 10px;
 }
-#episode-game .ep-rulelab > summary {
-  font-size: 1.02rem;
-}
+
 #episode-game .ep-rule-body {
-  padding-top: 18px;
+  padding-top: 5px;
 }
 #episode-game .ep-rule-form {
   display: flex;
@@ -729,10 +717,7 @@
     font-size: 15px;
     line-height: 1.4;
   }
-  #episode-game .ep-study-meta {
-    padding: 0 0 5px;
-    margin-bottom: 8px;
-  }
+
   #episode-game .ep-start-brief {
     gap: 7px;
     margin: 10px 0;
@@ -741,8 +726,22 @@
     margin-bottom: 8px;
   }
   #episode-game .ep-mission-lead {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
+    padding: 14px 0;
+  }
+  #episode-game .ep-mission-lead .lab-actions {
+    gap: 4px;
+  }
+  #episode-game .ep-mission-lead .lab-tool {
+    font-size: 13px;
+    gap: 5px;
+  }
+  #episode-game .ep-mission-lead .lab-icon {
+    width: 16px;
+  }
+  #episode-game .ep-mission-lead label {
+    order: initial;
   }
   #episode-game .ep-rule-form {
     justify-content: space-between;
@@ -822,4 +821,35 @@
 }
 #episode-game [data-ep-transfer-results] td small {
   font-size: 0.76rem;
+}
+
+#episode-game .ep-pick.ep-long {
+  border-color: #b56e47;
+  background: #fff7ed;
+}
+#episode-game .ep-pick.ep-long:hover:enabled {
+  background: #f3dcc3;
+}
+#episode-game .ep-long > span i {
+  background: #a14d29;
+}
+#episode-game .ep-warning {
+  color: #853918;
+  font-size: 14px;
+  max-width: 85ch;
+  line-height: 1.45;
+}
+
+#episode-game [data-sheet="batch-guide"] td.ep-late {
+  color: #963d20;
+  font-weight: 600;
+}
+@media (max-width: 480px) {
+  #episode-game [data-sheet="batch-guide"] table :is(th, td) {
+    font-size: 12px;
+    padding: 10px 3px;
+  }
+  #episode-game [data-sheet="batch-guide"] table caption {
+    white-space: normal;
+  }
 }

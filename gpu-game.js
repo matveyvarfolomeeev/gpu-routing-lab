@@ -1,4 +1,5 @@
-import { request } from "./transport.js?v=635aeac41e47";
+import { sheet, panelTabs, paintRange } from "./ui.js?v=f6eaa61482c8";
+import { request } from "./transport.js?v=f6eaa61482c8";
 
 const ROUNDS = 6;
 const HISTORY_MS = 50;
@@ -88,9 +89,11 @@ function observationSheet(p) {
   const values = p.observation;
   const windows = [10, 50, 150, 1000];
   const future = [3, 5, 10, 20];
-  return `<details class="gg-observation"><summary>Какие данные получили агенты?</summary>
-  <p>Перед этой позицией выполнено решений: ${p.prefix_length}. Общую историю создал планировщик с батчем 32. В таблице — наблюдение именно перед вашим ходом.</p>
-  <div class="gg-table-wrap"><table><thead><tr><th>Окно истории</th>${windows.map((v) => `<th>${v} мс</th>`).join("")}</tr></thead><tbody>
+  return `${sheet(
+    "snapshot",
+    "Наблюдение агента",
+    `<p>Перед этой позицией выполнено решений: ${p.prefix_length}. Общую историю создал планировщик с батчем 32. В таблице — наблюдение именно перед вашим ходом.</p>
+  <div class="gg-table-wrap" tabindex="0"><table><thead><tr><th>Окно истории</th>${windows.map((v) => `<th>${v} мс</th>`).join("")}</tr></thead><tbody>
   <tr><th>Частота, запросов/с</th>${values
     .slice(0, 4)
     .map((v) => `<td>${format(2500 * v, 0)}</td>`)
@@ -100,7 +103,9 @@ function observationSheet(p) {
     .map((v) => `<td>${format(100 * v)}%</td>`)
     .join("")}</tr></tbody></table></div>
   <p>До обновления весов — ${p.remaining} примеров. Последний переход занял ${ms(100 * values[10])}${values[10] === 1 ? " или дольше" : ""}. Доля просрочек за 150 мс — ${format(100 * values[11])}%. Сигнал выкладки: ${values[12] ? "получен" : "отсутствует"}.</p>
-  <p>Среда также передаёт оценку загрузки по прошлому потоку: ${future.map((t, i) => `на ${t} мс — ${format(100 * values[13 + i])}%`).join(", ")}. Фактические будущие приходы откроются после выбора.</p></details>`;
+  <p>Среда также передаёт оценку загрузки по прошлому потоку: ${future.map((t, i) => `на ${t} мс — ${format(100 * values[13 + i])}%`).join(", ")}. Фактические будущие приходы откроются после выбора.</p>`,
+    { symbol: "info", title: `Какие данные получили агенты?`, wide: true },
+  )}`;
 }
 
 function previewPanel(p, round) {
@@ -133,8 +138,7 @@ function comparisonRows(r) {
       const outcome = outcomeFor(r, agent.batch),
         same = agent.batch === r.player;
       const scores = agent.scores?.length
-        ? `<details class="gg-scores"><summary>${scoreLabels[agent.score_type] || "Оценки действий"}</summary>
-       <p>${escape(agent.mechanism ?? "")}</p><dl>${agent.scores.map((s) => `<div class="${s.batch === agent.batch ? "chosen" : ""}"><dt>${actionName(s.batch)}</dt><dd>${agent.score_type === "probability" ? format(100 * s.value, 1) + "%" : format(s.value, 3)}</dd></div>`).join("")}</dl></details>`
+        ? `<div class="gg-scores"><p>${escape(agent.mechanism ?? "")}</p><dl>${agent.scores.map((s) => `<div class="${s.batch === agent.batch ? "chosen" : ""}"><dt>${actionName(s.batch)}</dt><dd>${agent.score_type === "probability" ? format(100 * s.value, 1) + "%" : format(s.value, 3)}</dd></div>`).join("")}</dl></div>`
         : "";
       return `<article class="gg-agent ${same ? "same" : ""}">
       <div class="gg-agent-label"><h4>${names[agent.id]}</h4><small>${same ? "Ваш выбор совпал" : "Другой ход"}</small></div>
@@ -153,10 +157,9 @@ function replayPanel(r) {
   if (!o.first_request)
     return `<p class="gg-empty-request">В этом окне новый запрос не пришёл. Сравнить можно количество завершённых примеров обучения.</p>`;
   const different = r.agents.find((a) => a.batch !== r.player) ?? r.agents[0];
-  return `<details class="gg-dual"><summary>Первый запрос: проиграть два хода рядом</summary>
-     <p>Один приход, один дедлайн и общая шкала времени от момента решения. Выберите соперника и проследите, где появляется задержка.</p>
+  return `<div class="gg-dual"><p>Один приход, один дедлайн и общая шкала времени от момента решения. Выберите соперника и проследите, где появляется задержка.</p>
      <label>Сравнить с<select data-rival>${r.agents.map((a) => `<option value="${a.id}" ${a.id === different.id ? "selected" : ""}>${names[a.id]} · ${actionName(a.batch)}</option>`).join("")}</select></label>
-     <div data-motion></div></details>`;
+     <div data-motion></div></div>`;
 }
 
 function attachReplay(el, p, r) {
@@ -195,6 +198,7 @@ function attachReplay(el, p, r) {
     view.querySelector("[data-time]").textContent = ms(time);
     const slider = view.querySelector("[data-scrub]");
     slider.value = String(time);
+    paintRange(slider);
     slider.setAttribute("aria-valuetext", ms(time));
     view
       .querySelectorAll("[data-activity]")
@@ -288,8 +292,8 @@ function attachReplay(el, p, r) {
     frame = requestAnimationFrame(tick);
   });
   select.addEventListener("change", draw);
-  view.closest("details").addEventListener("toggle", (e) => {
-    if (!e.target.open) stop();
+  view.closest(".lab-views").addEventListener("lab:view", (e) => {
+    if (e.detail !== "timeline") stop();
   });
   reduced.addEventListener("change", stop);
   draw();
@@ -299,10 +303,9 @@ function attachReplay(el, p, r) {
   };
 }
 function variants(r) {
-  return `<details class="gg-variants"><summary>Что было бы при другом ходе?</summary>
-     <p>Для каждого варианта воспроизведены те же приходы и длительности инференса. После первого хода GPU обслуживает только запросы.</p>
+  return `<div class="gg-variants"><p>Для каждого варианта воспроизведены те же приходы и длительности инференса. После первого хода GPU обслуживает только запросы.</p>
      <label>Посмотреть последствия<select data-alternative>${r.outcomes.map((o) => `<option value="${o.batch}" ${o.batch === r.player ? "selected" : ""}>${actionName(o.batch)}${o.batch === r.player ? " · ваш ход" : ""}</option>`).join("")}</select></label>
-     <div data-alternate-result></div></details>`;
+     <div data-alternate-result></div></div>`;
 }
 
 function outcomeLine(o) {
@@ -322,10 +325,27 @@ function resultPanel(p, r, index) {
        <p>Ваш ход — ${actionName(r.player).toLocaleLowerCase("ru")}. Окно проверки — ${ms(r.horizon_ms)}.</p>
        ${outcomeLine(o)}${quickLineup(r)}</div>${trafficTape(p, r)}</div>
      ${r.case_note ? `<p class="gg-case-note">${escape(r.case_note)}</p>` : ""}
-     <div class="gg-review"><h3>Что выбрали агенты</h3><p>Все четверо получили одно и то же наблюдение до появления новых запросов.</p>
-     <div class="gg-agents">${comparisonRows(r)}</div></div>
-     ${replayPanel(r)}
-     ${variants(r)}
+     ${panelTabs("duel", "После решения", [
+       {
+         id: "advisers",
+         label: "Агенты",
+         icon: "compare",
+         html: `<div class="gg-review"><h3>Что выбрали агенты</h3><p>Все четверо получили одно и то же наблюдение до появления новых запросов.</p>
+     <div class="gg-agents">${comparisonRows(r)}</div></div>`,
+       },
+       {
+         id: "timeline",
+         label: "Время ответа",
+         icon: "history",
+         html: replayPanel(r),
+       },
+       {
+         id: "alternative",
+         label: "Другой ход",
+         icon: "shuffle",
+         html: variants(r),
+       },
+     ])}
      <div class="gg-continue"><button type="button" class="gg-primary" data-next>${index === ROUNDS - 1 ? "Подвести итоги" : "Следующий ход"} <span aria-hidden="true">→</span></button></div>
    </div>`;
 }
@@ -353,7 +373,7 @@ function reviewSet(turns) {
     ({ r }) => new Set(r.agents.map((a) => a.batch)).size > 1,
   ).length;
   return `<div class="gg-finale"><h2 tabindex="-1" data-focus>Шесть решений позади.</h2><p>Ваши ходы дали <b>${rows[0].work} примеров</b> фонового обучения. Окон без просрочек — <b>${rows[0].safe} из ${ROUNDS}</b>.</p>
-    <div class="gg-table-wrap"><table><caption>Результаты на одних и тех же шести окнах</caption><thead><tr><th>Политика</th><th>Окна без просрочек</th><th>Просрочки</th><th>Примеры</th></tr></thead><tbody>${rows.map((row, i) => `<tr class="${i === 0 ? "player" : ""}"><th>${row.name}</th><td>${row.safe} / 6</td><td>${row.misses}</td><td>${row.work}</td></tr>`).join("")}</tbody></table></div>
+    <div class="gg-table-wrap" tabindex="0"><table><caption>Результаты на одних и тех же шести окнах</caption><thead><tr><th>Политика</th><th>Окна без просрочек</th><th>Просрочки</th><th>Примеры</th></tr></thead><tbody>${rows.map((row, i) => `<tr class="${i === 0 ? "player" : ""}"><th>${row.name}</th><td>${row.safe} / 6</td><td>${row.misses}</td><td>${row.work}</td></tr>`).join("")}</tbody></table></div>
     <p>В ${conflicts} из 6 ситуаций агенты выбрали разные действия. Найдите ход, в котором их решения разошлись, и сравните оценки.</p>
     <div class="gg-past-rounds">${turns.map(({ r }, i) => `<button type="button" data-review="${i}">Ход ${i + 1} · ${actionName(r.player)}</button>`).join("")}</div>
     <button type="button" class="gg-primary" data-restart>Играть на новом потоке →</button></div>`;

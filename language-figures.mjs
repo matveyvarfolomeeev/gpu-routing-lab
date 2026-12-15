@@ -1,4 +1,4 @@
-import { clippedTerm } from "./language-model.mjs?v=635aeac41e47";
+import { clippedTerm } from "./language-model.mjs?v=f6eaa61482c8";
 
 const number = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 export const fmt = (n) => number.format(Math.abs(n) < 1e-8 ? 0 : n);

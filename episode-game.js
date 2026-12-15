@@ -1,11 +1,12 @@
+import { sheet, panelTabs, paintRange } from "./ui.js?v=f6eaa61482c8";
 import {
   challenges,
   missionHeading,
   mountProtocol,
   telemetry,
-} from "./gpu-protocol.js?v=635aeac41e47";
-import { canPrepareEngine, request } from "./transport.js?v=635aeac41e47";
-import { missionMetrics } from "./challenge.mjs?v=635aeac41e47";
+} from "./gpu-protocol.js?v=f6eaa61482c8";
+import { canPrepareEngine, request } from "./transport.js?v=f6eaa61482c8";
+import { missionMetrics } from "./challenge.mjs?v=f6eaa61482c8";
 
 const msFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 const countFormat = new Intl.NumberFormat("ru-RU");
@@ -43,6 +44,9 @@ function totals(p) {
 
 function choices(p, first) {
   const max = Math.max(1, ...p.actions.map((a) => a.estimate_ms));
+  const risky = p.actions.filter(
+    (a) => a.batch && a.estimate_ms > p.deadline_ms,
+  );
   return `<div class="ep-choices"><h3>${first ? "Сколько примеров запустить?" : "Ваш следующий ход"}</h3>
     <p>${first ? "Можно подождать запрос или запустить обучение. Пока идёт батч, все новые запросы ждут." : "Очередь пуста. GPU снова свободна."}
     ${p.remaining < 128 ? "До обновления весов осталось " + count(p.remaining) + " примеров." : ""}</p>
@@ -50,11 +54,26 @@ function choices(p, first) {
     <div class="ep-picks" role="group" aria-label="Выбрать действие сейчас">${p.actions
       .map(
         (a) =>
-          `<button type="button" class="ep-pick" data-ep-action="${a.batch}" aria-label="${action(a.batch)}, ${a.batch ? "около" : "до"} ${ms(a.estimate_ms)}">
+          `<button type="button" class="ep-pick ${risky.includes(a) ? "ep-long" : ""}" data-ep-action="${a.batch}" aria-label="${action(a.batch)}, ${a.batch ? "около" : "до"} ${ms(a.estimate_ms)}${risky.includes(a) ? ", дольше дедлайна" : ""}">
       <strong>${action(a.batch)}</strong><small>${a.batch ? "≈ " : "до "}${ms(a.estimate_ms)}</small><span aria-hidden="true"><i style="width:${(100 * a.estimate_ms) / max}%"></i></span>
     </button>`,
       )
       .join("")}</div>
+    ${risky.length ? `<p class="ep-warning">Батч ${risky.map((a) => a.batch).join(" или ")} обычно длится дольше ${ms(p.deadline_ms)}. Запрос сразу после запуска рискует опоздать ещё до начала обслуживания.</p>` : ""}
+    ${sheet(
+      "batch-guide",
+      "Сравнить задержки",
+      `<p>Пока идёт обучение, видеокарта не прерывается. Допустим, запрос пришёл сразу после запуска, а на его обслуживание нужна 1 мс. Сравните ожидаемое время ответа с лимитом ${ms(p.deadline_ms)}.</p>
+    <div class="ep-table" tabindex="0"><table><caption>Один запрос, пустая очередь. Время в мс</caption><thead><tr><th>Ход</th><th>Ожидание</th><th>Ответ</th><th>Запас</th></tr></thead>
+    <tbody>${p.actions
+      .map((a) => {
+        const wait = a.batch ? a.estimate_ms : 0;
+        return `<tr><th>${action(a.batch)}</th><td>${msFormat.format(wait)}</td><td>${msFormat.format(wait + 1)}</td><td class="${wait + 1 > p.deadline_ms ? "ep-late" : ""}">${msFormat.format(p.deadline_ms - wait - 1)}</td></tr>`;
+      })
+      .join("")}</tbody></table></div>
+    <small>Здесь использованы медианы длительности батчей. При ожидании запрос запускается сразу. В самой игре время обслуживания меняется, запросы могут прийти группой. Отрицательный запас означает опоздание в этом примере.</small>`,
+      { symbol: "help", title: `Как выбрать размер батча?`, wide: true },
+    )}
     ${canPrepareEngine() && p.turn < 2 ? '<p class="ep-protocol">Первые два хода готовы. С третьего понадобится симулятор. <button class="ep-study-link" data-ep-prepare type="button">Загрузить заранее · около 18 МБ</button></p>' : ""}</div>`;
 }
 
@@ -245,6 +264,7 @@ function replayControls(el, turn, agents, animate) {
     el.querySelector("[data-ep-activity]").textContent = activity;
     el.querySelector("[data-ep-time]").textContent = ms(time);
     slider.value = time;
+    paintRange(slider);
     button.textContent = frame
       ? "Пауза"
       : motion.matches
@@ -344,21 +364,19 @@ function replayControls(el, turn, agents, animate) {
 
 function requestTable(t) {
   if (!t.requests.length) return "";
-  return `<details class="ep-requests"><summary>Посмотреть время каждого запроса (${t.requests.length})</summary>
-  <div class="ep-table"><table><caption>Отметки от начала эпизода. Все времена в миллисекундах.</caption><thead><tr><th>Запрос</th><th>Приход</th><th>Старт</th><th>Завершение</th><th>Ожидание</th><th>Ответ</th><th>Дедлайн</th></tr></thead><tbody>${t.requests.map((r) => `<tr><th>№${escape(r.id)}</th><td>${msFormat.format(r.arrival_ms)}</td><td>${msFormat.format(r.start_ms)}</td><td>${msFormat.format(r.end_ms)}</td><td>${msFormat.format(r.start_ms - r.arrival_ms)}</td><td>${msFormat.format(r.end_ms - r.arrival_ms)}</td><td>${r.missed ? "Опоздал" : "Успел"}</td></tr>`).join("")}</tbody></table></div></details>`;
+  return `<div class="ep-requests"><div class="ep-table" tabindex="0"><table><caption>Отметки от начала эпизода. Все времена в миллисекундах.</caption><thead><tr><th>Запрос</th><th>Приход</th><th>Старт</th><th>Завершение</th><th>Ожидание</th><th>Ответ</th><th>Дедлайн</th></tr></thead><tbody>${t.requests.map((r) => `<tr><th>№${escape(r.id)}</th><td>${msFormat.format(r.arrival_ms)}</td><td>${msFormat.format(r.start_ms)}</td><td>${msFormat.format(r.end_ms)}</td><td>${msFormat.format(r.start_ms - r.arrival_ms)}</td><td>${msFormat.format(r.end_ms - r.arrival_ms)}</td><td>${r.missed ? "Опоздал" : "Успел"}</td></tr>`).join("")}</tbody></table></div></div>`;
 }
 
 function agentRows(result) {
-  return `<details class="ep-advisers"><summary>Почему агенты выбрали эти действия?</summary>
-  <div class="ep-adviser-list">${result.agents
+  return `<div class="ep-advisers"><div class="ep-adviser-list">${result.agents
     .map((a) => {
       const same = a.batch === result.transition.batch;
       return `<article data-ep-agent="${escape(a.id)}"><div><h4>${policy[a.id]}</h4><b>${action(a.batch)}</b> <small>${same ? "ваш ход совпал" : "другой ход"}</small></div>
-    <p>${escape(a.reason)}</p>${a.scores?.length ? `<details><summary>${a.score_type === "probability" ? "Вероятности" : "Оценки Q"} по действиям</summary><p>${escape(a.mechanism || "")}</p><dl>${a.scores.map((s) => `<div><dt>${action(s.batch)}</dt><dd>${a.score_type === "probability" ? msFormat.format(100 * s.value) + "%" : msFormat.format(s.value)}</dd></div>`).join("")}</dl></details>` : ""}</article>`;
+    <p>${escape(a.reason)}</p>${a.scores?.length ? `<div class="ep-scores"><p>${escape(a.mechanism || "")}</p><dl>${a.scores.map((s) => `<div><dt>${action(s.batch)}</dt><dd>${a.score_type === "probability" ? msFormat.format(100 * s.value) + "%" : msFormat.format(s.value)}</dd></div>`).join("")}</dl></div>` : ""}</article>`;
     })
     .join("")}</div>
-  <div class="ep-table"><table><caption>Если бы первым ходил агент · на отметке ${ms(result.transition.end_ms)}</caption><thead><tr><th>Политика</th><th>Примеры</th><th>Ответы</th><th>Просрочки среди ответов</th><th>Ещё без ответа</th><th>Пик очереди</th></tr></thead><tbody>${result.agents.map((a) => `<tr><th>${policy[a.id]}</th><td>${a.outcome.work}</td><td>${a.outcome.served}</td><td>${a.outcome.misses}</td><td>${a.outcome.unanswered}</td><td>${a.outcome.peak_queue}</td></tr>`).join("")}</tbody></table></div>
-  <small>Одна и та же последовательность приходов. После предложенного действия в этой проверке GPU обслуживает только запросы до конца интервала вашего хода.</small></details>`;
+  <div class="ep-table" tabindex="0"><table><caption>Если бы первым ходил агент · на отметке ${ms(result.transition.end_ms)}</caption><thead><tr><th>Политика</th><th>Примеры</th><th>Ответы</th><th>Просрочки среди ответов</th><th>Ещё без ответа</th><th>Пик очереди</th></tr></thead><tbody>${result.agents.map((a) => `<tr><th>${policy[a.id]}</th><td>${a.outcome.work}</td><td>${a.outcome.served}</td><td>${a.outcome.misses}</td><td>${a.outcome.unanswered}</td><td>${a.outcome.peak_queue}</td></tr>`).join("")}</tbody></table></div>
+  <small>Одна и та же последовательность приходов. После предложенного действия в этой проверке GPU обслуживает только запросы до конца интервала вашего хода.</small></div>`;
 }
 
 function advisers(result) {
@@ -392,7 +410,7 @@ function diagnosticPanel(d) {
   return `<div class="ep-key-turn"><h3>Откуда взялись просрочки?</h3>
     <p>Если освободить GPU для инференса на весь эпизод, всё равно опоздают запросы: <b>${count(d.intrinsic)}</b>. Ваш фон добавил ещё <b>${count(d.extra)}</b>. Для каждого запроса воспроизведены тот же приход и то же время сервиса.</p>
     ${contrast ? `<p>Наибольшая прибавка к задержке у запроса №${contrast.id}: ${ms(contrast.actual_ms)} при ваших решениях и ${ms(contrast.alone_ms)} без обучения.</p>` : ""}
-    <details class="ep-study-meta"><summary>Задержка по фазам нагрузки</summary><div class="ep-table"><table><thead><tr><th>Фаза</th><th>Запросы</th><th>Опоздали</th><th>Средний сервис</th><th>Среднее ожидание</th></tr></thead><tbody>${d.strata.map((s) => `<tr><th>${s.name}</th><td>${s.count}</td><td>${s.misses}</td><td>${ms(s.inference_ms)}</td><td>${ms(s.wait_ms)}</td></tr>`).join("")}</tbody></table></div></details></div>`;
+    <div class="ep-study-meta"><h3>Задержка по фазам нагрузки</h3><div class="ep-table" tabindex="0"><table><thead><tr><th>Фаза</th><th>Запросы</th><th>Опоздали</th><th>Средний сервис</th><th>Среднее ожидание</th></tr></thead><tbody>${d.strata.map((s) => `<tr><th>${s.name}</th><td>${s.count}</td><td>${s.misses}</td><td>${ms(s.inference_ms)}</td><td>${ms(s.wait_ms)}</td></tr>`).join("")}</tbody></table></div></div></div>`;
 }
 
 function verdict(totals, leaderboard) {
@@ -418,13 +436,13 @@ function verdict(totals, leaderboard) {
 function summary(p, leaderboard, history, diagnosis) {
   return `<div class="ep-finish" data-ep-end><h2 tabindex="-1" data-ep-focus>Эпизод завершён</h2><p>Окно приёма длилось ${ms(p.duration_ms)}. Все ${count(p.totals.served)} запросов получили ответ${p.now_ms > p.duration_ms ? ", последний ход закончился на " + ms(p.now_ms) : ""}.</p>
     <p class="ep-verdict">${verdict(p.totals, leaderboard)}</p>${totals(p)}
-    <div class="ep-table"><table><caption>Полные независимые прогоны на вашем потоке</caption><thead><tr><th>Политика</th><th>Примеры</th><th>Просрочки</th><th>Пик очереди</th><th>p99 ответа</th></tr></thead><tbody>${leaderboard.map((r) => `<tr class="${r.id === "player" ? "is-you" : ""}"><th>${policy[r.id]}</th><td>${count(r.work)}</td><td>${count(r.misses)}</td><td>${count(r.peak_queue)}</td><td>${r.p99_ms === null ? "—" : ms(r.p99_ms)}</td></tr>`).join("")}</tbody></table></div>
+    <div class="ep-table" tabindex="0"><table><caption>Полные независимые прогоны на вашем потоке</caption><thead><tr><th>Политика</th><th>Примеры</th><th>Просрочки</th><th>Пик очереди</th><th>p99 ответа</th></tr></thead><tbody>${leaderboard.map((r) => `<tr class="${r.id === "player" ? "is-you" : ""}"><th>${policy[r.id]}</th><td>${count(r.work)}</td><td>${count(r.misses)}</td><td>${count(r.peak_queue)}</td><td>${r.p99_ms === null ? "—" : ms(r.p99_ms)}</td></tr>`).join("")}</tbody></table></div>
     <p>Здесь каждый агент сам выбирал все батчи от начала до конца. Время следующего решения и состояние очереди сложились из его собственных действий.</p>${diagnosticPanel(diagnosis)}${peakLesson(history)}</div>`;
 }
 
 function logPanel(history) {
   if (!history.length) return "";
-  return `<details class="ep-log"><summary>Вернуться к сыгранному ходу · ${history.length}</summary><div class="ep-log-list">${history.map((r, i) => `<button type="button" data-ep-review="${i}"><strong>Ход ${i + 1}</strong> · ${action(r.transition.batch)} <small>${ms(r.transition.start_ms)} → ${ms(r.transition.end_ms)}</small></button>`).join("")}</div></details>`;
+  return `<div class="ep-log"><div class="ep-log-list">${history.map((r, i) => `<button type="button" data-ep-review="${i}"><strong>Ход ${i + 1}</strong> · ${action(r.transition.batch)} <small>${ms(r.transition.start_ms)} → ${ms(r.transition.end_ms)}</small></button>`).join("")}</div></div>`;
 }
 
 export function initEpisodeGame(
@@ -454,8 +472,10 @@ export function initEpisodeGame(
       .slice(0, viewing >= 0 ? viewing : history.length)
       .map((x) => x.transition.batch),
   });
-  function progressChanged() {
-    host.dispatchEvent(new Event("rl:progress"));
+  function progressChanged(previewOnly = false) {
+    host.dispatchEvent(
+      new CustomEvent("rl:progress", { detail: { previewOnly } }),
+    );
   }
   function chapterHeader() {
     chapter.innerHTML = missionHeading(mission, seed);
@@ -472,7 +492,7 @@ export function initEpisodeGame(
         ({ seed, initial, history, viewing } = snapshot);
         chapterHeader();
         draw(false, true);
-        progressChanged();
+        progressChanged(true);
       } else {
         await reset(seed, true, [], chosen);
       }
@@ -486,9 +506,9 @@ export function initEpisodeGame(
     for (const [id, panel] of studies) panel.hidden = id !== mission;
     chapter.querySelector("[data-ep-open-protocol]").onclick = () => {
       const section = studies.get(mission).querySelector(".ep-rulelab");
-      section.open = true;
+
       section.scrollIntoView({ block: "start" });
-      section.querySelector("summary").focus({ preventScroll: true });
+      section.querySelector("h3").focus({ preventScroll: true });
     };
   }
   function message(text, retry) {
@@ -536,9 +556,32 @@ export function initEpisodeGame(
     if (!r) content = startPanel(p);
     else {
       const t = r.transition;
-      const report = `<div class="ep-turn" data-ep-turn><div class="ep-observed">${turnRecap(t, at)}${replayPanel(t, r.agents)}</div>${requestTable(t)}</div>`;
+      const report = `<div class="ep-turn" data-ep-turn><div class="ep-observed">${turnRecap(t, at)}${replayPanel(t, r.agents)}</div></div>`;
       content = `${progress(at, reviewing)}${head}${!reviewing && p.done ? summary(p, r.leaderboard, history, r.diagnosis) : ""}${telemetry(at)}${report}
-         ${!reviewing && !p.done ? totals(p) : ""}${reviewing ? "" : nextButtons(p)}${controls(p, reviewing)}${advisers(r)}${logPanel(history)}`;
+         ${!reviewing && !p.done ? totals(p) : ""}${reviewing ? "" : nextButtons(p)}${controls(p, reviewing)}${panelTabs(
+           "episode",
+           "Протокол решения",
+           [
+             {
+               id: "advisers",
+               label: "Агенты",
+               icon: "compare",
+               html: advisers(r),
+             },
+             {
+               id: "requests",
+               label: "Запросы · " + t.requests.length,
+               icon: "series",
+               html: requestTable(t) || "<p>За это время запросов не было.</p>",
+             },
+             {
+               id: "log",
+               label: "История · " + history.length,
+               icon: "history",
+               html: logPanel(history),
+             },
+           ],
+         )}`;
     }
     el.innerHTML = content;
     if (r) closeReplay = replayControls(el, r.transition, r.agents, animate);
@@ -571,6 +614,7 @@ export function initEpisodeGame(
         recordedMoves.length ? "episode-replay" : "episode-preview",
         { seed: nextSeed, mission: nextMission, moves: recordedMoves },
       );
+      const switching = mission !== nextMission;
       seed = nextSeed;
       mission = nextMission;
       initial = recordedMoves.length ? loaded.initial : loaded;
@@ -578,7 +622,7 @@ export function initEpisodeGame(
       viewing = -1;
       chapterHeader();
       draw(false, focus);
-      if (focus) progressChanged();
+      if (focus) progressChanged(switching);
       return true;
     } catch (e) {
       message("Не удалось открыть эпизод. " + e.message, () =>

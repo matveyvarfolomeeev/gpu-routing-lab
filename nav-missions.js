@@ -1,3 +1,4 @@
+import { panelTabs, sheet, icon } from "./ui.js?v=f6eaa61482c8";
 import {
   Expedition,
   navigationStudyData,
@@ -6,8 +7,14 @@ import {
   ports,
   chart,
   distances,
-} from "./nav-model.mjs?v=635aeac41e47";
-import { missionMetrics } from "./challenge.mjs?v=635aeac41e47";
+  gridOffset,
+  gridScenarios,
+  seaScenarios,
+  convoyDays,
+  highWater,
+  fastestRoute,
+} from "./nav-model.mjs?v=f6eaa61482c8";
+import { missionMetrics } from "./challenge.mjs?v=f6eaa61482c8";
 
 const names = {
   exact: "Обратное планирование",
@@ -23,6 +30,7 @@ const weather = (s) => (s.gust ? "Сильный ветер" : "Тихий ве�
 const label = (d, a) => d.names[a];
 const eventText = {
   walk: "Переход пройден.",
+  rest: "Вы переждали один шаг. Положение и снаряжение сохранились.",
   key: "На станции взяли лебёдку. Теперь доступен мост, а при срыве регистратор останется с вами.",
   find: "Регистратор у вас. Доставьте его в лагерь.",
   return: "Регистратор доставлен в лагерь!",
@@ -54,11 +62,9 @@ function board(canvas, game, showPlan) {
   const d = game.domain,
     g = d.kind === "grid",
     s = d.decode(game.state);
-  const width = canvas.clientWidth;
-  if (!width) return;
-  const h = g ? width * 0.55 : width * 0.56,
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas.style.height = h + "px";
+  const { width, height: h } = canvas.getBoundingClientRect();
+  if (!width || !h) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(h * dpr);
   const c = canvas.getContext("2d");
@@ -85,14 +91,17 @@ function board(canvas, game, showPlan) {
       c.fillText(i + 1, 9, center(i * GRID_W)[1]);
     const neighbors = game.done
       ? []
-      : d.options(game.state).map((a) => s.pos + [-GRID_W, 1, GRID_W, -1][a]);
-    canvas.onpointerup = (e) => {
+      : d
+          .options(game.state)
+          .filter((a) => a !== 4)
+          .map((a) => s.pos + gridOffset[a]);
+    canvas.onclick = (e) => {
       const bounds = canvas.getBoundingClientRect();
       const xx = Math.floor((e.clientX - bounds.left - margin) / cw),
         yy = Math.floor((e.clientY - bounds.top - margin) / ch);
       if (xx < 0 || xx >= GRID_W || yy < 0 || yy >= GRID_H) return;
       const offset = xx + yy * GRID_W - s.pos;
-      const a = [-GRID_W, 1, GRID_W, -1].indexOf(offset);
+      const a = gridOffset.indexOf(offset);
       if (a >= 0 && neighbors.includes(s.pos + offset))
         canvas
           .closest(".nm")
@@ -134,7 +143,7 @@ function board(canvas, game, showPlan) {
           const b = a.reduce((l, r) => (r.value > l.value ? r : l));
           c.fillStyle = "#7d9180";
           c.font = Math.round(cw * 0.28) + "px sans-serif";
-          c.fillText(["↑", "→", "↓", "←"][b.a], x, y);
+          c.fillText(["↑", "→", "↓", "←", "·"][b.a], x, y);
         }
       }
       const marks = [
@@ -208,7 +217,7 @@ function board(canvas, game, showPlan) {
         c.fill();
       }
     }
-    canvas.onpointerup = (e) => {
+    canvas.onclick = (e) => {
       if (game.done) return;
       const box = canvas.getBoundingClientRect(),
         x = e.clientX - box.left,
@@ -281,8 +290,57 @@ function stateText(game) {
 function brief(game) {
   const d = game.domain;
   if (d.kind === "grid")
-    return `Заберите регистратор в ${coord(d.map.target)} и вернитесь в ${coord(d.map.camp)} за 30 шагов. На броде можно сорваться. Лебёдка в ${coord(d.map.cache)} открывает мост и защищает груз.`;
-  return "Доставьте два груза за 13 дней. Числа на карте — расход топлива. При срыве перехода вы теряете день и топливо, судно остаётся в порту.";
+    return `Заберите регистратор в ${coord(d.map.target)} и вернитесь в ${coord(d.map.camp)}. В запасе ${d.days} шагов. Брод короче, но опасен. Лебёдка в ${coord(d.map.cache)} открывает мост и защищает груз.`;
+  return `Доставьте два груза. На весь рейс ${d.days} дней. Сначала возьмите груз в порту, затем отправляйтесь в пункт назначения. Числа на карте показывают расход топлива.`;
+}
+
+function conditions(game) {
+  const d = game.domain;
+  const day = d.days - game.left + 1;
+  if (game.done) return "";
+  if (d.scenario === "flood") {
+    const water = highWater(day);
+    return `<p class="nm-calendar">${water ? "Вода поднялась. Без лебёдки риск срыва от 72 до 90%." : day < 9 ? "Вода поднимется на девятом шаге." : "Вода спала. Риск снова обычный."} Паводок длится с 9-го по 16-й шаг. Ожидание стоит один шаг.</p>`;
+  }
+  if (d.scenario === "convoy") {
+    const upcoming = convoyDays.find((n) => n > day);
+    return `<p class="nm-calendar">${convoyDays.includes(day) ? "Сегодня конвой. Любой переход без риска." : upcoming ? `Следующий конвой в день ${upcoming}. С ним любой переход безопасен.` : "Все конвои ушли. Оценивайте риск каждого перехода."} Погрузка и заправка занимают по дню.</p>`;
+  }
+  return "";
+}
+
+function navigatorHint(game) {
+  if (game.done) return "";
+  const d = game.domain,
+    s = d.decode(game.state);
+  if (d.kind === "grid") {
+    if (s.box)
+      return `Груз у вас. Возвращайтесь в лагерь ${coord(d.map.camp)}.${s.key ? "" : " При срыве на броде придётся снова идти за грузом."}`;
+    return s.key
+      ? `Мост в ${coord(d.map.bridge)} открыт. Ваша цель — ${coord(d.map.target)}.`
+      : `К регистратору в ${coord(d.map.target)} можно пройти через брод ${coord(d.map.ford)} или взять лебёдку в ${coord(d.map.cache)}.`;
+  }
+  if (!s.fuel && s.port > 1)
+    return "В баке пусто. Буксир вернёт вас в Гавань, груз сохранится.";
+  if (s.hold) {
+    const c = d.contracts[s.hold - 1],
+      day = d.days - game.left + 1;
+    return `Везите груз в порт «${ports[c.to]}». ${day > c.deadline ? "Срок прошёл, оплата снижена до " + Math.floor(c.fee * 0.4) + "." : "Полный тариф до конца дня " + c.deadline + "."}`;
+  }
+  if (s.done === 3)
+    return "Оба груза сданы. Остаток смены можно потратить на портовые заказы.";
+  if (d.options(game.state).some((a) => a === 5 || a === 6))
+    return "На причале есть груз. Нажмите «Взять», иначе уйдёте с пустым трюмом.";
+  return "Трюм пуст. Заберите груз в порту отправления, указанном под картой.";
+}
+
+function itinerary(game) {
+  if (game.done) return "";
+  const path = fastestRoute(game.domain, game.state);
+  if (!path?.length) return "";
+  return `<div class="nm-plan"><h3>Успеваю ли я закончить?</h3><p>Осталось ходов — ${game.left}. Кратчайший путь без срывов занимает ${path.length}. ${path.length > game.left ? "Времени на всю задачу уже не хватит." : `Запас на задержки — ${game.left - path.length}.`}</p>
+    <p>Если повезёт, можно пройти так. ${path.map((a) => game.domain.names[a]).join(" → ")}.</p>
+    <small>Здесь учитываются снаряжение, груз и топливо. Маршрут минимизирует число действий. Погода, тариф и штрафы могут изменить лучший ход по баллам.</small></div>`;
 }
 
 function instruments(game) {
@@ -296,18 +354,31 @@ function actionHint(game, a) {
   const { domain: d, state: id, left } = game,
     s = d.decode(id);
   const risk = probFailure(d, id, a, left);
-  if (d.kind === "grid") return risk ? "Срыв " + fmt(risk * 100, 0) + "%" : "";
-  if (a < 4)
-    return (
-      "Топливо " + distances[s.port][a] + " · срыв " + fmt(risk * 100, 0) + "%"
-    );
+  if (d.kind === "grid") {
+    if (a === 4) return "−1 балл";
+    const dest = s.pos + gridOffset[a];
+    const label =
+      dest === d.map.target && !s.box
+        ? " · взять груз"
+        : dest === d.map.cache && !s.key
+          ? " · лебёдка"
+          : dest === d.map.camp && s.box
+            ? " · финиш"
+            : "";
+    return coord(dest) + label + (risk ? ` · срыв ${fmt(100 * risk, 1)}%` : "");
+  }
+  if (a < 4) {
+    const fuel = s.fuel - distances[s.port][a];
+    const delivery = s.hold && d.contracts[s.hold - 1].to === a;
+    return `Бак ${s.fuel} → ${fuel} · риск ${fmt(100 * risk, 0)}%${delivery ? " · сдача" : ""}`;
+  }
   return a === 4
     ? "Бак до 6 · −" + (s.port === 0 ? 3 : 4)
     : a === 7
       ? "+1 балл"
       : a === 8
         ? "−8 баллов"
-        : "Трюм будет занят";
+        : "−1 балл · → " + ports[d.contracts[a - 5].to];
 }
 function loggedValue(estimate) {
   if (!Number.isFinite(estimate.value)) return "нет наблюдений";
@@ -331,11 +402,11 @@ function decision(game, rec) {
         score = estimate.value,
         alt = rec.alternatives[i];
       const p = probFailure(d, rec.id, a, rec.left);
-      return `<div><b>${names[m]}</b><strong>${label(d, a)}</strong><small>${m === "contracts" ? "Шанс сдать оба груза " + fmt(100 * estimate.chance, 0) + "% · " : ""}${Number.isFinite(score) ? "Q = " + fmt(score) : "Первый допустимый ход: данных нет"} · риск срыва по карте ${fmt(100 * p, 0)}%${m === "offline" && estimate.support ? `<br>В журнале ${estimate.support} наблюдений этого хода ${estimate.pooled ? "за дни с одинаковыми условиями оплаты" : "при том же остатке времени"}.` : ""}</small><span>На этом порыве: ${eventText[alt.event]}</span></div>`;
+      return `<div><b>${names[m]}</b><strong>${label(d, a)}</strong><small>${m === "contracts" ? "Шанс сдать оба груза " + fmt(100 * estimate.chance, 0) + "% · " : ""}${Number.isFinite(score) ? "Q = " + fmt(score) : "Первый допустимый ход: данных нет"} · риск срыва по карте ${fmt(100 * p, 0)}%${m === "offline" && estimate.support ? `<br>В журнале ${estimate.support} наблюдений этого хода ${estimate.pooled ? "за дни с одинаковыми тарифами и риском" : "при том же остатке времени"}.` : ""}</small><span>На этом порыве: ${eventText[alt.event]}</span></div>`;
     })
     .join("")}</div>
   <p class="nm-gap">Цена отклонения от оптимального хода по модели: <b>${fmt(best - chosen)} балл.</b> Это разность ожидаемых итогов Q до раскрытия погоды. В конкретной попытке может повезти даже рискованному решению.</p>
-  <details><summary>Сравнить все допустимые действия</summary><div class="nm-scroll"><table><thead><tr><th>Ход</th>${game.methods.map((m) => `<th>${names[m]}</th>`).join("")}</tr></thead><tbody>${opts.map((row) => `<tr><th>${label(d, row.a)}${row.a === rec.a ? " · вы" : ""}</th>${rec.scores.map((list) => `<td>${loggedValue(list.find((x) => x.a === row.a))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>
+  <div class="nm-values"><div class="nm-scroll" tabindex="0"><table><thead><tr><th>Ход</th>${game.methods.map((m) => `<th>${names[m]}</th>`).join("")}</tr></thead><tbody>${opts.map((row) => `<tr><th>${label(d, row.a)}${row.a === rec.a ? " · вы" : ""}</th>${rec.scores.map((list) => `<td>${loggedValue(list.find((x) => x.a === row.a))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>
  </div>`;
 }
 function probFailure(d, id, a, left) {
@@ -345,7 +416,7 @@ function probFailure(d, id, a, left) {
     .reduce((n, b) => n + b.p, 0);
 }
 function bench(game, study) {
-  return `<div class="nm-scroll"><table><caption>32 отдельных потока погоды на той же карте и с теми же правилами</caption><thead><tr><th>Политика</th><th>Средний итог</th><th>Мин. … макс.</th><th>Успехи¹</th></tr></thead><tbody>${study
+  return `<div class="nm-scroll" tabindex="0"><table><caption>32 отдельных потока погоды на той же карте и с теми же правилами</caption><thead><tr><th>Политика</th><th>Средний итог</th><th>Мин. … макс.</th><th>Успехи¹</th></tr></thead><tbody>${study
     .map(
       (r) =>
         `<tr><th>${names[r.method]}</th><td>${fmt(r.mean)}</td><td>${r.min} … ${r.max}</td><td>${r.wins} / ${r.count}</td></tr>`,
@@ -370,7 +441,7 @@ function rightArrow(s) {
 function logbook(game) {
   if (!game.history.length) return "";
   const { domain: d } = game;
-  return `<details class="nm-log"><summary>Журнал и развилка · ${game.history.length}</summary><p>Откройте точку перед любым решением и попробуйте другую последовательность на той же погоде.</p><div class="nm-log-list">${game.history.map((r, i) => `<button data-nav-branch="${i}">${i + 1} · ${label(d, r.a)} <small>${r.earned > 0 ? "+" : ""}${r.earned}</small></button>`).join("")}</div></details>`;
+  return `<div class="nm-log"><p>Откройте точку перед любым решением и попробуйте другую последовательность на той же погоде.</p><div class="nm-log-list">${game.history.map((r, i) => `<button data-nav-branch="${i}">${i + 1} · ${label(d, r.a)} <small>${r.earned > 0 ? "+" : ""}${r.earned}</small></button>`).join("")}</div></div>`;
 }
 function debrief(game) {
   if (!game.done) return "";
@@ -384,7 +455,7 @@ function debrief(game) {
     index = gaps.indexOf(gap);
   return `<div class="nm-debrief"><h3>Один поток, самостоятельные маршруты</h3>${tableScores()}<p>${gap > 0.01 ? `Самая дорогая развилка — ${rightArrow(game.route)} ${index + 1}. Выбрано «${label(game.domain, game.history[index].a)}». По модели другой ход повышал ожидаемый итог на ${fmt(gap)} балл.` : "На каждом ходу вы выбирали действие с максимальным ожидаемым итогом по точной модели. Итоги на других потоках всё ещё зависят от погоды."}</p>${gap > 0.01 ? `<button data-nav-branch="${index}">Переиграть с развилки →</button>` : ""}</div>`;
   function tableScores() {
-    return `<div class="nm-scroll"><table><thead><tr><th>Маршрут</th><th>Итог</th><th>Длительность</th></tr></thead><tbody><tr><th>Вы</th><td>${game.score}</td><td>${game.history.length}</td></tr>${runs.map((r, i) => `<tr><th>${names[game.methods[i]]}</th><td>${r.score}</td><td>${r.steps}</td></tr>`).join("")}</tbody></table></div>`;
+    return `<div class="nm-scroll" tabindex="0"><table><thead><tr><th>Маршрут</th><th>Итог</th><th>Длительность</th></tr></thead><tbody><tr><th>Вы</th><td>${game.score}</td><td>${game.history.length}</td></tr>${runs.map((r, i) => `<tr><th>${names[game.methods[i]]}</th><td>${r.score}</td><td>${r.steps}</td></tr>`).join("")}</tbody></table></div>`;
   }
 }
 function conclusion(game) {
@@ -423,6 +494,74 @@ export function mountNavMission(el, route, config = {}) {
   function progress() {
     el.dispatchEvent(new Event("rl:progress"));
   }
+  function navigationPanels(d, grid, rec, playing) {
+    const panels = [];
+    if (game.done)
+      panels.push({
+        id: "result",
+        label: "Итог",
+        icon: "target",
+        html: debrief(game),
+      });
+    if (rec)
+      panels.push({
+        id: "step",
+        label: "Разбор хода",
+        icon: "compare",
+        html: decision(game, rec),
+      });
+    panels.push({
+      id: "setup",
+      label: "Условия",
+      icon: "adjust",
+      html: `<div class="mission-config"><div class="nm-lab-controls"><label>Начальное число<input data-nav-seed type="number" value="${game.seed}" min="0" max="2147483647" required></label>
+  <label>Условия<select data-nav-scenario>${Object.entries(
+    grid ? gridScenarios : seaScenarios,
+  )
+    .map(([v, name]) => `<option value="${v}">${name}</option>`)
+    .join("")}</select></label>
+   <button class="lab-main" data-nav-reset type="button">Начать заново</button></div>
+
+      ${sheet("navigation-method", "Правила и расчёты", protocol(game), { wide: true })}</div>`,
+    });
+    if (playing && (grid || d.decode(game.state).done !== 3))
+      panels.push({
+        id: "plan",
+        label: "Маршрут",
+        icon: "map",
+        html:
+          itinerary(game) +
+          (grid
+            ? `<label class="nm-check"><input type="checkbox" data-nav-map ${showPlan ? "checked" : ""}> Показать выбор планировщика на карте</label>`
+            : ""),
+      });
+    if (rec)
+      panels.push({
+        id: "log",
+        label: "История",
+        icon: "history",
+        html: logbook(game),
+      });
+    panels.push({
+      id: "benchmark",
+      label: "Сравнение",
+      icon: "series",
+      html: `<div class="nm-lab">
+      ${
+        showBench
+          ? bench(game, study) +
+            `<button type="button" class="lab-action" data-nav-export>${icon("download")}Скачать результаты JSON</button>`
+          : '<p>Каждый агент пройдёт эту карту на 32 вариантах погоды. Условия в каждой паре одинаковы.</p><button class="lab-main" data-nav-benchmark type="button">Сравнить на 32 потоках</button>'
+      }
+      </div>`,
+    });
+    return panelTabs(
+      "navigation",
+      "Работа с маршрутом",
+      panels,
+      showBench ? "benchmark" : panels[0].id,
+    );
+  }
   function render() {
     const d = game.domain,
       grid = route === "grid",
@@ -430,21 +569,17 @@ export function mountNavMission(el, route, config = {}) {
       rec = game.history.at(-1),
       opts = game.done ? [] : d.options(game.state);
     el.innerHTML = `<article class="nm"><div class="nm-intro"><div><h1>${grid ? "Доставка с перевала" : "Снабжение архипелага"}</h1><p>${brief(game)}</p></div><div class="nm-weather"><small>Ветер сейчас</small><strong>${weather(s)}</strong></div></div>
+  ${conditions(game)}
   <div class="nm-board"><div class="nm-chart"><div class="nm-scale"><span>${grid ? "Схема перевала" : "Морская карта"}</span><b>${game.done ? "Финиш" : grid ? "Шаг" : "День"} ${game.done ? game.history.length : d.days - game.left + 1} / ${d.days}</b></div>
-    <canvas aria-label="${grid ? "Карта, агент в " + coord(s.pos) : "Акватория, судно в точке " + ports[s.port]}"></canvas>${instruments(game)}</div>
+    <canvas aria-label="${grid ? "Карта, агент в " + coord(s.pos) : "Акватория, судно в точке " + ports[s.port]}"></canvas>${instruments(game)}
+    ${game.done ? "" : `<small class="nm-controls-hint">${grid ? "Нажмите на соседнюю клетку или используйте стрелки после выбора направления." : "Можно нажать на порт на карте. При срыве перехода день и топливо всё равно тратятся."}</small>`}</div>
   <div class="nm-console"><div class="nm-status">${stateText(game)
     .map(([v, k]) => `<div><small>${k}</small><strong>${v}</strong></div>`)
     .join("")}</div>
-  <h3 tabindex="-1">${game.done ? conclusion(game) : grid ? "Куда идти?" : "Как распорядиться днём?"}</h3>${game.done ? `<p>Итог <b>${game.score} балл.</b> Вернитесь на один ход или проверьте новую карту.</p>` : `<div class="nm-actions">${opts.map((a) => `<button data-nav-action="${a}" type="button">${label(d, a)}<small>${actionHint(game, a)}</small></button>`).join("")}</div>`}
-  <div class="nm-footer"><span>Счёт <b>${game.score}</b></span>${game.history.length ? '<button data-nav-rewind type="button">Шаг назад</button>' : ""}</div></div></div>
-  ${debrief(game)}
-  ${rec ? decision(game, rec) : ""}
-  ${logbook(game)}
-  <details class="nm-lab"${showBench ? " open" : ""}><summary>Лаборатория маршрутов</summary><div class="nm-lab-controls"><label>Карта / seed<input data-nav-seed type="number" value="${game.seed}" min="0" max="2147483647" required></label>
-  <label>Модель погоды<select data-nav-scenario><option value="${grid ? "calm" : "regular"}">${grid ? "Переменный ветер" : "Обычная"}</option><option value="${grid ? "squall" : "storm"}">Частые штормы</option></select></label>
-   <button data-nav-reset type="button">Начать с этими условиями</button></div>
-  <div class="nm-lab-controls">${grid && rec ? `<label class="nm-check"><input type="checkbox" data-nav-map ${showPlan ? "checked" : ""}>Политика планировщика на карте</label>` : ""}<button data-nav-benchmark type="button">Сравнить на 32 потоках</button></div>
-  ${showBench ? bench(game, study) + '<button type="button" data-nav-export>Скачать результаты JSON</button>' : ""}<details><summary>Уравнение, награды и допущения</summary>${protocol(game)}</details></details>
+  <h2 tabindex="-1">${game.done ? conclusion(game) : grid ? "Куда идти?" : "Как распорядиться днём?"}</h2>${game.done ? `<p>Итог <b>${game.score} балл.</b> Вернитесь на один ход или проверьте новую карту.</p>` : `<p class="nm-advice">${navigatorHint(game)}</p><div class="nm-actions">${opts.map((a) => `<button data-nav-action="${a}" type="button">${label(d, a)}<small>${actionHint(game, a)}</small></button>`).join("")}</div>`}
+  ${rec && !game.done ? `<p class="nm-last" role="status">${eventText[rec.b.event]} ${rec.earned > 0 ? "+" : ""}${rec.earned} балл.</p>` : ""}
+  <div class="nm-footer"><span>Счёт <b>${game.score}</b></span>${game.history.length ? `<button type="button" class="lab-tool" data-nav-rewind>${icon("undo")}Назад</button>` : ""}</div></div></div>
+  ${navigationPanels(d, grid, rec, !!opts.length)}
   </article>`;
     el.querySelector("[data-nav-scenario]").value = d.scenario;
     const canvas = el.querySelector("canvas");
@@ -458,7 +593,7 @@ export function mountNavMission(el, route, config = {}) {
       showBench = false;
       showPlan = false;
       render();
-      el.querySelector(".nm-console h3").focus({ preventScroll: true });
+      el.querySelector(".nm-console h2").focus({ preventScroll: true });
       if (game.done) emit();
       else progress();
       return;
@@ -474,7 +609,7 @@ export function mountNavMission(el, route, config = {}) {
         progress();
         showBench = showPlan = false;
         render();
-        el.querySelector(".nm-console h3").focus({ preventScroll: true });
+        el.querySelector(".nm-console h2").focus({ preventScroll: true });
         el.scrollIntoView({ block: "start" });
       }
       return;
@@ -502,7 +637,7 @@ export function mountNavMission(el, route, config = {}) {
       return;
     }
     if (b.hasAttribute("data-nav-export") && study.length) {
-      const { downloadStudy } = await import("./study-export.js?v=635aeac41e47");
+      const { downloadStudy } = await import("./study-export.js?v=f6eaa61482c8");
       downloadStudy(route, navigationStudyData(game, study));
       return;
     }
@@ -518,9 +653,31 @@ export function mountNavMission(el, route, config = {}) {
       board(el.querySelector("canvas"), game, showPlan);
     }
   };
+  el.onkeydown = (e) => {
+    if (
+      route !== "grid" ||
+      game.done ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      !e.target.closest(".nm-board")
+    )
+      return;
+    const action = ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"].indexOf(
+      e.key,
+    );
+    if (action < 0) return;
+    e.preventDefault();
+    el.querySelector(`[data-nav-action="${action}"]`)?.click();
+  };
   // The mounted section remains in the document when the user switches environment.
   if (!el._navResize) {
-    el._navResize = new ResizeObserver(() => el._navDraw?.());
+    let width = 0;
+    el._navResize = new ResizeObserver(([entry]) => {
+      if (width === entry.contentRect.width) return;
+      width = entry.contentRect.width;
+      if (width) el._navDraw?.();
+    });
     el._navResize.observe(el);
   }
   el._navDraw = () => {

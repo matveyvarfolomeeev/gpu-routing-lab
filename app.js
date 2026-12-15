@@ -1,27 +1,29 @@
-import { catalogEntries, openFirstLesson } from "./welcome.js?v=635aeac41e47";
-import { draftPrefix, matchingDraft, resumeLink } from "./drafts.mjs?v=635aeac41e47";
-import { mountNavMission } from "./nav-missions.js?v=635aeac41e47";
-import { mountUncertaintyMission } from "./uncertainty-missions.js?v=635aeac41e47";
+import { sheet, icon, paintRange } from "./ui.js?v=f6eaa61482c8";
+import { catalogEntries, openFirstLesson } from "./welcome.js?v=f6eaa61482c8";
+import { paths, trialFor, passedTrial } from "./mission-paths.mjs?v=f6eaa61482c8";
+import { draftPrefix, matchingDraft, resumeLink } from "./drafts.mjs?v=f6eaa61482c8";
+import { mountNavMission } from "./nav-missions.js?v=f6eaa61482c8";
+import { mountUncertaintyMission } from "./uncertainty-missions.js?v=f6eaa61482c8";
 import {
   missions,
   readLocation,
   linkTo,
   challengeLink,
-} from "./experiment-record.mjs?v=635aeac41e47";
+} from "./experiment-record.mjs?v=f6eaa61482c8";
 import {
   challengeNotice,
   predictionBox,
   showReceipt,
   renderJournal,
   readStored,
-} from "./notebook.js?v=635aeac41e47";
-import references from "./reference-runs.mjs?v=635aeac41e47";
-import { initEpisodeGame } from "./episode-game.js?v=635aeac41e47";
-import { initWorld } from "./worlds.js?v=635aeac41e47";
-import { initGpuGame } from "./gpu-game.js?v=635aeac41e47";
-import { environmentPage } from "./environment-page.js?v=635aeac41e47";
-import { course } from "./lesson.js?v=635aeac41e47";
-import { request, closeSession } from "./transport.js?v=635aeac41e47";
+} from "./notebook.js?v=f6eaa61482c8";
+import references from "./reference-runs.mjs?v=f6eaa61482c8";
+import { initEpisodeGame } from "./episode-game.js?v=f6eaa61482c8";
+import { initWorld } from "./worlds.js?v=f6eaa61482c8";
+import { initGpuGame } from "./gpu-game.js?v=f6eaa61482c8";
+import { environmentPage } from "./environment-page.js?v=f6eaa61482c8";
+import { course } from "./lesson.js?v=f6eaa61482c8";
+import { request, closeSession } from "./transport.js?v=f6eaa61482c8";
 const $ = (id) => document.getElementById(id),
   num = (id) => Number($(id).value);
 const names = {
@@ -75,7 +77,19 @@ function config() {
       "beta",
       "step",
       "multiplier",
-    ].map((k) => [k, ["family", "source"].includes(k) ? $(k).value : num(k)]),
+    ].map((k) => {
+      const field = $(k);
+      if (k === "family" || k === "source") return [k, field.value];
+      // An unfinished edit to a hidden PPO field must not affect a Q run.
+      if (
+        field.type === "number" &&
+        field.closest("label").hidden &&
+        inputIssue(field)
+      ) {
+        return [k, Number(field.defaultValue)];
+      }
+      return [k, num(k)];
+    }),
   );
 }
 function policies() {
@@ -91,9 +105,10 @@ function duelContext() {
       k === "fixed" ? `фиксированный батч ${num("fixed")}` : names[k],
     ),
   );
-  $("duel-context").textContent = policiesText
-    ? `Сравните ${policiesText} на одном потоке запросов. У каждого запроса ${fmt(num("deadline"))} мс на ответ.`
-    : "Выберите две стратегии сравнения в настройках ниже.";
+  $("duel-context").textContent =
+    policies().length >= 2
+      ? `Сравните ${policiesText} на одном потоке запросов. У каждого запроса ${fmt(num("deadline"))} мс на ответ.`
+      : "Отметьте хотя бы две стратегии ниже. Они получат один и тот же поток запросов.";
 }
 function runName(key, r) {
   return r.label || names[key];
@@ -129,9 +144,69 @@ function ready() {
     busy || loop || f === "q" || $("source").value === "checkpoint";
   for (const id of ["step", "multiplier"])
     $(id).disabled = busy || loop || f !== "ppo";
+  for (const id of ["step", "multiplier"])
+    $(id).closest("label").hidden = f !== "ppo";
+  $("width").closest("label").hidden = f === "q";
+  $("eta").closest("label").hidden = $("penalty-pair").hidden = f === "ppo";
 }
-async function job(fn) {
+function inputIssue(field) {
+  const value = field.valueAsNumber;
+  if (!Number.isFinite(value)) return "Введите число.";
+  if (value < Number(field.min) || value > Number(field.max))
+    return `Допустимо от ${fmt(field.min, 4)} до ${fmt(field.max, 4)}.`;
+  if (field.id === "seed" && !Number.isInteger(value))
+    return "Начальное число должно быть целым.";
+  return "";
+}
+
+function showInputIssue(field, text) {
+  const id = field.id + "-issue";
+  if (!text) {
+    field.removeAttribute("aria-invalid");
+    field.removeAttribute("aria-describedby");
+    $(id)?.remove();
+    return;
+  }
+  const note = $(id) ?? document.createElement("small");
+  note.className = "gpu-field-error";
+  note.id = id;
+  note.textContent = text;
+  field.setAttribute("aria-invalid", "true");
+  field.setAttribute("aria-describedby", id);
+  if (!note.isConnected) field.after(note);
+}
+const numericFields = [
+  ...document.querySelectorAll(
+    "#traffic-options input[type=number],#gpu-train input[type=number]",
+  ),
+];
+for (const field of numericFields)
+  field.addEventListener("input", () => {
+    if (field.hasAttribute("aria-invalid"))
+      showInputIssue(field, inputIssue(field));
+  });
+
+function checkInputs(pair) {
+  for (const field of numericFields) {
+    if (field.closest("[hidden]") || (field.id === "altEta" && !pair)) continue;
+    const issue = inputIssue(field);
+    showInputIssue(field, issue);
+    if (issue) {
+      field.scrollIntoView({ block: "center" });
+      field.focus({ preventScroll: true });
+      return false;
+    }
+  }
+  return true;
+}
+
+async function job(fn, pair = false) {
   if (busy) return;
+  if (!checkInputs(pair)) {
+    loop = false;
+    ready();
+    return;
+  }
   busy = true;
   ready();
   message("Вычисление…");
@@ -140,6 +215,7 @@ async function job(fn) {
     message("Готово.");
   } catch (e) {
     message(e.message, true);
+    $("status").scrollIntoView({ block: "nearest" });
     loop = false;
   } finally {
     busy = false;
@@ -147,7 +223,7 @@ async function job(fn) {
   }
 }
 function table(headers, rows) {
-  return `<div class="scroll"><table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  return `<div class="scroll" tabindex="0"><table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function setup(canvas) {
   const w = Math.max(1, canvas.getBoundingClientRect().width),
@@ -202,6 +278,7 @@ function resetOutputs() {
     );
   duelContext();
   editor();
+  sampleReward();
 }
 function preset() {
   const p = $("preset").value;
@@ -292,10 +369,9 @@ for (const k of ["duration", "seed", "deadline", "limit", "group"])
   $(k).onchange = resetOutputs;
 $("risk").onclick = () =>
   job(async () => {
-    $("traffic-options").open = true;
     const d = await api("risk");
     $("riskout").innerHTML =
-      `<h3>Риск блокировки в начале интервала</h3><p>${d.group > 1 ? "Групповые приходы · частота в симуляции" : "Пуассоновские приходы · интеграл интенсивности по опасному окну"}. Чем темнее ячейка, тем выше риск.</p><table class="heat">${d.heat.map((row, i) => `<tr><th>${actions[i + 1]}</th>${row.map((v, j) => `<td title="${fmt((j * num("duration")) / rates.length, 3)} с · ${pct(v)}" style="background:rgb(${Math.round(237 - 160 * v)},${Math.round(242 - 156 * v)},${Math.round(255 - 110 * v)})"></td>`).join("")}</tr>`).join("")}</table>` +
+      `<h2>Риск блокировки в начале интервала</h2><p>${d.group > 1 ? "Групповые приходы · частота в симуляции" : "Пуассоновские приходы · интеграл интенсивности по опасному окну"}. Чем темнее ячейка, тем выше риск.</p><table class="heat">${d.heat.map((row, i) => `<tr><th>${actions[i + 1]}</th>${row.map((v, j) => `<td title="${fmt((j * num("duration")) / rates.length, 3)} с · ${pct(v)}" style="background:rgb(${Math.round(237 - 160 * v)},${Math.round(242 - 156 * v)},${Math.round(255 - 110 * v)})"></td>`).join("")}</tr>`).join("")}</table>` +
       table(
         [
           "Батч",
@@ -429,7 +505,6 @@ function show(data) {
       const box = el.getBoundingClientRect();
       $("inspect").value = el.dataset.k;
       stop();
-      $("gpu-inspector").open = true;
       if (e.detail)
         stamp = Math.max(
           0,
@@ -491,6 +566,7 @@ function explainDecision(d) {
 function render() {
   if (!Object.keys(runs).length) return;
   $("time").value = (stamp / length) * 1000;
+  paintRange($("time"));
   $("clock").textContent = fmt(stamp * 1000, 1) + " мс";
   for (const el of document.querySelectorAll(".lane")) {
     const r = runs[el.dataset.k];
@@ -542,7 +618,7 @@ function render() {
     (d.V_cost !== undefined
       ? `<p>V награды ${fmt(d.V_reward, 3)} · V стоимости ${fmt(d.V_cost, 3)} · множитель ${fmt(d.multiplier, 4)}</p>`
       : "") +
-    `<details><summary>Наблюдение агента · 17 признаков</summary>${[
+    `<div class="agent-observation"><h3>Наблюдение агента · 17 признаков</h3>${[
       "Частота 10/50/150/1000 мс",
       "Загрузка 10/50/150/1000 мс",
       "Интервал, остаток батча, длина перехода, просрочки, уведомление",
@@ -557,7 +633,7 @@ function render() {
             .map((v) => fmt(v, 3))
             .join(" / "),
       )
-      .join("<br>")}</details>`;
+      .join("<br>")}</div>`;
   const ar = r.archive || [];
   if ($("archive").dataset.key !== $("inspect").value + ":" + ar.length) {
     $("archive").dataset.key = $("inspect").value + ":" + ar.length;
@@ -634,7 +710,6 @@ $("run").onclick = () =>
   });
 $("evaluate").onclick = () =>
   job(async () => {
-    $("policy-options").open = true;
     const result = await api("evaluate", selectBody());
     const range = (v, f) => v.map((x) => f(x)).join(" / ");
     $("ranges").innerHTML =
@@ -736,10 +811,10 @@ function learning() {
   const p = predictions[0],
     stats = p.benchmark;
   const cv = validation[0].find((x) => x.decisions === p.target);
-  const rate = p.points.examples_per_hour,
-    advanced = $("forecast-method")?.open;
+  const rate = p.points.examples_per_hour;
   $("pilot").innerHTML =
-    `<h3>${p.prefix ? "Прогноз из первых 96 решений" : "Прогноз до первого обновления"} → ${p.target}</h3><div class="forecast-key"><strong>${speed(rate.value)} <small>млн примеров/ч</small></strong><p>Ожидаемая скорость фонового обучения к бюджету ${p.target} решений. Диапазон модели: ${speed(rate.low)}–${speed(rate.high)} млн/ч. ${cv ? "Фактическая скорость: " + speed(cv.examples_per_hour) + " млн/ч." : "После обучения здесь появится фактическая скорость."}</p></div><details id="forecast-method" ${advanced ? "open" : ""}><summary>Все метрики, диапазоны и точность прогноза</summary>` +
+    `<h3>${p.prefix ? "Прогноз из первых 96 решений" : "Прогноз до первого обновления"} → ${p.target}</h3><div class="forecast-key"><strong>${speed(rate.value)} <small>млн примеров/ч</small></strong><p>Ожидаемая скорость фонового обучения к бюджету ${p.target} решений. Диапазон модели: ${speed(rate.low)}–${speed(rate.high)} млн/ч. ${cv ? "Фактическая скорость: " + speed(cv.examples_per_hour) + " млн/ч." : "После обучения здесь появится фактическая скорость."}</p></div>`;
+  let diagnostics =
     table(
       [
         "Метрика",
@@ -770,27 +845,31 @@ function learning() {
         ];
       }),
     ) +
-    `<p>Проверка на ${stats.heldout} целиком отложенных конфигурациях. Золотая отметка на графиках — прогноз и диапазон. Сбор: ${stats.full_runs} полных обучений, ${fmt(stats.collection_decisions)} решений, ${fmt(stats.collection_seconds, 1)} с. При отсеве ниже 4 млн/ч можно было пропустить ${stats.skipped} окончаний, ошибочных отсевов ${stats.false_skips}, экономия ${stats.saved_decisions} решений.</p><small>Диапазоны оценены на калибровочных конфигурациях короткого протокола Tesla T4. В корпусе — старты с нуля, окна 0,3 с, одиночные приходы, D = 12 мс, q = 1%. Для других условий, чекпойнтов и адаптации покрытие неизвестно.</small></details>`;
+    `<p>Проверка на ${stats.heldout} целиком отложенных конфигурациях. Золотая отметка на графиках — прогноз и диапазон. Сбор: ${stats.full_runs} полных обучений, ${fmt(stats.collection_decisions)} решений, ${fmt(stats.collection_seconds, 1)} с. При отсеве ниже 4 млн/ч можно было пропустить ${stats.skipped} окончаний, ошибочных отсевов ${stats.false_skips}, экономия ${stats.saved_decisions} решений.</p><small>Диапазоны оценены на калибровочных конфигурациях короткого протокола Tesla T4. В корпусе — старты с нуля, окна 0,3 с, одиночные приходы, D = 12 мс, q = 1%. Для других условий, чекпойнтов и адаптации покрытие неизвестно.</small>`;
   if (prior && p.prefix) {
-    $("pilot").insertAdjacentHTML(
-      "beforeend",
-      "<details><summary>Прогноз, зафиксированный до первого обновления</summary>" +
-        table(
-          ["Метрика", "До обучения", "После пилота", "Факт"],
-          [
-            ["examples_per_hour", "Млн примеров/ч", speed],
-            ["passed", "В лимите", pct],
-            ["waits", "Ожидания", pct],
-          ].map(([k, l, f]) => [
-            l,
-            f(prior.points[k].value),
-            f(p.points[k].value),
-            cv ? f(cv[k]) : "—",
-          ]),
-        ) +
-        "</details>",
-    );
+    diagnostics +=
+      "<h3>Прогноз до первого обновления</h3>" +
+      table(
+        ["Метрика", "До обучения", "После пилота", "Факт"],
+        [
+          ["examples_per_hour", "Млн примеров/ч", speed],
+          ["passed", "В лимите", pct],
+          ["waits", "Ожидания", pct],
+        ].map(([k, l, f]) => [
+          l,
+          f(prior.points[k].value),
+          f(p.points[k].value),
+          cv ? f(cv[k]) : "—",
+        ]),
+      );
   }
+  $("pilot").insertAdjacentHTML(
+    "beforeend",
+    sheet("forecast-method", "Проверить точность прогноза", diagnostics, {
+      symbol: "series",
+      wide: true,
+    }),
+  );
 }
 async function refreshPrediction() {
   predictions = [
@@ -827,7 +906,7 @@ async function start(pair) {
   predictions = [];
   trained = null;
   show(null);
-  $("train").dataset.live = "true";
+  $("gpu-train").dataset.live = "true";
   $("start").textContent = "Начать заново";
   stageConfig = JSON.stringify(config());
   await refreshPrediction();
@@ -860,7 +939,7 @@ async function advance() {
   if (validation[0].at(-1).decisions >= target) loop = false;
 }
 $("start").onclick = () => job(() => start(false));
-$("pair").onclick = () => job(() => start(true));
+$("pair").onclick = () => job(() => start(true), true);
 $("next").onclick = () => job(advance);
 $("auto").onclick = async () => {
   loop = true;
@@ -888,10 +967,71 @@ $("adapt").onclick = () =>
     await refreshPrediction();
     learning();
   });
+// This is one closed one-second window. Sum the undiscounted step signals
+// according to Environment.step and _close_seconds, with a fixed 64 examples.
+function sampleReward() {
+  const { family, alpha, beta, eta, multiplier } = config();
+  const allowed = num("limit");
+  if (
+    numericFields.some(
+      (field) =>
+        field.id !== "altEta" &&
+        !field.closest("label").hidden &&
+        inputIssue(field),
+    )
+  ) {
+    $("flow-note").textContent =
+      "Проверьте параметры потока и награды перед запуском.";
+    $("reward-sample").textContent =
+      "Пример появится, когда поля будут заполнены.";
+    return;
+  }
+  $("flow-note").textContent =
+    `${$("preset").selectedOptions[0].textContent} · ${fmt(num("duration"))} с · дедлайн ${fmt(num("deadline"))} мс · лимит ${fmt(allowed)}%`;
+  const late = 2,
+    excess = Math.max(0, late - Math.floor(allowed));
+  const cost = late - allowed + beta * excess;
+  const ppo = family === "ppo";
+  const terms = [
+    ["Награда", alpha],
+    ["Цена опозданий", cost],
+    ppo
+      ? ["Множитель в начале", multiplier]
+      : ["После штрафа", alpha - eta * cost],
+  ];
+  $("reward-sample").innerHTML =
+    `<dl>${terms.map(([label, value]) => `<div><dt>${label}</dt><dd>${fmt(value, 4)}</dd></div>`).join("")}</dl>
+    <p>Сверх лимита — ${excess} из 100. ${ppo ? "PPO учится прогнозировать награду и цену отдельно. При росте средней цены растёт вес штрафа." : `Из награды вычитаем цену с учётом η. Получается ${fmt(alpha, 4)} − ${fmt(eta, 4)} × (${fmt(cost, 4)}) = ${fmt(alpha - eta * cost, 4)}.`}</p>`;
+}
+$("gpu-reward-info").innerHTML = sheet(
+  "reward-equation",
+  "Откуда эти числа",
+  `
+  <p>За каждые 64 учебных примера агент получает α единиц награды. Если за ход завершено ΔB примеров, то r = α × ΔB / 64.</p>
+  <p>Цена за ход равна числу опозданий минус допустимая доля q от числа ответов. В конце каждой секунды добавляем β за каждое опоздание сверх целого числа разрешённых. Если лимит 1%, то q = 0,01.</p>
+  <p class="formula">c = ΔL − q × ΔN + β × Σ max(0, Lw − ⌊qNw⌋)</p>
+  <p>Здесь ΔL и ΔN — опоздания и ответы за ход. Lw и Nw считаем за каждое закрывшееся окно. Когда опозданий меньше разрешённого, цена может быть отрицательной.</p>
+  <p>Для Q-learning и Double DQN сигнал равен r − η × c. В этой версии PPO есть две оценки преимущества, по награде и по цене. Из первой вычитаем вторую с множителем λ. После обновления λ меняется на шаг множителя, умноженный на среднюю цену. Ниже нуля он не опускается.</p>
+  <p>В примере суммируем награды и цены без дисконтирования за одну секунду. Фактический результат зависит от траектории агента.</p>`,
+  { symbol: "science", title: "Как считается сигнал обучения" },
+);
+$("jump-to-flow").innerHTML = icon("adjust") + "Изменить поток";
+$("jump-to-flow").onclick = () => {
+  const section = $("traffic-options");
+  section.scrollIntoView({ block: "start" });
+  section.querySelector("h2").focus({ preventScroll: true });
+};
+$("back-to-training").onclick = () => {
+  $("gpu-train").scrollIntoView({ block: "start" });
+  $("family").focus({ preventScroll: true });
+};
+$("training-options").addEventListener("input", sampleReward);
+$("limit").addEventListener("input", sampleReward);
 $("family").onchange = () => {
   $("eta").value = $("family").value === "q" ? 16 : 4;
   $("altEta").value = $("family").value === "q" ? 4 : 16;
   ready();
+  sampleReward();
 };
 $("source").onchange = () => {
   if ($("source").value === "checkpoint") $("width").value = "64";
@@ -975,7 +1115,14 @@ document.addEventListener("click", (event) => {
 });
 function prepareMission(route, host, protocol, options, openFresh, mount) {
   let active = experiments.get(route);
-  if (active && (!openFresh || (!options && !active.challenge))) return;
+  if (
+    active &&
+    (!openFresh ||
+      (!options &&
+        !active.challenge &&
+        !trialFor(route, active.node.rlSnapshot?.())))
+  )
+    return;
   // A new host also releases event handlers belonging to the previous replay.
   active?.receipt.remove();
   const node = host.cloneNode(false);
@@ -997,11 +1144,33 @@ function prepareMission(route, host, protocol, options, openFresh, mount) {
     opponent,
     (saved) => rememberPosition(resumeLink(route, saved)),
   );
+  const forecast =
+    route === "lab"
+      ? $("gpu-forecast-slot")
+      : protocol.closest(".sandbox").querySelector("[data-forecast-slot]");
+  forecast.replaceChildren(protocol.querySelector("[data-open-sheet]"));
   const match = opponent
     ? challengeNotice(protocol, route, opponent, request)
     : null;
   const receipt = protocol.querySelector(".mission-receipt");
   node.before(receipt);
+  const task = document.createElement("div");
+  task.className = "trial-brief";
+  protocol.prepend(task);
+  function displayTrial(state, run = null) {
+    const trial = trialFor(route, state);
+    task.hidden = !trial;
+    if (!trial) return;
+    const label = run
+      ? passedTrial(run)
+        ? "Цель достигнута"
+        : "Цель не достигнута"
+      : trial.title;
+    task.innerHTML = `<div><b>${label}</b> · ${trial.goal}</div><a href="#experiments?track=hard">Все испытания</a>`;
+    if (run && task.getClientRects().length)
+      task.scrollIntoView({ block: "nearest" });
+  }
+  displayTrial(options);
   active = { node, receipt, challenge: !!match };
   experiments.set(route, active);
   function rememberPosition(fragment) {
@@ -1010,18 +1179,19 @@ function prepareMission(route, host, protocol, options, openFresh, mount) {
     displayedHash = activeHash();
     lastNavigation = location.href;
   }
-  node.addEventListener("rl:progress", () => {
+  node.addEventListener("rl:progress", (event) => {
     if (!node.isConnected) return;
     receipt.replaceChildren();
     const state = node.rlSnapshot();
-    const draft = controller.progress();
+    displayTrial(state);
+    const draft = controller.progress(event.detail?.previewOnly);
     const challenge =
       opponent?.seed === state.seed && opponent.scenario === state.scenario;
     rememberPosition(
       draft
         ? resumeLink(route, draft)
         : challenge
-          ? challengeLink(route, opponent)
+          ? challengeLink(route, opponent, state.actions)
           : linkTo(route, state),
     );
     match?.update(state);
@@ -1031,6 +1201,7 @@ function prepareMission(route, host, protocol, options, openFresh, mount) {
     const run = controller.result(event.detail);
     rememberPosition(linkTo(route, run));
     showReceipt(receipt, run);
+    displayTrial(run, run);
     if (match) void match.finish(run);
   });
   mount(node, options ?? {});
@@ -1049,35 +1220,81 @@ function showCatalog() {
   const finished = new Set(runs.map((r) => r.route));
   const entries = catalogEntries();
   const pending = entries.filter(({ draft }) => draft).length;
-  const contest = $("challenge-mode").checked;
-  $("mission-progress").textContent = contest
-    ? "Начните с чистого листа на тех же условиях, что и автор готовой партии. На финише вы увидите счёт и первое расхождение ходов. Новая попытка заменит черновик этой миссии."
-    : pending || finished.size
-      ? `Завершено миссий — ${finished.size} из ${entries.length}. ${pending ? "В процессе — " + pending + ". Продолжите с сохранённого хода." : "Результаты и развилки доступны в журнале."}`
-      : "Начните с радиорубки или выберите другую задачу. После первого хода вы сможете продолжить с этого места в том же браузере.";
+  const mode = new URLSearchParams(location.hash.split("?")[1]).get("track");
+  const hard = mode === "hard",
+    intro = mode === "intro";
+  const track = hard ? "hard" : intro ? "intro" : "main";
+  for (const a of document.querySelectorAll(".catalog-tracks a"))
+    a.setAttribute(
+      "aria-current",
+      a.dataset.track === track ? "page" : "false",
+    );
+  $("challenge-mode").parentElement.hidden = hard || intro;
+  const contest = !hard && !intro && $("challenge-mode").checked;
+  const passed = new Set(runs.filter(passedTrial).map((r) => r.route));
+  $("mission-progress").textContent = intro
+    ? "Начните с короткой задачи. После хода вы увидите, что выбрал бы агент и почему."
+    : hard
+      ? `Выполнено целей — ${passed.size} из ${entries.length}. Во всех попытках условия одинаковые. Новый ход заменяет черновик выбранной миссии.`
+      : contest
+        ? "Начните с чистого листа на тех же условиях, что и автор готовой партии. На финише вы увидите счёт и первое расхождение ходов. Новая попытка заменит черновик этой миссии."
+        : pending || finished.size
+          ? `Завершено миссий — ${finished.size} из ${entries.length}. ${pending ? "В процессе — " + pending + ". Продолжите с сохранённого хода." : "Результаты и развилки доступны в журнале."}`
+          : "Начните с радиорубки или выберите другую задачу. После первого хода вы сможете продолжить с этого места в том же браузере.";
   for (const { item, route, draft } of entries) {
     item.dataset.route = route;
     delete item.dataset.openMission;
-    const href = contest
-      ? challengeLink(route, references[route].b)
-      : draft
-        ? resumeLink(route, draft)
-        : "#" + route;
+    const path = paths[route];
+    const resume = hard ? trialFor(route, draft) && draft : draft;
+    const href = intro
+      ? "#" + path.basic
+      : contest
+        ? challengeLink(route, references[route].b)
+        : resume
+          ? resumeLink(route, resume)
+          : hard
+            ? linkTo(route, path)
+            : "#" + route;
     item.setAttribute("href", href);
     const column = item.querySelector("div");
+    const title = column.querySelector("h2");
+    const summary = item.querySelector("p");
+    const method = item.querySelector(".catalog-method");
+    for (const element of [title, summary, method])
+      element.dataset.original ??= element.textContent.trim();
+    title.textContent = intro
+      ? path.lesson
+      : hard
+        ? path.title
+        : title.dataset.original;
+    summary.textContent = intro
+      ? path.intro
+      : hard
+        ? path.rule
+        : summary.dataset.original;
+    method.textContent = hard
+      ? path.goal
+      : intro
+        ? "Затем — " + title.dataset.original
+        : method.dataset.original;
     column.querySelector(".mission-state")?.remove();
     const completed = runs.find((r) => r.route === route);
-    if (!contest && !draft && !completed) continue;
+    if (intro || (!hard && !contest && !draft && !completed)) continue;
     const note = document.createElement("span");
     note.className = "mission-state";
-    note.textContent = contest
-      ? "Принять вызов"
-      : draft
-        ? `Продолжить · ход ${draft.actions.length + 1}`
-        : "Пройдено · " +
-          fmt(completed.metrics[0].value) +
-          " " +
-          completed.metrics[0].unit;
+    note.textContent =
+      hard && passed.has(route)
+        ? "Цель достигнута"
+        : contest
+          ? "Принять вызов"
+          : resume
+            ? `Продолжить · ход ${resume.actions.length + 1}`
+            : hard
+              ? "Начать испытание"
+              : "Пройдено · " +
+                fmt(completed.metrics[0].value) +
+                " " +
+                completed.metrics[0].unit;
     column.append(note);
   }
 }
@@ -1089,8 +1306,8 @@ function showGpuMode(next, options, openFresh) {
   document.body.dataset.tab = tab;
   for (const btn of document.querySelectorAll("#lab [data-tab]"))
     btn.setAttribute("aria-pressed", String(btn.dataset.tab === tab));
-  $("compare").hidden = tab !== "compare";
-  $("train").hidden = tab !== "train";
+  $("gpu-compare").hidden = tab !== "compare";
+  $("gpu-train").hidden = tab !== "train";
   $("gpu-game").hidden = tab !== "game";
   $("episode-game").hidden = tab !== "episode";
   $("traffic-options").hidden = tab === "game" || tab === "episode";
@@ -1098,7 +1315,7 @@ function showGpuMode(next, options, openFresh) {
   [$("gpu-heading").textContent, $("gpu-intro").textContent] = modeIntro[tab];
   if (changed)
     show(tab === "compare" ? compared : tab === "train" ? trained : null);
-  $("gpu-protocol").hidden = tab !== "episode";
+  $("gpu-protocol").hidden = $("gpu-forecast-slot").hidden = tab !== "episode";
   if (tab === "episode")
     prepareMission(
       "lab",
@@ -1109,7 +1326,10 @@ function showGpuMode(next, options, openFresh) {
       initEpisodeGame,
     );
   if (tab === "game") initGpuGame($("gpu-game"));
-  if (tab === "train") learning();
+  if (tab === "train") {
+    sampleReward();
+    learning();
+  }
   if (tab === "compare") editor();
 }
 for (const btn of document.querySelectorAll("#lab [data-tab]")) {
@@ -1119,12 +1339,6 @@ for (const btn of document.querySelectorAll("#lab [data-tab]")) {
     );
   };
 }
-$("gpu-inspector").addEventListener("toggle", () => {
-  if ($("gpu-inspector").open) {
-    $("archive").dataset.key = "";
-    render();
-  }
-});
 window.addEventListener("resize", () => {
   editor();
   render();
@@ -1177,7 +1391,7 @@ function screen() {
     if (section.hidden) continue;
     if (!section.dataset.built) {
       section.dataset.built = "true";
-      section.innerHTML = `<div class="lesson-waypoint" hidden></div><div class="mission-switch"><a href="#experiments">← Все миссии</a><div><a href="#${name}" data-advanced>Исследование</a><a href="#${name}-basics" data-basic-link>Учебный пример</a></div></div>
+      section.innerHTML = `<div class="lesson-waypoint" hidden></div><div class="mission-switch"><span data-forecast-slot></span><div><a href="#${name}" data-advanced>Исследование</a><a href="#${name}-basics" data-basic-link>Учебный пример</a></div></div>
         <div data-protocol></div><div id="mission-${name}"></div><div class="foundation" data-foundation></div>`;
     }
     const rail = section.querySelector(".lesson-waypoint");
@@ -1193,6 +1407,7 @@ function screen() {
       base = section.querySelector("[data-foundation]"),
       protocol = section.querySelector("[data-protocol]");
     mission.hidden = protocol.hidden = basic;
+    section.querySelector("[data-forecast-slot]").hidden = basic;
     base.hidden = !basic;
     section
       .querySelector("[data-advanced]")
@@ -1275,7 +1490,6 @@ course(async (family, value) => {
     $("preset").value = "peak";
     preset();
     if (family === "fixed") {
-      $("traffic-options").open = true;
       await $("risk").onclick();
       $("riskout").scrollIntoView({ block: "center" });
     } else {
@@ -1291,6 +1505,7 @@ course(async (family, value) => {
   if (family === "q") {
     $("eta").value = value;
     $("altEta").value = value === 0 ? 4 : 0;
+    sampleReward();
   }
   await job(async () => {
     await start(family === "q");
@@ -1303,7 +1518,6 @@ course(async (family, value) => {
       (d) => d.updates_after > d.updates,
     );
     if (firstUpdate) stamp = firstUpdate.t;
-    $("gpu-inspector").open = true;
     render();
     $("gpu-inspector").scrollIntoView({ block: "start" });
   });
@@ -1326,7 +1540,8 @@ function navigate() {
       : document.querySelector(
           "#link-error,#welcome:not([hidden]),#journal:not([hidden]),#method:not([hidden]),#hub:not([hidden]),#school:not([hidden]),#lab:not([hidden]),.sandbox:not([hidden])",
         );
-  const heading = destination?.querySelector("h1,h2");
+  const heading =
+    destination?.querySelector("h1") ?? destination?.querySelector("h2");
   if (heading && !document.activeElement?.matches("[data-tab]")) {
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });

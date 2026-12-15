@@ -1,13 +1,13 @@
 @font-face {
   font-family: "Golos";
-  src: url("./GolosText.woff2?v=635aeac41e47") format("woff2");
+  src: url("./GolosText.woff2?v=f6eaa61482c8") format("woff2");
   font-style: normal;
   font-weight: 400 900;
   font-display: swap;
 }
 @font-face {
   font-family: "Lab Lora";
-  src: url("./Lora-Italic.woff2?v=635aeac41e47") format("woff2");
+  src: url("./Lora-Italic.woff2?v=f6eaa61482c8") format("woff2");
   font-style: italic;
   font-weight: 400 700;
   font-display: swap;
@@ -107,7 +107,7 @@ select {
 .sandbox .ex-heading h1,
 #lab .gpu-head h1,
 #lab .gpu-lead h2,
-#lab #train > h2,
+#lab #gpu-train > h2,
 #lab #comparison-story > h2,
 #lab .gpu-timeline h2 {
   font-family: var(--display);
@@ -151,6 +151,9 @@ select {
 }
 .author-links a,
 .author-links button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
   color: #284b39;
   font: 500 0.84rem/1.5 var(--body);
   text-underline-offset: 4px;
@@ -175,30 +178,6 @@ select {
   padding: 5px 10px;
   border-radius: 4px;
 }
-body[data-tab="episode"] #lab {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-content: start;
-  align-items: center;
-}
-body[data-tab="episode"] #lab .gpu-head {
-  margin: 8px 0 16px;
-}
-body[data-tab="episode"] #gpu-heading {
-  font: 500 clamp(23px, 2.1vw, 32px) / 1.16 var(--display);
-  letter-spacing: -0.04em;
-  margin: 8px 0 0;
-}
-body[data-tab="episode"] #gpu-intro {
-  display: none;
-}
-body[data-tab="episode"] #lab .gpu-tabs {
-  grid-column: 2;
-  margin: 8px 0;
-}
-body[data-tab="episode"] #episode-game {
-  grid-column: 1/-1;
-}
 @media (max-width: 720px) {
   .author-footer {
     padding: 22px 18px;
@@ -217,21 +196,6 @@ body[data-tab="episode"] #episode-game {
   }
 }
 @media (max-width: 620px) {
-  body[data-tab="episode"] #lab {
-    display: block;
-  }
-  body[data-tab="episode"] #lab .gpu-head {
-    margin: 10px 0;
-  }
-  body[data-tab="episode"] #lab .gpu-head > div {
-    display: flex;
-    gap: 12px;
-    align-items: baseline;
-  }
-  body[data-tab="episode"] #gpu-heading {
-    margin: 0;
-    font-size: 21px;
-  }
   #lab nav.gpu-tabs {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -262,6 +226,14 @@ body.learning-first .author-footer {
   font: 550 0.82rem/1.5 var(--body);
   margin: 7px 0 15px;
 }
+
+#course-link,
+#school .story-top a,
+#episode-game .ep-study-link {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+}
 #opening-status {
   max-width: 72ch;
   margin: 1.5rem auto;
@@ -281,7 +253,7 @@ body.learning-first .author-footer {
   border-top: 0;
   padding: clamp(22px, 4vw, 55px) 0;
 }
-.method-footer {
+.author-links .method-footer {
   display: none;
 }
 .mast-subject {
@@ -291,11 +263,11 @@ body.learning-first .author-footer {
   font-size: 13px;
   color: #536157;
 }
-.masthead .page-links {
+header.masthead .page-links {
   display: flex;
   align-items: center;
 }
-header.masthead .language-link {
+header.masthead .page-links a.language-link {
   color: #854326;
   font-weight: 600;
 }
@@ -311,26 +283,33 @@ header.masthead .language-link {
   display: none;
 }
 #llm-invite {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
   margin: 0 auto;
   width: min(1200px, 90%);
-  background: #e7ebdf;
-  border-radius: 14px;
 }
 #llm-invite a {
+  background: #e7ebdf;
+  border-radius: 14px;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr;
   align-items: center;
-  gap: clamp(18px, 3vw, 40px);
+  gap: clamp(15px, 2vw, 28px);
   text-decoration: none;
   color: #1c3c2d;
-  padding: 18px clamp(20px, 3vw, 42px);
+  padding: clamp(18px, 2vw, 28px);
+}
+#llm-invite a.ll-studio-link {
+  background: #f2e5d6;
+  color: #69391f;
 }
 #llm-invite img {
-  width: clamp(115px, 11vw, 165px);
+  width: clamp(90px, 10.5vw, 154px);
   height: auto;
 }
 #llm-invite h2 {
-  font: 510 clamp(24px, 2.25vw, 34px) / 1.2 var(--display);
+  font: 510 clamp(22px, 2vw, 29px) / 1.2 var(--display);
   letter-spacing: -0.03em;
 }
 #llm-invite p {
@@ -340,6 +319,7 @@ header.masthead .language-link {
   margin-top: 6px;
 }
 #llm-invite strong {
+  margin-top: 12px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -385,32 +365,31 @@ header.masthead .language-link {
   height: 55px;
   object-fit: contain;
 }
-@media (max-width: 960px) {
+@media (max-width: 1140px) {
   .mast-subject {
     display: none;
   }
+}
+@media (max-width: 960px) {
   #next-missions a {
     flex-direction: column;
     gap: 6px;
     text-align: center;
   }
-  #llm-invite a {
-    grid-template-columns: auto 1fr;
-    gap: 12px 20px;
+  #llm-invite {
+    grid-template-columns: 1fr;
+    gap: 12px;
   }
   #llm-invite img {
-    grid-row: span 2;
-  }
-  #llm-invite strong {
-    grid-column: 2;
+    width: 120px;
   }
 }
 @media (max-width: 650px) {
   header.masthead #method-link {
     display: none;
   }
-  .method-footer {
-    display: inline-block;
+  .author-links .method-footer {
+    display: inline-flex;
   }
   #llm-invite a {
     display: block;
@@ -449,7 +428,7 @@ header.masthead .language-link {
     column-gap: 4px;
   }
   header.masthead .page-links a {
-    padding-inline: 5px;
+    padding: 8px 5px;
   }
   .wordmark {
     font-size: 17px;
@@ -467,6 +446,12 @@ header.masthead .language-link {
   #next-missions img {
     width: 42px;
     height: 38px;
+  }
+}
+@media (max-width: 480px) {
+  header.masthead .page-links {
+    width: 100%;
+    justify-content: space-between;
   }
 }
 @media (max-width: 374px) {

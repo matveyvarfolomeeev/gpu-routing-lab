@@ -4,7 +4,7 @@
     <base href="../../" />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link rel="icon" href="./mark.png?v=635aeac41e47" />
+    <link rel="icon" href="./mark.png?v=f6eaa61482c8" />
     <meta
       name="description"
       content="Выберите контракт, порт заправки и маршрут судна. Один трюм и сроки доставки связывают весь рейс."
@@ -45,36 +45,38 @@
       content="Архипелаг — интерактивная миссия RL Лаборатории"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="./style.css?v=635aeac41e47" />
-    <link data-workspace-css href="./lesson.css?v=635aeac41e47" />
+    <link rel="stylesheet" href="./style.css?v=f6eaa61482c8" />
+    <link data-workspace-css href="./lesson.css?v=f6eaa61482c8" />
     <link
       rel="preload"
-      href="./Lora.woff2?v=635aeac41e47"
+      href="./Lora.woff2?v=f6eaa61482c8"
       as="font"
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="./atlas.css?v=635aeac41e47" />
-    <link data-workspace-css href="./environments.css?v=635aeac41e47" />
-    <link data-workspace-css href="./course.css?v=635aeac41e47" />
-    <link data-workspace-css href="./gpu.css?v=635aeac41e47" />
-    <link data-workspace-css href="./gpu-game.css?v=635aeac41e47" />
-    <link data-workspace-css href="./episode-game.css?v=635aeac41e47" />
-    <link data-workspace-css href="./worlds.css?v=635aeac41e47" />
-    <link rel="stylesheet" href="./publication.css?v=635aeac41e47" />
-    <link rel="stylesheet" href="./first-lesson.css?v=635aeac41e47" />
-    <link data-workspace-css href="./nav-missions.css?v=635aeac41e47" />
-    <link data-workspace-css href="./uncertainty-missions.css?v=635aeac41e47" />
-    <link data-workspace-css href="./fieldbook.css?v=635aeac41e47" />
+    <link rel="stylesheet" href="./atlas.css?v=f6eaa61482c8" />
+    <link data-workspace-css href="./environments.css?v=f6eaa61482c8" />
+    <link data-workspace-css href="./course.css?v=f6eaa61482c8" />
+    <link data-workspace-css href="./gpu.css?v=f6eaa61482c8" />
+    <link data-workspace-css href="./gpu-game.css?v=f6eaa61482c8" />
+    <link data-workspace-css href="./episode-game.css?v=f6eaa61482c8" />
+    <link data-workspace-css href="./worlds.css?v=f6eaa61482c8" />
+    <link rel="stylesheet" href="./publication.css?v=f6eaa61482c8" />
+    <link rel="stylesheet" href="./first-lesson.css?v=f6eaa61482c8" />
+    <link data-workspace-css href="./nav-missions.css?v=f6eaa61482c8" />
+    <link data-workspace-css href="./uncertainty-missions.css?v=f6eaa61482c8" />
+    <link data-workspace-css href="./fieldbook.css?v=f6eaa61482c8" />
+    <link rel="stylesheet" href="./ui.css?v=f6eaa61482c8" />
   </head>
   <body class="learning-first">
     <header class="masthead">
       <a class="wordmark" href="#home" aria-label="RL Лаборатория, главная"
-        ><img src="./mark.png?v=635aeac41e47" width="32" height="32" alt="" />RL Лаборатория</a
+        ><img src="./mark.png?v=f6eaa61482c8" width="32" height="32" alt="" />RL Лаборатория</a
       >
       <span class="mast-subject">Практикум по обучению с подкреплением</span>
       <div class="page-links">
-        <a href="./llm.html" class="language-link">RL для LLM</a>
+        <a href="./llm.html">RL для LLM</a>
+        <a href="./studio.html" class="language-link">Своя модель</a>
         <a id="home-link" href="#experiments"><span>Все </span>миссии</a
         ><a id="method-link" href="#method">Метод</a
         ><a id="journal-link" href="#journal">Журнал</a>
@@ -85,29 +87,28 @@
       ><p>Для интерактивных опытов включите JavaScript в браузере.</p></noscript
     >
     <main id="welcome" hidden></main>
-    <aside id="llm-invite">
-      <a href="./llm.html">
-        <img src="./press.webp?v=635aeac41e47" alt="" width="840" height="620" />
+    <aside id="llm-invite" aria-label="Обучение языковых моделей">
+      <a href="./llm.html" class="ll-course-link">
+        <img src="./press.webp?v=f6eaa61482c8" alt="" width="840" height="620" />
         <div>
-          <h2>Как обучают языковые модели?</h2>
+          <h2>Как работает RLHF?</h2>
           <p>
-            Оцените ответы и сравните PPO и GRPO. Узнайте, как работает RLHF и
-            почему награда может расти вместе с числом ошибок.
+            Соберите модель награды. Узнайте, почему на одном ответе PPO и GRPO
+            могут дать разные сигналы.
           </p>
+          <strong>Разобрать на примере</strong>
         </div>
-        <strong
-          >Пройти практикум
-          <svg
-            aria-hidden="true"
-            width="20"
-            height="20"
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-          >
-            <path d="M2 10h15m-6-6 6 6-6 6" /></svg
-        ></strong>
+      </a>
+      <a href="./studio.html" class="ll-studio-link">
+        <img src="./loupe.webp?v=f6eaa61482c8" alt="" width="760" height="506" />
+        <div>
+          <h2>Обучите Transformer</h2>
+          <p>
+            Оцените тексты модели. Сравните новые ответы по токенам и скачайте
+            обученные веса.
+          </p>
+          <strong>Дообучить в браузере</strong>
+        </div>
       </a>
     </aside>
     <aside
@@ -122,6 +123,7 @@
             <h1>Ваши миссии</h1>
             <a href="#home">Первый опыт с кафе →</a>
             <a href="./llm.html">RLHF, PPO и GRPO →</a>
+            <a href="./studio.html">Своя модель →</a>
           </div>
           <div class="catalog-mode">
             <label
@@ -131,9 +133,14 @@
             <p id="mission-progress" aria-live="polite"></p>
           </div>
         </div>
+        <div class="catalog-tracks" role="navigation" aria-label="Уровень игры">
+          <a data-track="intro" href="#experiments?track=intro">Первые шаги</a>
+          <a data-track="main" href="#experiments">Миссии</a>
+          <a data-track="hard" href="#experiments?track=hard">Испытания</a>
+        </div>
         <div class="catalog-list">
           <a class="catalog-item study-entry" href="./missions/bandit/" data-open-mission="bandit"
-            ><img src="./radio.webp?v=635aeac41e47" alt="" loading="lazy" />
+            ><img src="./radio.webp?v=f6eaa61482c8" alt="" loading="lazy" />
             <div>
               <small>Контекстные бандиты</small>
               <h2>Радиорубка</h2>
@@ -145,7 +152,7 @@
             <span class="catalog-method">LinUCB · линейный Томпсон</span
             ><b aria-hidden="true">↗</b></a
           ><a class="catalog-item study-entry" href="./missions/drift/" data-open-mission="drift"
-            ><img src="./drift.webp?v=635aeac41e47" alt="" loading="lazy" />
+            ><img src="./drift.webp?v=f6eaa61482c8" alt="" loading="lazy" />
             <div>
               <small>Частичная наблюдаемость</small>
               <h2>Ветропарк</h2>
@@ -157,7 +164,7 @@
             <span class="catalog-method">Байесовский фильтр · планирование</span
             ><b aria-hidden="true">↗</b></a
           ><a class="catalog-item study-entry" href="./missions/grid/" data-open-mission="grid"
-            ><img src="./trail.webp?v=635aeac41e47" alt="" loading="lazy" />
+            ><img src="./trail.webp?v=f6eaa61482c8" alt="" loading="lazy" />
             <div>
               <small>Стохастический маршрут</small>
               <h2>Перевал</h2>
@@ -169,7 +176,7 @@
             <span class="catalog-method">Уравнение Беллмана · fitted Q</span
             ><b aria-hidden="true">↗</b></a
           ><a class="catalog-item study-entry" href="./missions/horizon/" data-open-mission="horizon"
-            ><img src="./cargo.webp?v=635aeac41e47" alt="" loading="lazy" />
+            ><img src="./cargo.webp?v=f6eaa61482c8" alt="" loading="lazy" />
             <div>
               <small>Ограниченное планирование</small>
               <h2>Архипелаг</h2>
@@ -182,7 +189,7 @@
               >Ожидаемая прибыль · вероятность доставки</span
             ><b aria-hidden="true">↗</b></a
           ><a class="catalog-item study-entry" href="./missions/lab/" data-open-mission="lab"
-            ><img src="./accelerator.webp?v=635aeac41e47" alt="" loading="lazy" />
+            ><img src="./accelerator.webp?v=f6eaa61482c8" alt="" loading="lazy" />
             <div>
               <small>Проверка переноса</small>
               <h2>Диспетчер GPU</h2>
@@ -206,8 +213,8 @@
           <h1>Как поставить эксперимент</h1>
           <p>
             Хороший вопрос даёт два исхода, которые можно различить измерением.
-            Например: уменьшится ли очередь при более коротком батче и сколько
-            фоновой работы мы за это отдадим?
+            Уменьшится ли очередь при более коротком батче и сколько фоновой
+            работы мы за это отдадим?
           </p>
         </div>
       </header>
@@ -224,9 +231,9 @@
           </p>
           <h2>Одна развилка</h2>
           <p>
-            Выберите показатель и до первого хода запишите численную границу в
-            разделе «Условия сравнения». Сначала сыграйте как задумали. В
-            журнале выберите ход и переиграйте оставшуюся часть с прежним seed.
+            До первого решения нажмите «Мой прогноз» и запишите, на какой
+            результат рассчитываете. Сыграйте как задумали. В журнале выберите
+            ход и переиграйте оставшуюся часть с тем же начальным числом.
             Сравните результаты двух траекторий и проверьте свой прогноз.
           </p>
           <h2>Что получает агент</h2>
@@ -234,16 +241,24 @@
             Перед ходом в радиорубке доступны контекст и уже пришедшие
             квитанции. В ветропарке истинная погода скрыта, её распределение
             обновляется по измерениям. Планировщик на перевале знает модель
-            переходов. Эти различия важны при сравнении: открывайте протокол,
-            чтобы понять, какой информацией располагает каждый советник.
+            переходов. В каждой игре посмотрите «Условия», чтобы узнать, на
+            какие данные опирается советник.
           </p>
           <h2>Одна партия и серия испытаний</h2>
           <p>
-            На одном seed можно понять, почему произошло конкретное событие. Для
-            проверки устойчивости запускайте сравнение стратегий внутри миссии:
-            каждая проходит те же внешние условия со своей последовательностью
-            решений. Учитывайте отдельно стоимость измерений, риск срыва и
-            итоговую награду.
+            Одна партия помогает понять, почему произошло конкретное событие.
+            Для проверки устойчивости запустите «Сравнение». Стратегии проходят
+            одни и те же внешние условия со своей последовательностью решений.
+            Учитывайте отдельно стоимость измерений, риск срыва и итоговую
+            награду.
+          </p>
+          <h2>Как проверить влияние оценки</h2>
+          <p>
+            В <a href="./studio.html">мастерской модели</a> оцените четыре
+            ответа и обучите две копии. Во вкладке «Токены» выберите слово,
+            замените одну оценку и нажмите «Пересчитать». Для сравнения возьмите
+            вероятность этого слова при том же начале фразы. Если просто
+            сгенерировать другой текст, на выбор повлияет и случайность.
           </p>
         </article>
         <aside>
@@ -278,11 +293,11 @@
       </div>
     </main>
 
-    <div id="bandit-page" class="school sandbox" hidden></div>
-    <div id="grid-page" class="school sandbox" hidden></div>
-    <div id="drift-page" class="school sandbox" hidden></div>
-    <div id="horizon-page" class="school sandbox" hidden></div>
-    <div id="school" hidden class="school" tabindex="-1">
+    <div id="bandit-page" class="school sandbox" role="main" hidden></div>
+    <div id="grid-page" class="school sandbox" role="main" hidden></div>
+    <div id="drift-page" class="school sandbox" role="main" hidden></div>
+    <div id="horizon-page" class="school sandbox" role="main" hidden></div>
+    <div id="school" role="main" hidden class="school" tabindex="-1">
       <div class="story-top">
         <a id="lab-link" href="./missions/lab/" data-open-mission="lab">К миссии GPU →</a>
         <a href="#experiments">← Все миссии</a><span>Общая GPU</span
@@ -294,8 +309,11 @@
       <div id="compute" role="status" hidden></div>
       <div class="gpu-head">
         <div>
-          <a href="#experiments" class="gpu-back">← Все миссии</a>
-          <a id="course-link" href="#course">Уроки GPU</a>
+          <div class="gpu-links">
+            <a href="#experiments" class="gpu-back">← Все миссии</a>
+            <a id="course-link" href="#course">Уроки GPU</a
+            ><span id="gpu-forecast-slot"></span>
+          </div>
           <h1 id="gpu-heading">Кому отдать GPU?</h1>
           <p id="gpu-intro">
             В очереди пока пусто. На каждом ходу вы решаете, сколько фоновой
@@ -312,7 +330,7 @@
       <div id="gpu-protocol"></div>
       <div id="episode-game" data-mission="lab"></div>
       <div id="gpu-game" hidden></div>
-      <section id="compare" hidden>
+      <section id="gpu-compare" hidden>
         <div class="gpu-experiment">
           <div class="gpu-lead">
             <h2>Кто успеет к дедлайну?</h2>
@@ -334,8 +352,8 @@
             </div>
           </figure>
         </div>
-        <details class="gpu-disclosure" id="policy-options">
-          <summary>Выбрать другие стратегии</summary>
+        <div class="gpu-policies" id="policy-options">
+          <h3>Стратегии</h3>
           <div class="bar" id="policies">
             <label
               ><input
@@ -362,17 +380,139 @@
               />Учебный агент</label
             >
           </div>
-          <button id="evaluate">Оценить разброс по восьми потокам</button>
-        </details>
+          <button class="lab-action" id="evaluate">
+            Оценить разброс по восьми потокам
+          </button>
+        </div>
         <div id="ranges"></div>
       </section>
-      <details class="gpu-disclosure gpu-settings" id="traffic-options" hidden>
-        <summary>Изменить нагрузку и дедлайн</summary>
+      <section id="gpu-train" hidden>
+        <h2>Как агент меняет решение?</h2>
         <p>
-          Выберите готовый профиль. На вкладке сравнения можно нарисовать свой
-          поток прямо на графике.
+          Запустите обучение. Сначала появится прогноз для начальных весов,
+          затем можно будет принять 48 решений и увидеть первое изменение.
         </p>
-        <div class="gpu-presets">
+        <div class="controls train gpu-basic">
+          <label
+            >Алгоритм<select id="family">
+              <option value="q">Q-learning</option>
+              <option value="ddqn">Double DQN</option>
+              <option value="ppo">PPO</option>
+            </select></label
+          ><label
+            >Начало<select id="source">
+              <option value="new">С нуля</option>
+              <option value="checkpoint">Из чекпойнта</option>
+            </select></label
+          >
+          <label
+            >Ширина сети<select id="width">
+              <option>32</option>
+              <option selected>64</option>
+              <option>128</option>
+            </select></label
+          >
+          <label
+            >Бюджет решений<select id="budget">
+              <option>192</option>
+              <option selected>384</option>
+            </select></label
+          >
+        </div>
+        <div class="gpu-flow">
+          <span id="flow-note"></span
+          ><button type="button" class="lab-tool" id="jump-to-flow">
+            Изменить поток
+          </button>
+        </div>
+        <div class="bar gpu-training-actions">
+          <button class="primary" id="start">Начать обучение</button
+          ><button id="next" disabled>+48 решений</button
+          ><button id="auto" disabled>До бюджета</button
+          ><button id="pause" disabled>Пауза</button
+          ><button id="adapt" disabled>Применить новую кривую</button>
+        </div>
+        <div class="gpu-parameters" id="training-options">
+          <h3>Работа и опоздания</h3>
+          <div class="controls train">
+            <label
+              >Ценность работы α<input
+                id="alpha"
+                value="1"
+                type="number"
+                step=".25"
+                min="0"
+                max="100" /></label
+            ><label
+              >Штраф η<input
+                id="eta"
+                value="16"
+                type="number"
+                min="0"
+                max="100" /></label
+            ><label
+              >Сверх лимита β<input
+                id="beta"
+                value="1"
+                type="number"
+                step=".25"
+                min="0"
+                max="100" /></label
+            ><label
+              >Множитель PPO<input
+                id="multiplier"
+                value="1"
+                type="number"
+                min="0"
+                max="100"
+                step=".1" /></label
+            ><label
+              >Шаг множителя<input
+                id="step"
+                value="0.01"
+                type="number"
+                step=".001"
+                min="0"
+                max="100"
+            /></label>
+          </div>
+          <div class="gpu-example">
+            <div class="gpu-example-label">
+              <b>Пример расчёта</b
+              ><span
+                >За секунду GPU обработала 64 учебных примера и дала 100
+                ответов. Два из них опоздали.</span
+              >
+            </div>
+            <div id="reward-sample" role="status"></div>
+            <div id="gpu-reward-info"></div>
+          </div>
+        </div>
+        <div class="gpu-pair" id="penalty-pair">
+          <h3>Второй агент</h3>
+          <p>Оставьте тот же поток и поменяйте только штраф за опоздания.</p>
+          <div class="bar">
+            <label
+              >Его штраф η<input
+                id="altEta"
+                type="number"
+                min="0"
+                max="100"
+                value="4" /></label
+            ><button class="lab-action" id="pair">Сравнить два штрафа</button>
+          </div>
+        </div>
+        <div id="pilot"></div>
+        <div id="learning"></div>
+      </section>
+
+      <div class="gpu-settings" id="traffic-options" hidden>
+        <h2 tabindex="-1">Поток запросов</h2>
+        <p>
+          Задайте нагрузку и ограничение на долю опозданий. На графике сравнения
+          можно нарисовать свой поток.
+        </p>
+        <div class="controls">
           <label
             >Форма нагрузки<select id="preset">
               <option value="peak">Один всплеск</option>
@@ -382,10 +522,8 @@
               <option value="custom" disabled>Своя кривая</option>
             </select></label
           >
-        </div>
-        <div class="controls">
           <label
-            >Seed<input
+            >Начальное число<input
               id="seed"
               type="number"
               min="0"
@@ -407,7 +545,7 @@
               max="100"
               value="12" /></label
           ><label
-            >Лимит за секунду, %<input
+            >Лимит за 1 с, %<input
               id="limit"
               type="number"
               min="0"
@@ -422,114 +560,14 @@
             </select></label
           >
         </div>
-        <button id="risk">Оценить риск до обучения</button>
+        <div class="gpu-risk-actions">
+          <button class="lab-action" id="risk">Оценить риск опозданий</button
+          ><button type="button" class="lab-tool" id="back-to-training">
+            К обучению
+          </button>
+        </div>
         <div id="riskout"></div>
-      </details>
-      <section id="train" hidden>
-        <h2>Как агент меняет решение?</h2>
-        <p>
-          Запустите обучение. Сначала появится прогноз для начальных весов,
-          затем можно будет принять 48 решений и увидеть первое изменение.
-        </p>
-        <div class="controls train gpu-basic">
-          <label
-            >Алгоритм<select id="family">
-              <option value="q">Q-learning</option>
-              <option value="ddqn">Double DQN</option>
-              <option value="ppo">PPO</option>
-            </select></label
-          ><label
-            >Начало<select id="source">
-              <option value="new">С нуля</option>
-              <option value="checkpoint">Из чекпойнта</option>
-            </select></label
-          >
-        </div>
-        <details class="gpu-disclosure" id="training-options">
-          <summary>Параметры обучения и награды</summary>
-          <div class="controls train">
-            <label
-              >Ширина сети<select id="width">
-                <option>32</option>
-                <option selected>64</option>
-                <option>128</option>
-              </select></label
-            >
-            <label
-              >Обучение α<input
-                id="alpha"
-                value="1"
-                type="number"
-                step=".25"
-                min="0"
-                max="100" /></label
-            ><label
-              >Штраф η<input
-                id="eta"
-                value="16"
-                type="number"
-                min="0"
-                max="100" /></label
-            ><label
-              >Плохая секунда β<input
-                id="beta"
-                value="1"
-                type="number"
-                step=".25"
-                min="0"
-                max="100" /></label
-            ><label
-              >Множитель PPO<input
-                id="multiplier"
-                value="1"
-                type="number"
-                min="0"
-                max="100"
-                step=".1" /></label
-            ><label
-              >Шаг PPO<input
-                id="step"
-                value=".01"
-                type="number"
-                step=".001"
-                min="0"
-                max="100" /></label
-            ><label
-              >Бюджет решений<select id="budget">
-                <option>192</option>
-                <option selected>384</option>
-              </select></label
-            >
-          </div>
-          <p class="formula">
-            r = α · ΔB / 64 &nbsp; · &nbsp; c = ΔL − q · ΔN + β · Σ max(0, Lw −
-            ⌊qNw⌋)
-          </p>
-        </details>
-        <div class="bar gpu-training-actions">
-          <button class="primary" id="start">Начать обучение</button
-          ><button id="next" disabled>+48 решений</button
-          ><button id="auto" disabled>До бюджета</button
-          ><button id="pause" disabled>Пауза</button
-          ><button id="adapt" disabled>Применить новую кривую</button>
-        </div>
-        <details class="gpu-disclosure">
-          <summary>Сравнить влияние штрафа</summary>
-          <div class="bar">
-            <label
-              >Штраф η для второго агента<input
-                id="altEta"
-                type="number"
-                min="0"
-                max="100"
-                value="4" /></label
-            ><button id="pair">Сравнить два штрафа</button>
-          </div>
-        </details>
-        <div id="pilot"></div>
-        <div id="learning"></div>
-      </section>
-
+      </div>
       <p id="status" role="status" aria-live="polite"></p>
       <section id="playback" hidden>
         <div id="comparison-story" hidden></div>
@@ -562,8 +600,8 @@
           <div id="lanes"></div>
           <div class="ends"><span>0 мс</span><span id="axis-end"></span></div>
         </div>
-        <details class="gpu-disclosure" id="gpu-inspector">
-          <summary>Разобрать решение агента</summary>
+        <div class="gpu-inspection" id="gpu-inspector">
+          <h3>Решение на временной шкале</h3>
           <div class="bar">
             <select id="inspect" aria-label="Стратегия для инспектора"></select
             ><button id="prev">← Раньше</button
@@ -571,12 +609,12 @@
           </div>
           <div id="detail"></div>
           <div id="archive"></div>
-        </details>
+        </div>
       </section>
     </main>
     <footer class="author-footer">
       <div class="byline">
-        <img src="./mark.png?v=635aeac41e47" width="32" height="32" alt="" />
+        <img src="./mark.png?v=f6eaa61482c8" width="32" height="32" alt="" />
         <div><span>Автор проекта</span><strong>Матвей Варфоломеев</strong></div>
       </div>
       <div class="author-links">
@@ -595,6 +633,6 @@
         ><output id="share-note" aria-live="polite"></output>
       </div>
     </footer>
-    <script type="module" src="./entry.js?v=635aeac41e47"></script>
+    <script type="module" src="./entry.js?v=f6eaa61482c8"></script>
   </body>
 </html>

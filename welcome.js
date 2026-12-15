@@ -1,6 +1,6 @@
 /** The first decision runs without the research tools, checkpoint loader or worker. */
-import { mountFirstLesson } from "./first-lesson.js?v=635aeac41e47";
-import { readDraft, resumeLink } from "./drafts.mjs?v=635aeac41e47";
+import { mountFirstLesson } from "./first-lesson.js?v=f6eaa61482c8";
+import { readDraft, resumeLink } from "./drafts.mjs?v=f6eaa61482c8";
 
 export function catalogEntries() {
   return [...document.querySelectorAll(".catalog-item")].map((item) => {
@@ -26,7 +26,8 @@ export function openFirstLesson() {
     const link = document.createElement("a");
     link.setAttribute("href", draft ? resumeLink(route, draft) : "#" + route);
     const title = document.createElement("span");
-    title.textContent = item.querySelector("h2").textContent;
+    const name = item.querySelector("h2");
+    title.textContent = name.dataset.original ?? name.textContent;
     if (draft) {
       const note = document.createElement("small");
       note.textContent = "Продолжить";

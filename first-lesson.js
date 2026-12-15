@@ -1,13 +1,16 @@
+import { sheet, panelTabs, icon, paintRange } from "./ui.js?v=f6eaa61482c8";
 import {
+  lunchFork,
   lunches,
+  newMenu,
   lunchStudy,
   menus,
   packetPoints,
   prior,
-} from "./lunch-model.mjs?v=635aeac41e47";
-import { downloadStudy } from "./study-export.js?v=635aeac41e47";
+} from "./lunch-model.mjs?v=f6eaa61482c8";
+import { downloadStudy } from "./study-export.js?v=f6eaa61482c8";
 
-export { menus, packetPoints, playLunches } from "./lunch-model.mjs?v=635aeac41e47";
+export { menus, packetPoints, playLunches } from "./lunch-model.mjs?v=f6eaa61482c8";
 
 const cafes = { home: "У дома", garden: "У сада" };
 const fmt = (n) => n.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
@@ -42,15 +45,19 @@ function calendar(visits) {
     .join("")}</div>`;
 }
 
-function decision(visits) {
+function decision(visits, fresh = false) {
   const last = visits.at(-1);
   const title = last
     ? `Обед ${visits.length + 1} из 4`
-    : "Где сегодня <em>пообедать?</em>";
+    : fresh
+      ? "Другое <em>меню</em>"
+      : "Где сегодня <em>пообедать?</em>";
   const intro = last
     ? `<p>Вчера в «${cafes[last.cafe]}» вы получили <strong>${last.points} из 5</strong>. За все обеды у вас ${last.total} из ${visits.length * 5}.</p>
        <p>Ваш агент выбрал бы «${cafes[last.next]}». ${last.garden === null ? "Он доверяет только знакомым местам." : last.home === last.garden ? "Средние оценки равны, при ничьей он идёт в «У дома»." : "Там выше средняя оценка."} А вы?</p>`
-    : `<p>У вас четыре дня и два кафе. В одном вы уже бывали, в другом ещё нет. За каждый обед вы получите от 1 до 5 баллов.</p>
+    : fresh
+      ? `<p>Оценки на четыре дня изменились. Кафе «У сада» в среднем даёт 2 или 4 балла. Какое меню выпало, вы не знаете. У знакомого кафе среднее 3.</p><p class="fl-instruction">Попробуйте обойти агента, который всегда ходит в знакомое кафе.</p>`
+      : `<p>У вас четыре дня и два кафе. В одном вы уже бывали, в другом ещё нет. За каждый обед вы получите от 1 до 5 баллов.</p>
        <p class="fl-instruction">Выберите кафе. Сможете набрать больше баллов, чем алгоритм?</p>`;
   return `<div class="fl-opening"><div class="fl-copy"><h1 tabindex="-1">${title}</h1>
     ${intro}${calendar(visits)}
@@ -76,28 +83,62 @@ function comparison(menu, player) {
       .join("")}</tbody></table></div>`;
 }
 
-function totals(actions) {
-  const player = lunches(menus.first, actions);
+function totals(menu, actions) {
+  const player = lunches(menu, actions);
   const score = player.at(-1).total;
-  const baseline = lunches(menus.first, []).at(-1).total;
-  const probe = lunches(menus.first, ["garden"]).at(-1).total;
+  const baseline = lunches(menu, []).at(-1).total;
+  const probe = lunches(menu, ["garden"]).at(-1).total;
+  const best = Math.max(baseline, probe);
   const result =
-    score === probe
-      ? "Вы сыграли вничью с агентом, который рискнул."
-      : score > probe
+    score === best
+      ? "Вы сравнялись с лучшим результатом агента."
+      : score > best
         ? "Вы обошли обе стратегии агента."
-        : "Агент, который рискнул, набрал больше.";
+        : `Лучший результат агента выше на ${best - score}.`;
+  const lesson =
+    menu === menus.first
+      ? "Первый обед в «У сада» стоил агенту одного балла. Зато он узнал, что там вкусно, и вернулся. За четыре дня проба принесла ещё четыре балла."
+      : `Проба в первый день принесла ${menu.garden[0]} из 5. Затем агент вернулся в «${cafes[lunches(menu, ["garden"])[1].cafe]}». ${probe === baseline ? "Обе стратегии дали одинаковый итог." : probe > baseline ? `Проба принесла на ${probe - baseline} больше.` : `Без пробы агент получил на ${baseline - probe} больше.`} По одной партии нельзя узнать, какое правило выгоднее в среднем.`;
   return `<div class="fl-reading"><h1 tabindex="-1">Ваш итог — ${score} из 20</h1>
     <p>${actions.length < 4 ? `Начиная со дня №${actions.length + 1} за вас играл агент. ` : ""}${result} Сравним на одном и том же меню. Агент ходит в кафе с лучшей средней оценкой. В варианте с пробой он сначала заглядывает в «У сада».</p>
-    ${comparison(menus.first, player)}
-    <p>За первый обед в «У сада» агент получил на балл меньше. Зато он узнал, что там вкусно, и вернулся. За четыре дня проба принесла <strong>ещё ${probe - baseline} балла</strong> по сравнению с привычным выбором.</p>
-    <details class="fl-other"><summary>А если первое впечатление обманет?</summary>
-      <p>Меняем меню. В «У сада» агент получает единицу и больше туда не заходит. Так он пропускает две пятёрки подряд.</p>
-      ${comparison(menus.other)}
-    </details>
+    ${panelTabs("lunch", "Сравнение обедов", [
+      {
+        id: "total",
+        label: "Три пути",
+        icon: "compare",
+        html: `${comparison(menu, player)}
+    <p>${lesson}</p>
+    `,
+      },
+      {
+        id: "day",
+        label: "Сменить день",
+        icon: "history",
+        html: `<p>До выбранного дня повторим ваш путь. После него в обеих версиях выбирает агент по средним оценкам.</p>
+    <div class="fl-forks">${player.map((_, i) => `<button data-fork-day="${i}" aria-pressed="${i === 0}">День ${i + 1}</button>`).join("")}</div>
+    <div id="lunch-fork" aria-live="polite">${forkResult(menu, player, 0)}</div>`,
+      },
+      {
+        id: "other",
+        label: "Плохая проба",
+        icon: "info",
+        html: `<p>Меняем меню. В «У сада» агент получает единицу и больше туда не заходит. Так он пропускает две пятёрки подряд.</p>
+      ${comparison(menus.other)}`,
+      },
+    ])}
     <div class="fl-links"><button class="fl-next" data-fl="study">Проверить на 256 меню ${arrow}</button>
     <button class="fl-skip" data-fl="quiz">Перейти к задаче на связь</button>
-    <button class="fl-skip" data-fl="restart">Сыграть заново</button></div></div>`;
+    <button class="fl-skip" data-fl="fresh">Сыграть на новом меню</button>
+    <button class="fl-skip" data-fl="restart">Переиграть те же дни</button></div></div>`;
+}
+
+function forkResult(menu, path, day) {
+  return lunchFork(menu, path, day)
+    .map(
+      (v) =>
+        `<p><b>${cafes[v.cafe]}</b> · в этот день ${v.points} из 5, за четыре дня ${v.total} из 20.</p>`,
+    )
+    .join("");
 }
 
 function experiment() {
@@ -108,9 +149,14 @@ function experiment() {
       <label>Из них на пробу <output for="fl-trials"></output><input id="fl-trials" type="range" min="0" max="4" value="1"></label>
     </div>
     <div class="fl-results" role="status" aria-atomic="true"></div>
-    <details class="fl-other"><summary>Как устроена проверка</summary><p>Для каждого из 256 меню равновероятно выбираем среднее «У сада» — 2 или 4. У «У дома» оно всегда равно 3. Оценка за день равновероятно совпадает со средним или отличается на единицу вверх или вниз. Это учебная модель.</p>
-    <p>Начальные оценки «У дома» — 2, 3 и 4. При равенстве агент идёт туда же. Оба правила получают одни и те же меню по дням, но видят только свои оценки. Начальное число генератора — 42. Двигая ползунки, вы меняете правила и срок, меню остаются прежними.</p>
-    <button data-fl="download">Скачать результаты в JSON</button></details>
+    <div class="lab-actions fl-study-links">
+      ${sheet(
+        "menu",
+        "Правила опыта",
+        `<p>Для каждого из 256 меню равновероятно выбираем среднее «У сада» — 2 или 4. У «У дома» оно всегда равно 3. Оценка за день равновероятно совпадает со средним или отличается на единицу вверх или вниз. Это учебная модель.</p>
+    <p>Начальные оценки «У дома» — 2, 3 и 4. При равенстве агент идёт туда же. Оба правила получают одни и те же меню по дням, но видят только свои оценки. Начальное число генератора — 42. Двигая ползунки, вы меняете правила и срок, меню остаются прежними.</p>`,
+      )}
+      <button class="lab-tool" data-fl="download">${icon("download")}Скачать JSON</button></div>
     <button class="fl-next" data-fl="quiz">Проверить идею в радиорубке ${arrow}</button></div>`;
 }
 
@@ -118,6 +164,7 @@ function updateStudy(el) {
   const days = el.querySelector("#fl-days");
   const trials = el.querySelector("#fl-trials");
   trials.max = days.value;
+  paintRange(trials);
   for (const input of [days, trials]) {
     input.parentElement.querySelector("output").value = input.value;
   }
@@ -161,6 +208,7 @@ function finish(express) {
 export function mountFirstLesson(el) {
   el.classList.add("lunch-lesson");
   let actions = [];
+  let menu = menus.first;
   let study;
   function show(view) {
     el.innerHTML = view;
@@ -176,11 +224,18 @@ export function mountFirstLesson(el) {
     if (!b || !el.contains(b)) return;
     if (Object.hasOwn(cafes, b.dataset.cafe)) {
       actions.push(b.dataset.cafe);
-      if (actions.length === 4) show(totals(actions));
-      else
-        show(decision(lunches(menus.first, actions).slice(0, actions.length)));
+      if (actions.length === 4) show(totals(menu, actions));
+      else show(decision(lunches(menu, actions).slice(0, actions.length)));
     } else if (b.dataset.fl === "compare") {
-      show(totals(actions));
+      show(totals(menu, actions));
+    } else if (b.dataset.forkDay !== undefined) {
+      for (const btn of el.querySelectorAll("[data-fork-day]"))
+        btn.setAttribute("aria-pressed", String(btn === b));
+      el.querySelector("#lunch-fork").innerHTML = forkResult(
+        menu,
+        lunches(menu, actions),
+        Number(b.dataset.forkDay),
+      );
     } else if (b.dataset.fl === "study") {
       show(experiment());
       study = updateStudy(el);
@@ -190,9 +245,11 @@ export function mountFirstLesson(el) {
       show(transfer());
     } else if (b.dataset.packet) {
       show(finish(b.dataset.packet === "fast"));
-    } else if (b.dataset.fl === "restart") {
+    } else if (b.dataset.fl === "restart" || b.dataset.fl === "fresh") {
       actions = [];
-      show(decision([]));
+      if (b.dataset.fl === "fresh")
+        menu = newMenu(crypto.getRandomValues(new Uint32Array(1))[0]);
+      show(decision([], menu !== menus.first));
     }
   });
   el.innerHTML = decision([]);
