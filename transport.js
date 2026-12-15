@@ -13,7 +13,7 @@ function browserCall(route, body) {
       worker = null;
       status.hidden = true;
     }
-    worker = new Worker(new URL("./worker.js?v=9bb68806b16e", import.meta.url));
+    worker = new Worker(new URL("./worker.js?v=7034fe93f325", import.meta.url));
     worker.onmessage = ({ data }) => {
       if (data.bootError) {
         reset(Error(data.bootError));
@@ -75,14 +75,25 @@ export async function request(route, body) {
     body.seed === 42 &&
     ["burst", "rollout", "fanout"].includes(mission) &&
     Array.isArray(body.moves) &&
-    body.moves.length <= 1 &&
+    body.moves.length <= 2 &&
     body.moves.every((a) => [0, 8, 16, 32, 64, 128].includes(a))
   ) {
     const prefix = mission === "burst" ? "42" : mission + "-42";
     if (route === "episode-preview" && !body.moves.length)
       return packedFile(`./episode/${prefix}-preview.json`);
+    if (route === "episode-replay") {
+      const [initial, ...history] = await Promise.all([
+        packedFile(`./episode/${prefix}-preview.json`),
+        ...body.moves.map((_, i) => {
+          const path = body.moves.slice(0, i + 1).join(".");
+          return packedFile(`./episode/${prefix}-step-${path}.json`);
+        }),
+      ]);
+      return { initial, history };
+    }
     if (
       route === "episode-step" &&
+      body.moves.length < 2 &&
       [0, 8, 16, 32, 64, 128].includes(body.batch)
     )
       return packedFile(

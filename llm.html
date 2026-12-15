@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Как обучают языковые модели · RL Лаборатория</title>
+    <meta name="author" content="Матвей Варфоломеев" />
+    <meta
+      name="description"
+      content="Выберите лучшие ответы, обучите модель награды и сравните PPO и GRPO в браузере. Пошаговый практикум по RLHF на русском языке."
+    />
+    <link
+      rel="canonical"
+      href="https://matveyvarfolomeeev.github.io/gpu-routing-lab/llm.html"
+    />
+    <meta
+      property="og:url"
+      content="https://matveyvarfolomeeev.github.io/gpu-routing-lab/llm.html"
+    />
+    <meta
+      property="og:title"
+      content="Как обучают языковые модели · RL Лаборатория"
+    />
+    <meta
+      property="og:description"
+      content="От ваших оценок до обновления вероятностей. Сравните PPO и GRPO на одной задаче и попробуйте обмануть награду."
+    />
+    <meta
+      property="og:image"
+      content="https://matveyvarfolomeeev.github.io/gpu-routing-lab/social-llm.jpg"
+    />
+    <meta
+      property="og:image:alt"
+      content="Практикум по RLHF. Выбор между двумя ответами модели."
+    />
+    <meta property="og:locale" content="ru_RU" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./mark.png?v=7034fe93f325" />
+    <link rel="stylesheet" href="./style.css?v=7034fe93f325" />
+    <link rel="stylesheet" href="./atlas.css?v=7034fe93f325" />
+    <link rel="stylesheet" href="./publication.css?v=7034fe93f325" />
+    <link rel="stylesheet" href="./llm.css?v=7034fe93f325" />
+  </head>
+  <body>
+    <header class="masthead">
+      <a class="wordmark" href="./" aria-label="RL Лаборатория, главная"
+        ><img src="./mark.png?v=7034fe93f325" width="32" height="32" alt="" />RL Лаборатория</a
+      >
+      <span class="mast-subject">Практикум по обучению с подкреплением</span>
+      <div class="page-links">
+        <a href="./llm.html" aria-current="page">RL для LLM</a>
+        <a href="./#experiments" id="home-link"><span>Все </span>миссии</a>
+        <a id="journal-link" href="./#journal">Журнал</a>
+      </div>
+    </header>
+    <main class="ll">
+      <nav id="chapters" aria-label="Главы практикума"></nav>
+      <noscript
+        >Включите JavaScript, чтобы разметить ответы и запустить
+        обучение.</noscript
+      >
+      <article id="lesson"></article>
+      <details class="ll-guide" id="guide">
+        <summary>Памятка по терминам и первоисточники</summary>
+        <dl>
+          <dt>LLM и токен</dt>
+          <dd>
+            Большая языковая модель выбирает очередной фрагмент текста по уже
+            написанному. Фрагмент может быть словом, частью слова, числом или
+            знаком.
+          </dd>
+          <dt>Политика π</dt>
+          <dd>
+            Правило, которое для каждого начала ответа задаёт вероятности
+            следующего токена. В обучении с подкреплением выбор токена —
+            действие, а вопрос вместе с написанной частью ответа — состояние.
+          </dd>
+          <dt>SFT</dt>
+          <dd>
+            Обучение на примерах хороших ответов. Модель учится продолжать
+            текст, повышая вероятность токенов из демонстраций.
+          </dd>
+          <dt>RLHF</dt>
+          <dd>
+            Обучение с подкреплением по обратной связи от людей. В классическом
+            варианте люди сравнивают ответы, модель награды учится предсказывать
+            их выбор, затем политика учится получать большую награду.
+            <a href="https://arxiv.org/abs/2203.02155"
+              >InstructGPT, Ouyang и соавторы, 2022</a
+            >.
+          </dd>
+          <dt>Модель награды</dt>
+          <dd>
+            Оценивает готовый ответ. Может ошибаться. Для задач с точным
+            решением награду также может выдавать программа, например проверка
+            числа. Обучение с проверяемой наградой называют RLVR.
+          </dd>
+          <dt>Критик V</dt>
+          <dd>
+            Прогнозирует будущую суммарную награду по началу ответа.
+            Преимущество A показывает, насколько лучше или хуже ожидания
+            получилось конкретное действие.
+          </dd>
+          <dt>PPO</dt>
+          <dd>
+            Proximal Policy Optimization. В этом практикуме критик даёт
+            ориентир, а ограничение вклада в целевую функцию сдерживает
+            повторное усиление одного примера.
+            <a href="https://arxiv.org/abs/1707.06347"
+              >Schulman и соавторы, 2017</a
+            >
+            и
+            <a
+              href="https://spinningup.openai.com/en/latest/algorithms/ppo.html"
+              >разбор PPO-Clip</a
+            >.
+          </dd>
+          <dt>GRPO</dt>
+          <dd>
+            Group Relative Policy Optimization. В варианте с наградой за целый
+            ответ ориентир берётся из группы ответов на один вопрос.
+            <a href="https://arxiv.org/html/2402.03300v3#S4.SS1"
+              >DeepSeekMath, раздел 4.1</a
+            >.
+            <a href="https://huggingface.co/docs/trl/grpo_trainer"
+              >Варианты в TRL</a
+            >
+            различаются нормировкой и штрафами.
+          </dd>
+          <dt>Старая и опорная модели</dt>
+          <dd>
+            Старая политика собрала текущую группу. Её обновляют перед следующей
+            группой. Опорная модель фиксируется в начале опыта. Расхождение KL
+            показывает, насколько распределение ответов ушло от неё.
+          </dd>
+        </dl>
+      </details>
+      <p class="ll-limits">
+        Учебная модель делает два выбора и дописывает остальной текст по
+        шаблону. Все расчёты и ваши оценки остаются в браузере. Для опыта не
+        нужны API, аккаунт или видеокарта.
+      </p>
+    </main>
+    <footer class="author-footer">
+      <div class="byline">
+        <img src="./mark.png?v=7034fe93f325" width="32" height="32" alt="" />
+        <div><span>Автор проекта</span><strong>Матвей Варфоломеев</strong></div>
+      </div>
+      <div class="author-links">
+        <a href="./#experiments">Все миссии</a>
+        <a
+          href="https://t.me/matveyvarfolomeev"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Telegram ↗</a
+        >
+        <a
+          href="https://github.com/matveyvarfolomeeev"
+          target="_blank"
+          rel="noopener noreferrer"
+          >GitHub ↗</a
+        >
+      </div>
+    </footer>
+    <script type="module" src="./llm.js?v=7034fe93f325"></script>
+  </body>
+</html>

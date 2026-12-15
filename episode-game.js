@@ -3,8 +3,9 @@ import {
   missionHeading,
   mountProtocol,
   telemetry,
-} from "./gpu-protocol.js?v=9bb68806b16e";
-import { request } from "./transport.js?v=9bb68806b16e";
+} from "./gpu-protocol.js?v=7034fe93f325";
+import { request } from "./transport.js?v=7034fe93f325";
+import { missionMetrics } from "./challenge.mjs?v=7034fe93f325";
 
 const msFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 const countFormat = new Intl.NumberFormat("ru-RU");
@@ -43,7 +44,7 @@ function totals(p) {
 function choices(p, first) {
   const max = Math.max(1, ...p.actions.map((a) => a.estimate_ms));
   return `<div class="ep-choices"><h3>${first ? "Сколько примеров запустить?" : "Ваш следующий ход"}</h3>
-    <p>${first ? "Можно подождать запрос или отдать GPU фоновому обучению. Батч занимает видеокарту до конца своей операции." : "Очередь разобрана. Вы снова управляете GPU на отметке " + ms(p.now_ms) + "."}
+    <p>${first ? "Можно подождать запрос или запустить обучение. Пока идёт батч, все новые запросы ждут." : "Очередь пуста. GPU снова свободна."}
     ${p.remaining < 128 ? "До обновления весов осталось " + count(p.remaining) + " примеров." : ""}</p>
     ${first ? "" : `<div class="ep-signal">За последние 50 мс пришло запросов: <b>${count(p.history_ms.length)}</b>${p.history_ms.length ? ". С последнего прошло " + ms(p.now_ms - p.history_ms.at(-1)) + "." : "."}</div>`}
     <div class="ep-picks" role="group" aria-label="Выбрать действие сейчас">${p.actions
@@ -59,7 +60,7 @@ function choices(p, first) {
 function startPanel(p) {
   return `${progress(p, false)}
     <div class="ep-start-brief"><div class="ep-ready"><span class="ep-lamp" aria-hidden="true"></span><strong>GPU свободна</strong></div>
-    <p>Проведите побольше фоновых примеров за ${ms(p.duration_ms)}. Допуск — до 1% просрочек, дедлайн каждого запроса — ${ms(p.deadline_ms)}.</p></div>
+    <p>Обработайте как можно больше примеров за ${ms(p.duration_ms)}. На ответ даётся ${ms(p.deadline_ms)}. Опоздать может не более 1% запросов.</p></div>
     ${telemetry(p)}${choices(p, true)}<p class="ep-protocol">Приходы откроются после вашего решения. Затем сравните его с четырьмя политиками в том же состоянии.</p>`;
 }
 
@@ -393,9 +394,29 @@ function diagnosticPanel(d) {
     <details class="ep-study-meta"><summary>Задержка по фазам нагрузки</summary><div class="ep-table"><table><thead><tr><th>Фаза</th><th>Запросы</th><th>Опоздали</th><th>Средний сервис</th><th>Среднее ожидание</th></tr></thead><tbody>${d.strata.map((s) => `<tr><th>${s.name}</th><td>${s.count}</td><td>${s.misses}</td><td>${ms(s.inference_ms)}</td><td>${ms(s.wait_ms)}</td></tr>`).join("")}</tbody></table></div></details></div>`;
 }
 
+function verdict(totals, leaderboard) {
+  const { served, misses, work } = totals;
+  if (!served) return "Запросов не было. Соблюдение дедлайна оценить нельзя.";
+  const budget = Math.floor(served / 100);
+  const safe = leaderboard.filter(
+    (r) => r.id !== "player" && r.misses <= budget,
+  );
+  const limit = `Опоздало ${misses} из ${served}. При лимите 1% допустимо ${budget}.`;
+  if (misses > budget) return `<strong>Лимит превышен.</strong> ${limit}`;
+  if (!safe.length)
+    return `<strong>Только вы уложились в лимит.</strong> ${limit}`;
+  const best = safe.reduce((a, b) => (a.work >= b.work ? a : b));
+  const change = work - best.work;
+  const gap =
+    change === 0
+      ? "У вас столько же."
+      : `У вас на ${count(Math.abs(change))} ${change > 0 ? "больше" : "меньше"}.`;
+  return `<strong>Вы уложились в лимит.</strong> ${limit} Лучший агент в пределах лимита — ${policy[best.id]} (${count(best.work)} примеров). ${gap}`;
+}
+
 function summary(p, leaderboard, history, diagnosis) {
   return `<div class="ep-finish" data-ep-end><h2 tabindex="-1" data-ep-focus>Эпизод завершён</h2><p>Окно приёма длилось ${ms(p.duration_ms)}. Все ${count(p.totals.served)} запросов получили ответ${p.now_ms > p.duration_ms ? ", последний ход закончился на " + ms(p.now_ms) : ""}.</p>
-    ${totals(p)}
+    <p class="ep-verdict">${verdict(p.totals, leaderboard)}</p>${totals(p)}
     <div class="ep-table"><table><caption>Полные независимые прогоны на вашем потоке</caption><thead><tr><th>Политика</th><th>Примеры</th><th>Просрочки</th><th>Пик очереди</th><th>p99 ответа</th></tr></thead><tbody>${leaderboard.map((r) => `<tr class="${r.id === "player" ? "is-you" : ""}"><th>${policy[r.id]}</th><td>${count(r.work)}</td><td>${count(r.misses)}</td><td>${count(r.peak_queue)}</td><td>${r.p99_ms === null ? "—" : ms(r.p99_ms)}</td></tr>`).join("")}</tbody></table></div>
     <p>Здесь каждый агент сам выбирал все батчи от начала до конца. Время следующего решения и состояние очереди сложились из его собственных действий.</p>${diagnosticPanel(diagnosis)}${peakLesson(history)}</div>`;
 }
@@ -432,6 +453,9 @@ export function initEpisodeGame(
       .slice(0, viewing >= 0 ? viewing : history.length)
       .map((x) => x.transition.batch),
   });
+  function progressChanged() {
+    host.dispatchEvent(new Event("rl:progress"));
+  }
   function chapterHeader() {
     chapter.innerHTML = missionHeading(mission, seed);
     chapter.querySelector("select").onchange = async (e) => {
@@ -447,6 +471,7 @@ export function initEpisodeGame(
         ({ seed, initial, history, viewing } = snapshot);
         chapterHeader();
         draw(false, true);
+        progressChanged();
       } else {
         await reset(seed, true, [], chosen);
       }
@@ -510,9 +535,9 @@ export function initEpisodeGame(
     if (!r) content = startPanel(p);
     else {
       const t = r.transition;
-      const report = `<div class="ep-turn" data-ep-turn><div class="ep-observed">${turnRecap(t, at)}${replayPanel(t, r.agents)}</div>${requestTable(t)}${advisers(r)}</div>`;
+      const report = `<div class="ep-turn" data-ep-turn><div class="ep-observed">${turnRecap(t, at)}${replayPanel(t, r.agents)}</div>${requestTable(t)}</div>`;
       content = `${progress(at, reviewing)}${head}${!reviewing && p.done ? summary(p, r.leaderboard, history, r.diagnosis) : ""}${telemetry(at)}${report}
-         ${!reviewing && !p.done ? totals(p) : ""}${reviewing ? "" : nextButtons(p)}${controls(p, reviewing)}${logPanel(history)}`;
+         ${!reviewing && !p.done ? totals(p) : ""}${reviewing ? "" : nextButtons(p)}${controls(p, reviewing)}${advisers(r)}${logPanel(history)}`;
     }
     el.innerHTML = content;
     if (r) closeReplay = replayControls(el, r.transition, r.agents, animate);
@@ -552,6 +577,7 @@ export function initEpisodeGame(
       viewing = -1;
       chapterHeader();
       draw(false, focus);
+      if (focus) progressChanged();
       return true;
     } catch (e) {
       message("Не удалось открыть эпизод. " + e.message, () =>
@@ -597,24 +623,17 @@ export function initEpisodeGame(
       draw(true, true);
       if (r.preview.done) {
         const t = r.preview.totals;
-        const metrics = [
-          { label: "Просрочки", value: t.misses, unit: "запр." },
-          { label: "Фоновое обучение", value: t.work, unit: "примеров" },
-          { label: "Пик очереди", value: t.peak_queue, unit: "запр." },
-        ];
-        if (t.p99_ms !== null)
-          metrics.push({ label: "p99", value: t.p99_ms, unit: "мс" });
         host.dispatchEvent(
           new CustomEvent("rl:result", {
             bubbles: true,
             detail: {
               ...host.rlSnapshot(),
-              metrics,
+              metrics: missionMetrics("lab", t),
               conclusion: `В миссии «${challenges[mission].title}» получено ${t.served} ответов. Опоздали ${t.misses}. Завершено фоновых примеров: ${t.work}.`,
             },
           }),
         );
-      }
+      } else progressChanged();
     } catch (e) {
       message("Не удалось выполнить ход. " + e.message, () => step(batch));
       el.querySelectorAll("button[data-ep-action]").forEach(
@@ -656,6 +675,7 @@ export function initEpisodeGame(
       history = history.slice(0, viewing);
       viewing = -1;
       draw(false, true);
+      progressChanged();
     }
   });
   void reset(seed, false, actions);

@@ -1,4 +1,5 @@
-import { downloadStudy } from "./study-export.js?v=9bb68806b16e";
+import { downloadStudy } from "./study-export.js?v=7034fe93f325";
+import { missionMetrics } from "./challenge.mjs?v=7034fe93f325";
 import {
   RadioMission,
   WindDispatch,
@@ -18,7 +19,7 @@ import {
   batchStudy,
   pairedInterval,
   pairedStudyData,
-} from "./uncertainty-model.mjs?v=9bb68806b16e";
+} from "./uncertainty-model.mjs?v=7034fe93f325";
 
 const fmt = (x, n = 1) =>
   Number(x).toLocaleString("ru-RU", { maximumFractionDigits: n });
@@ -57,7 +58,7 @@ function contextMap(g, current) {
 function radioStation(g) {
   const shown = g.result?.t ?? g.turn,
     x = g.context(shown);
-  return `<figure class="um-instrument radio-map"><figcaption><strong>Телеметрия контакта</strong><span>Передача ${shown + 1} / ${g.length}</span></figcaption>
+  return `<figure class="um-instrument radio-map"><figcaption><strong>Условия передачи</strong><span>Передача ${shown + 1} / ${g.length}</span></figcaption>
  <div class="um-context-head"><span>Рельеф <b>${signed(x[1])}</b></span><span>Помехи <b>${signed(x[2])}</b></span></div>
  ${contextMap(g, x)}
  <div class="um-context-legend"><span>Плюс — текущий контакт</span><span>● Доставка · ○ Потеря</span></div>
@@ -71,8 +72,8 @@ function radioStation(g) {
    })
    .join(
      "",
-   )}</div><small class="um-near-note">Доставки среди трёх ближайших по контексту квитанций каждого канала.</small>
- <div class="um-ledger"><span>Получено квитанций <b>${g.acks.length - 12}</b></span><span>Ещё в пути <b>${g.pending.length}</b></span><span>Экспресс <b>${3 - g.used} / 3</b></span></div></figure>`;
+   )}</div><small class="um-near-note">Успешные доставки в трёх самых похожих условиях.</small>
+ <div class="um-ledger"><span>Квитанции <b>${g.acks.length - 12}</b></span><span>В пути <b>${g.pending.length}</b></span><span>Экспресс <b>${3 - g.used} / 3</b></span></div></figure>`;
 }
 function radioEvidence(g) {
   const rows = g.arms.map((arm, i) => [
@@ -107,7 +108,7 @@ function radioEvidence(g) {
  )}</details>`;
 }
 function radioInput(g) {
-  return `<div class="um-input"><h3 data-um-focus tabindex="-1">Какой канал займёт пакет?</h3><p>Обычная квитанция придёт через ${g.delay()} ${g.delay() === 1 ? "такт" : "такта"}${g.turn + g.delay() > g.length ? " — уже после закрытия смены" : ""}. Показания при отправке сохраняются вместе с пакетом.</p>
+  return `<div class="um-input"><h3 data-um-focus tabindex="-1">Какой канал выбрать?</h3><p>Обычная квитанция придёт через ${g.delay()} ${g.delay() === 1 ? "такт" : "такта"}${g.turn + g.delay() > g.length ? " — уже после закрытия смены" : ""}.</p>
  ${g.availableFast ? '<label class="um-boost"><input data-um-fast type="checkbox"> Получить ответ к следующему ходу за 1 балл</label>' : ""}
  <div class="um-buttons">${radioNames.map((name, i) => `<button data-um-action="${i}">${name} <span>→</span></button>`).join("")}</div></div>`;
 }
@@ -152,7 +153,7 @@ function windStation(g) {
  <div class="um-belief"><b>До выбора: ветер на берегу ${pc(prior)}</b><div><i style="width:${100 * prior}%"></i></div></div>`;
 }
 function windInput(g) {
-  return `<div class="um-input"><h3 data-um-focus tabindex="-1">Куда направить диспетчерскую команду?</h3><p>${g.last === null ? "Первое подключение бесплатно." : `Подключена площадка «${windSites[g.last]}». Смена площадки стоит 0,8.`} Турбина даст 0 или 3 МВт·ч. Поставка приносит 3 балла за МВт·ч, дефицит стоит 5. Остаток сохраните или продайте по указанной цене.</p>
+  return `<div class="um-input"><h3 data-um-focus tabindex="-1">Где запустить турбину?</h3><p>${g.last === null ? "Первое подключение бесплатно." : `Подключена площадка «${windSites[g.last]}». Смена площадки стоит 0,8.`} Турбина даст 0 или 3 МВт·ч. Поставка приносит 3 балла за МВт·ч, дефицит стоит 5. Остаток сохраните или продайте по указанной цене.</p>
  <div class="um-buttons wind">${windActions
    .slice(0, 4)
    .map(
@@ -338,27 +339,17 @@ export function mountUncertaintyMission(
     }</p>
        <button data-um-fork="${best}">Переиграть с этого решения</button>`;
   }
-  function metrics() {
-    return [
-      {
-        label: radio ? "Баллы связи" : "Прибыль",
-        value: game.score,
-        unit: "баллов",
-      },
-      {
-        label: radio ? "Доставлено" : "Недопоставка",
-        value: radio ? game.totalWins : game.shortage,
-        unit: radio ? "пакетов" : "МВт·ч",
-      },
-    ];
-  }
   function complete() {
     if (!game.done || emitted) return;
     emitted = true;
     el.dispatchEvent(
       new CustomEvent("rl:result", {
         bubbles: true,
-        detail: { ...snapshot(), metrics: metrics(), conclusion: conclusion() },
+        detail: {
+          ...snapshot(),
+          metrics: missionMetrics(route, game),
+          conclusion: conclusion(),
+        },
       }),
     );
   }
@@ -367,8 +358,8 @@ export function mountUncertaintyMission(
       max = radio ? game.length : WIND_HOURS;
     const title = radio ? "Радиорубка" : "Диспетчер ветропарка";
     const explanation = radio
-      ? "Передайте 16 пакетов. За доставленный пакет станция получает 5 баллов. Вы знаете рельеф и помехи, а какой канал сработал, узнаёте только по квитанции."
-      : "Закройте десятичасовой контракт на поставку энергии. Ветер меняет направление, аккумулятор вмещает 4 МВт·ч. Решите, когда выгоднее продать избыток, сохранить его или заплатить за прогноз.";
+      ? "Отправьте 16 пакетов. За доставку дают 5 баллов. Выбирайте частоту по рельефу и помехам. Квитанции приходят с задержкой."
+      : "За 10 часов заработайте как можно больше на поставках энергии. Замеры ветра платные, а в батарее всего 4 МВт·ч.";
     const independent = game.done
       ? (radio ? radioIds : windIds).map((id, i) => [
           (radio ? radioPolicies : windPolicies)[i],
@@ -405,7 +396,8 @@ export function mountUncertaintyMission(
     if (!game.choose(a)) return;
     played.push(a);
     draw(true);
-    complete();
+    if (game.done) complete();
+    else el.dispatchEvent(new Event("rl:progress"));
   }
   // Replay links reconstruct only the prefix actually chosen by the visitor.
   for (const a of Array.isArray(actions) ? actions : []) {
@@ -439,12 +431,14 @@ export function mountUncertaintyMission(
         played.push(a);
         game.next();
       }
+      el.dispatchEvent(new Event("rl:progress"));
       draw(true);
     } else if (b.hasAttribute("data-um-next")) {
       if (game.done) {
         game = new Factory(game.seed, game.scenario);
         played = [];
         emitted = false;
+        el.dispatchEvent(new Event("rl:progress"));
       } else game.next();
       draw(true);
     } else if (b.hasAttribute("data-um-study")) {
@@ -477,6 +471,7 @@ export function mountUncertaintyMission(
       played = [];
       emitted = false;
       study = null;
+      el.dispatchEvent(new Event("rl:progress"));
       draw(true);
     }
   };

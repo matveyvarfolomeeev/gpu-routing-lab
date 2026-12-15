@@ -1,4 +1,4 @@
-import { randomFrom } from "./environments.mjs?v=9bb68806b16e";
+import { randomFrom } from "./environments.mjs?v=7034fe93f325";
 
 const greatest = (values) => values.indexOf(Math.max(...values));
 

@@ -8,7 +8,7 @@
   color: var(--ep-ink);
   min-width: 0;
   grid-column: 1 / -1;
-  padding: clamp(14px, 2.8vw, 36px) 0 42px;
+  padding: 0 0 42px;
 }
 #episode-game * {
   box-sizing: border-box;
@@ -49,7 +49,7 @@
   font-size: 13px;
 }
 #episode-game .ep-progress {
-  margin: 0 0 clamp(16px, 2.4vw, 30px);
+  margin: 0 0 14px;
 }
 .ep-progress > div:first-child {
   display: flex;
@@ -122,13 +122,13 @@
 .ep-log,
 .ep-finish,
 .ep-turn {
-  margin: clamp(18px, 2.7vw, 34px) 0;
+  margin: 18px 0;
 }
 .ep-choices,
 .ep-comparison,
 .ep-log {
   border-top: 1px solid var(--ep-line);
-  padding-top: 18px;
+  padding-top: 14px;
 }
 #episode-game .ep-choices > p {
   margin: 6px 0 14px;
@@ -535,11 +535,17 @@
 #episode-game .ep-key-turn button {
   margin-top: 5px;
 }
+#episode-game .ep-verdict {
+  border-radius: 8px;
+  background: #e6ecdf;
+  padding: 14px 18px;
+  max-width: none;
+}
 #episode-game .ep-mission-lead {
   display: grid;
   grid-template-columns: minmax(175px, 0.47fr) 1.53fr;
   gap: clamp(16px, 3vw, 40px);
-  padding: 16px 0 18px;
+  padding: 8px 0;
   align-items: start;
 }
 #episode-game .ep-mission-lead label {
@@ -553,8 +559,8 @@
   font: 550 1rem/1.45 var(--body, system-ui);
 }
 #episode-game .ep-mission-lead h2 {
-  font-size: clamp(24px, 3.2vw, 40px);
-  max-width: 31ch;
+  font-size: clamp(24px, 2.6vw, 34px);
+  max-width: 43ch;
 }
 #episode-game .ep-mission-lead p {
   font-size: 0.92rem;
@@ -566,7 +572,8 @@
   border-radius: 0;
   background: transparent;
   padding: 4px 0 12px;
-  margin: 0 0 20px;
+  margin: 0 0 14px;
+  font-size: 0.88rem;
 }
 #episode-game .ep-study-meta summary,
 #episode-game .ep-rulelab > summary {
@@ -714,9 +721,28 @@
   font-size: 10px;
 }
 @media (max-width: 620px) {
+  #episode-game .ep-choices {
+    padding-top: 10px;
+    margin: 12px 0;
+  }
+  #episode-game .ep-choices > p {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  #episode-game .ep-study-meta {
+    padding: 0 0 5px;
+    margin-bottom: 8px;
+  }
+  #episode-game .ep-start-brief {
+    gap: 7px;
+    margin: 10px 0;
+  }
+  #episode-game .ep-progress {
+    margin-bottom: 8px;
+  }
   #episode-game .ep-mission-lead {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 10px;
   }
   #episode-game .ep-rule-form {
     justify-content: space-between;
@@ -729,7 +755,16 @@
     line-height: 1.1;
   }
   #episode-game .ep-mission-lead label {
-    max-width: 17em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: none;
+  }
+  #episode-game .ep-mission-lead select {
+    margin: 0;
+    width: auto;
+    flex: 1;
+    font-size: 14px;
   }
 }
 #episode-game .ep-study-link {
@@ -752,8 +787,16 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 13px;
-  border-radius: 20px;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.ep-start-brief .ep-ready strong {
+  font: 550 16px/1.3 var(--body);
+  letter-spacing: normal;
+}
+.ep-start-brief .ep-lamp {
+  margin: 0 4px;
 }
 #episode-game .ep-start-brief p {
   font-size: 0.92rem;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { lunches, lunchStudy } from "../../lunch-model.mjs";
 import {
   menus,
   packetPoints,
@@ -42,4 +43,40 @@ test("on the last transmission buying earlier feedback cannot change the realize
       1,
     );
   }
+});
+
+test("manual play and takeover update only the café visited on that day", () => {
+  const visits = lunches(menus.first, ["home", "garden", "home"]);
+  assert.deepEqual(
+    visits.map((v) => v.cafe),
+    ["home", "garden", "home", "garden"],
+  );
+  assert.deepEqual(
+    visits.map((v) => v.points),
+    [5, 5, 3, 4],
+  );
+  assert.equal(visits[0].garden, null);
+  assert.equal(visits[2].garden, 5);
+  assert.equal(visits[2].home, 17 / 5);
+  assert.equal(visits[3].total, 17);
+});
+
+test("paired menus preserve observations across policies, horizons and repeated runs", () => {
+  const control = lunchStudy(4, 0);
+  assert.equal(control.ties, 256);
+  assert.equal(control.agentMean, control.controlMean);
+  const one = lunchStudy(4, 1);
+  assert.deepEqual(one, lunchStudy(4, 1));
+  assert.equal(one.wins + one.losses + one.ties, one.rows.length);
+  assert.ok(one.losses > 0 && one.wins > 0);
+  const longer = lunchStudy(5, 1);
+  for (const [i, row] of one.rows.entries()) {
+    assert.equal(control.rows[i].score, row.control);
+    for (const key of ["control", "score"]) {
+      const additional = longer.rows[i][key] - row[key];
+      assert.ok(additional >= 1 && additional <= 5);
+    }
+  }
+  assert.throws(() => lunchStudy(4, 5));
+  assert.throws(() => lunchStudy(0, 0));
 });

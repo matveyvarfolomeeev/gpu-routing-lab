@@ -1,14 +1,27 @@
-import { openFirstLesson } from "./welcome.js?v=9bb68806b16e";
-import { mountNavMission } from "./nav-missions.js?v=9bb68806b16e";
-import { mountUncertaintyMission } from "./uncertainty-missions.js?v=9bb68806b16e";
-import { missions, readLocation, linkTo } from "./experiment-record.mjs?v=9bb68806b16e";
-import { predictionBox, showReceipt, renderJournal } from "./notebook.js?v=9bb68806b16e";
-import { initEpisodeGame } from "./episode-game.js?v=9bb68806b16e";
-import { initWorld } from "./worlds.js?v=9bb68806b16e";
-import { initGpuGame } from "./gpu-game.js?v=9bb68806b16e";
-import { environmentPage } from "./environment-page.js?v=9bb68806b16e";
-import { course } from "./lesson.js?v=9bb68806b16e";
-import { request, closeSession } from "./transport.js?v=9bb68806b16e";
+import { catalogEntries, openFirstLesson } from "./welcome.js?v=7034fe93f325";
+import { draftPrefix, matchingDraft, resumeLink } from "./drafts.mjs?v=7034fe93f325";
+import { mountNavMission } from "./nav-missions.js?v=7034fe93f325";
+import { mountUncertaintyMission } from "./uncertainty-missions.js?v=7034fe93f325";
+import {
+  missions,
+  readLocation,
+  linkTo,
+  challengeLink,
+} from "./experiment-record.mjs?v=7034fe93f325";
+import {
+  challengeNotice,
+  predictionBox,
+  showReceipt,
+  renderJournal,
+  readStored,
+} from "./notebook.js?v=7034fe93f325";
+import references from "./reference-runs.mjs?v=7034fe93f325";
+import { initEpisodeGame } from "./episode-game.js?v=7034fe93f325";
+import { initWorld } from "./worlds.js?v=7034fe93f325";
+import { initGpuGame } from "./gpu-game.js?v=7034fe93f325";
+import { environmentPage } from "./environment-page.js?v=7034fe93f325";
+import { course } from "./lesson.js?v=7034fe93f325";
+import { request, closeSession } from "./transport.js?v=7034fe93f325";
 const $ = (id) => document.getElementById(id),
   num = (id) => Number($(id).value);
 const names = {
@@ -962,20 +975,63 @@ document.addEventListener("click", (event) => {
 });
 function prepareMission(route, host, protocol, options, openFresh, mount) {
   let active = experiments.get(route);
-  if (active && !(options && openFresh)) return;
+  if (active && (!openFresh || (!options && !active.challenge))) return;
   // A new host also releases event handlers belonging to the previous replay.
   active?.receipt.remove();
   const node = host.cloneNode(false);
   host.replaceWith(node);
-  const controller = predictionBox(protocol, route, () => node.rlSnapshot?.());
+  const opponent = options?.against
+    ? {
+        seed: options.seed,
+        scenario: options.scenario,
+        actions: options.against,
+      }
+    : null;
+  const resume =
+    new URLSearchParams(activeHash().split("?")[1]).get("resume") === "1";
+  const controller = predictionBox(
+    protocol,
+    route,
+    () => node.rlSnapshot?.(),
+    resume ? matchingDraft(route, options) : null,
+    opponent,
+    (saved) => rememberPosition(resumeLink(route, saved)),
+  );
+  const match = opponent
+    ? challengeNotice(protocol, route, opponent, request)
+    : null;
   const receipt = protocol.querySelector(".mission-receipt");
-  node.after(receipt);
-  active = { node, controller, receipt };
+  node.before(receipt);
+  active = { node, receipt, challenge: !!match };
   experiments.set(route, active);
+  function rememberPosition(fragment) {
+    if (!node.isConnected || readLocation(activeHash()).route !== route) return;
+    history.replaceState(null, "", pageAddress(fragment));
+    displayedHash = activeHash();
+    lastNavigation = location.href;
+  }
+  node.addEventListener("rl:progress", () => {
+    if (!node.isConnected) return;
+    receipt.replaceChildren();
+    const state = node.rlSnapshot();
+    const draft = controller.progress();
+    const challenge =
+      opponent?.seed === state.seed && opponent.scenario === state.scenario;
+    rememberPosition(
+      draft
+        ? resumeLink(route, draft)
+        : challenge
+          ? challengeLink(route, opponent)
+          : linkTo(route, state),
+    );
+    match?.update(state);
+  });
   node.addEventListener("rl:result", (event) => {
     if (!node.isConnected) return;
     const run = controller.result(event.detail);
+    rememberPosition(linkTo(route, run));
     showReceipt(receipt, run);
+    if (match) void match.finish(run);
   });
   mount(node, options ?? {});
   if (
@@ -987,6 +1043,45 @@ function prepareMission(route, host, protocol, options, openFresh, mount) {
       "Часть ходов из ссылки недоступна. Восстановлен допустимый префикс, игру можно продолжить отсюда.";
   }
 }
+
+function showCatalog() {
+  const runs = readStored();
+  const finished = new Set(runs.map((r) => r.route));
+  const entries = catalogEntries();
+  const pending = entries.filter(({ draft }) => draft).length;
+  const contest = $("challenge-mode").checked;
+  $("mission-progress").textContent = contest
+    ? "Начните с чистого листа на тех же условиях, что и автор готовой партии. На финише вы увидите счёт и первое расхождение ходов. Новая попытка заменит черновик этой миссии."
+    : pending || finished.size
+      ? `Завершено миссий — ${finished.size} из ${entries.length}. ${pending ? "В процессе — " + pending + ". Продолжите с сохранённого хода." : "Результаты и развилки доступны в журнале."}`
+      : "Начните с радиорубки или выберите другую задачу. После первого хода вы сможете продолжить с этого места в том же браузере.";
+  for (const { item, route, draft } of entries) {
+    item.dataset.route = route;
+    delete item.dataset.openMission;
+    const href = contest
+      ? challengeLink(route, references[route].b)
+      : draft
+        ? resumeLink(route, draft)
+        : "#" + route;
+    item.setAttribute("href", href);
+    const column = item.querySelector("div");
+    column.querySelector(".mission-state")?.remove();
+    const completed = runs.find((r) => r.route === route);
+    if (!contest && !draft && !completed) continue;
+    const note = document.createElement("span");
+    note.className = "mission-state";
+    note.textContent = contest
+      ? "Принять вызов"
+      : draft
+        ? `Продолжить · ход ${draft.actions.length + 1}`
+        : "Пройдено · " +
+          fmt(completed.metrics[0].value) +
+          " " +
+          completed.metrics[0].unit;
+    column.append(note);
+  }
+}
+$("challenge-mode").onchange = showCatalog;
 
 function showGpuMode(next, options, openFresh) {
   const changed = tab !== next;
@@ -1053,6 +1148,7 @@ function screen() {
   const guided = first || (basic && (id === "bandit" || id === "horizon"));
   document.body.classList.toggle("learning-first", guided);
   $("welcome").hidden = !first;
+  $("next-missions").hidden = !first;
   if (first) openFirstLesson();
   $("hub").hidden =
     first ||
@@ -1104,6 +1200,8 @@ function screen() {
     section
       .querySelector("[data-basic-link]")
       .setAttribute("aria-current", basic ? "page" : "false");
+    const entry = experiments.get(name);
+    if (entry) entry.receipt.hidden = basic;
     if (basic) {
       if (!base.childElementCount) {
         if (name === "drift" || name === "horizon") initWorld(base, name);
@@ -1130,6 +1228,7 @@ function screen() {
       new URLSearchParams(location.hash.split("?")[1]).get("entry"),
     );
   const atHome = !$("hub").hidden;
+  if (atHome) showCatalog();
   $("copy-mode").textContent = Object.hasOwn(missions, route)
     ? "Скопировать развилку"
     : "Скопировать ссылку";
@@ -1155,6 +1254,10 @@ function screen() {
     ? (basic ? "Учебный пример · " : "") + pageName + " · RL Лаборатория"
     : "RL Лаборатория — атлас решений";
   $("home-link").setAttribute("aria-current", atHome ? "page" : "false");
+  $("method-link").setAttribute(
+    "aria-current",
+    route === "method" ? "page" : "false",
+  );
   $("journal-link").setAttribute(
     "aria-current",
     route === "journal" ? "page" : "false",
@@ -1228,19 +1331,26 @@ function navigate() {
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
   }
-  if (target === "#experiments") $("experiments").scrollIntoView();
-  else window.scrollTo(0, 0);
+  window.scrollTo(0, 0);
 }
 window.addEventListener("popstate", navigate);
 window.addEventListener("hashchange", navigate);
-screen();
+navigate();
 window.addEventListener("pagehide", (e) => {
   if (!e.persisted) for (const id of sessions) closeSession(id);
 });
 
-const shareButton = $("copy-mode");
-let shareTimer;
-shareButton.addEventListener("click", async () => {
+document.addEventListener("click", (event) => {
+  const invite = event.target.closest("[data-invite]");
+  if (!invite) return;
+  void copyAddress(
+    invite.dataset.invite,
+    invite.nextElementSibling,
+    "Ссылка на вызов скопирована",
+  );
+});
+
+$("copy-mode").addEventListener("click", () => {
   const { route } = readLocation(activeHash());
   const state = experiments.get(route)?.node.rlSnapshot?.();
   const fragment = state
@@ -1248,14 +1358,21 @@ shareButton.addEventListener("click", async () => {
     : route === "journal" && !location.hash.includes("sample=")
       ? "#journal"
       : activeHash();
+  void copyAddress(
+    fragment,
+    $("share-note"),
+    state
+      ? "Ссылка на это состояние скопирована"
+      : "Ссылка на этот раздел скопирована",
+  );
+});
+
+async function copyAddress(fragment, note, message) {
   const url = pageAddress(fragment);
-  const note = $("share-note");
-  clearTimeout(shareTimer);
+  clearTimeout(note.timer);
   try {
     await navigator.clipboard.writeText(url.href);
-    note.textContent = state
-      ? "Ссылка на это состояние скопирована"
-      : "Ссылка на этот раздел скопирована";
+    note.textContent = message;
   } catch {
     const input = document.createElement("input");
     input.readOnly = true;
@@ -1266,13 +1383,17 @@ shareButton.addEventListener("click", async () => {
     input.focus();
     return;
   }
-  shareTimer = setTimeout(() => note.replaceChildren(), 3200);
-});
+  note.timer = setTimeout(() => note.replaceChildren(), 3200);
+}
 
 window.addEventListener("storage", (e) => {
   if (
-    e.key?.startsWith("rl-notebook.1.") &&
-    readLocation(location.hash).route === "journal"
+    e.key &&
+    !e.key.startsWith("rl-notebook.1.") &&
+    !e.key.startsWith(draftPrefix)
   )
-    screen();
+    return;
+  if (!$("hub").hidden) showCatalog();
+  if (!$("welcome").hidden) openFirstLesson();
+  if (!$("journal").hidden) screen();
 });

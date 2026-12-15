@@ -36,10 +36,27 @@
   font-size: clamp(16px, 1.3vw, 19px);
   color: #4d554c;
 }
-#lab .gpu-back {
+#lab .gpu-back,
+#course-link {
   color: var(--sage);
   text-decoration: none;
   font-size: 14px;
+}
+#course-link {
+  margin-inline-start: 10px;
+  text-underline-offset: 3px;
+}
+#lab .gpu-head > div {
+  flex-wrap: wrap;
+}
+@media (max-width: 620px) {
+  #lab .gpu-head .gpu-back {
+    display: none;
+  }
+  #course-link {
+    order: 2;
+    margin-left: auto;
+  }
 }
 #lab a:hover {
   text-decoration: underline;
@@ -194,7 +211,6 @@
   margin-top: 16px;
 }
 #lab #pilot .forecast-key {
-  border-left: 3px solid var(--accent);
   padding: 14px 18px;
   border-radius: 4px;
 }

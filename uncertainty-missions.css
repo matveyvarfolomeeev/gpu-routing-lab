@@ -6,7 +6,7 @@
   --um-sage: #9db89e;
   --um-clay: #e2ac80;
   color: var(--um-ink);
-  padding: 8px 0 42px;
+  padding: 0 0 42px;
   max-width: 1180px;
   margin: auto;
 }
@@ -25,16 +25,16 @@
 }
 .um-heading {
   display: block;
-  margin: 10px 0 24px;
+  margin: 18px 0 15px;
 }
 .um-heading h1 {
-  font-size: clamp(38px, 5vw, 67px);
+  font-size: clamp(33px, 4vw, 51px);
   line-height: 1.04;
   margin: 0 0 12px;
 }
 .um-heading p {
-  max-width: 66ch;
-  font-size: clamp(16px, 1.3vw, 19px);
+  max-width: 75ch;
+  font-size: clamp(15px, 1.2vw, 17px);
   margin: 0;
   color: var(--um-mid);
 }
@@ -106,26 +106,6 @@
   color: #f6cb90;
   font-size: 20px;
 }
-.um-meter {
-  height: 7px;
-  position: relative;
-  background: linear-gradient(to right, #627f70, #b7c8aa);
-  margin: 12px 0 7px;
-  border-radius: 2px;
-}
-.um-meter:after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  height: 100%;
-  border-left: 1px solid #254f3b;
-}
-.um-meter i {
-  position: absolute;
-  height: 15px;
-  top: -4px;
-  border-left: 3px solid #ffbd7d;
-}
 .um-ledger {
   display: flex;
   flex-wrap: wrap;
@@ -165,7 +145,7 @@
 .um-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 7px;
   margin: 15px 0 7px;
 }
 .um-buttons.wind {
@@ -181,14 +161,14 @@
   border: 1px solid #77917b;
   color: #254d39;
   background: #fffef7;
-  padding: 10px 14px;
+  padding: 10px;
   min-height: 44px;
   border-radius: 7px;
   font-size: 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px;
 }
 .um-buttons button:hover,
 .um-fold button:hover {
@@ -394,10 +374,10 @@
     gap: 8px;
   }
   .um-heading {
-    margin-bottom: 20px;
+    margin: 12px 0;
   }
   .um-instrument {
-    padding: 15px 16px;
+    padding: 12px 14px;
   }
   .um-instrument figcaption {
     gap: 16px;
@@ -500,9 +480,27 @@
   margin: 4px 0 9px;
 }
 @media (max-width: 460px) {
+  .um-heading h1 {
+    margin-bottom: 7px;
+  }
+  .um-heading p,
+  .um-input p {
+    line-height: 1.42;
+  }
+  .um-context-map {
+    height: 94px;
+    margin: 2px 0;
+  }
+  .um-context-head {
+    margin-top: 6px;
+  }
+  .um-buttons {
+    margin-top: 10px;
+  }
   .um-near > div {
     font-size: 11px;
     padding: 4px;
+    white-space: normal;
   }
   .um-context-legend {
     gap: 6px;

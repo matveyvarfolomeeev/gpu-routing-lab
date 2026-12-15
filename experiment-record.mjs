@@ -110,27 +110,44 @@ export function linkTo(route, data = {}, length = undefined) {
   return "#" + route + "?" + p;
 }
 
+export function challengeLink(route, opponent, moves = []) {
+  const { seed, scenario, actions } = snapshot(route, opponent);
+  if (!actions.length) throw Error("Нет ходов соперника.");
+  return (
+    linkTo(route, { seed, scenario, actions: moves }) +
+    "&against=" +
+    actions.join(".")
+  );
+}
+
+function parseMoves(moves) {
+  if (!moves || moves.length > 9000 || !/^\d+(\.\d+)*$/.test(moves))
+    throw Error("Неверная последовательность ходов.");
+  return moves.split(".").map(Number);
+}
+
 export function readLocation(hash) {
   const [route, query] = hash.replace(/^#/, "").split("?");
   if (!Object.hasOwn(missions, route) || !query)
     return { route: route || "home", options: null };
   try {
-    const p = new URLSearchParams(query),
-      moves = p.get("a");
+    const p = new URLSearchParams(query);
     if (p.get("v") !== String(protocolVersion))
       throw Error("Версия правил этой ссылки не поддерживается.");
     if (!/^\d{1,10}$/.test(p.get("seed")))
       throw Error("Неверное начальное число.");
-    if (moves && (moves.length > 9000 || !/^\d+(\.\d+)*$/.test(moves)))
-      throw Error("Неверная последовательность ходов.");
-    return {
-      route,
-      options: snapshot(route, {
-        seed: Number(p.get("seed")),
-        scenario: p.get("s"),
-        actions: moves ? moves.split(".").map(Number) : [],
-      }),
-    };
+    const options = snapshot(route, {
+      seed: Number(p.get("seed")),
+      scenario: p.get("s"),
+      actions: p.has("a") ? parseMoves(p.get("a")) : [],
+    });
+    if (p.has("against")) {
+      options.against = snapshot(route, {
+        ...options,
+        actions: parseMoves(p.get("against")),
+      }).actions;
+    }
+    return { route, options };
   } catch (e) {
     return { route, error: e.message, options: null };
   }

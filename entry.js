@@ -1,4 +1,4 @@
-import { openFirstLesson } from "./welcome.js?v=9bb68806b16e";
+import { openFirstLesson } from "./welcome.js?v=7034fe93f325";
 
 let loading = false;
 // Keep the lesson in this document when the entry URL carries tracking parameters.
@@ -44,6 +44,7 @@ async function start() {
   const panel = document.getElementById("welcome");
   const status = document.getElementById("opening-status");
   panel.hidden = true;
+  document.getElementById("next-missions").hidden = true;
   status.hidden = false;
   status.textContent = "Открываем практикум…";
   try {
@@ -57,7 +58,7 @@ async function start() {
         });
       }),
     );
-    await import("./app.js?v=9bb68806b16e");
+    await import("./app.js?v=7034fe93f325");
     document.removeEventListener("click", followFragment);
     window.removeEventListener("hashchange", start);
     status.hidden = true;

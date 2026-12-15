@@ -145,7 +145,8 @@ nav button[aria-pressed="true"] {
   color: white;
   border-color: #244bd3;
 }
-button.primary:hover:enabled {
+button.primary:hover:enabled,
+nav button[aria-pressed="true"]:hover:enabled {
   background: #1839ae;
 }
 button:disabled {

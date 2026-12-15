@@ -1,10 +1,10 @@
-import { downloadStudy } from "./study-export.js?v=9bb68806b16e";
-import { request } from "./transport.js?v=9bb68806b16e";
+import { downloadStudy } from "./study-export.js?v=7034fe93f325";
+import { request } from "./transport.js?v=7034fe93f325";
 
 export const challenges = {
   burst: {
     title: "Всплеск запросов",
-    question: "Сколько фоновой работы можно провести между всплесками?",
+    question: "Сколько успеет GPU между всплесками?",
     design:
       "За 100 мс интенсивность меняется пять раз. Приходы генерируются открытым пуассоновским потоком, длительности операций выбираются из замеров Tesla T4.",
   },
@@ -53,8 +53,8 @@ export function missionHeading(mission, seed) {
     )
     .join(
       "",
-    )}</select></label><div><h2>${c.question}</h2><p>${c.design}</p><button class="ep-study-link" data-ep-open-protocol type="button">Собрать правило для серии потоков ↓</button></div></div>
-    <details class="ep-study-meta"><summary>Устройство опыта и источники</summary><p>Seed ${seed}. Сравниваем совместное использование GPU при приоритете FIFO-инференса: максимизируем фоновые примеры при доле просрочек до 1% за окно. Дедлайн ответа — 12 мс. Одна видеокарта выполняет одну операцию одновременно. В SIRIUS авторы исследуют пространственное совмещение и передачу памяти, в Berth — подачу ядер с учётом SLO. Здесь проверяется точка уступки между микробатчами.</p>
+    )}</select></label><div><h2>${c.question}</h2><button class="ep-study-link" data-ep-open-protocol type="button">Собрать правило для серии потоков ↓</button></div></div>
+    <details class="ep-study-meta"><summary>Как устроен поток и откуда данные</summary><p>${c.design}</p><p>Seed ${seed}. Сравниваем совместное использование GPU при приоритете FIFO-инференса: максимизируем фоновые примеры при доле просрочек до 1% за окно. Дедлайн ответа — 12 мс. Одна видеокарта выполняет одну операцию одновременно. В SIRIUS авторы исследуют пространственное совмещение и передачу памяти, в Berth — подачу ядер с учётом SLO. Здесь проверяется точка уступки между микробатчами.</p>
     <p>${mission === "fanout" ? "В комплекте 64 непересекающихся окна. Seed выбирает окно, размеры входов CNN и выборки длительностей. Токены и время исполнения исходного LLM в модель не входят. " : ""}<a href="https://www.usenix.org/conference/atc25/presentation/wang-jiali" target="_blank" rel="noopener noreferrer">SIRIUS ↗</a> · <a href="https://arxiv.org/html/2611.25091v1" target="_blank" rel="noopener noreferrer">Berth ↗</a> · <a href="https://github.com/kvcache-ai/Mooncake/tree/main/FAST25-release" target="_blank" rel="noopener noreferrer">Mooncake FAST’25 ↗</a></p></details>`;
 }
 

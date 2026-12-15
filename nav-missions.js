@@ -6,7 +6,8 @@ import {
   ports,
   chart,
   distances,
-} from "./nav-model.mjs?v=9bb68806b16e";
+} from "./nav-model.mjs?v=7034fe93f325";
+import { missionMetrics } from "./challenge.mjs?v=7034fe93f325";
 
 const names = {
   exact: "Обратное планирование",
@@ -280,8 +281,8 @@ function stateText(game) {
 function brief(game) {
   const d = game.domain;
   if (d.kind === "grid")
-    return `Заберите регистратор в ${coord(d.map.target)} и вернитесь в лагерь ${coord(d.map.camp)} за 30 шагов. Брод короткий, но порыв может отбросить вас назад. Лебёдка в ${coord(d.map.cache)} открывает безопасный мост и удерживает груз при срыве.`;
-  return "За 13 дней доставьте два груза. На каждом переходе тратится топливо. Цифры на морских путях показывают расход топлива. Сорванный переход тратит день и топливо, судно остаётся в исходном порту.";
+    return `Заберите регистратор в ${coord(d.map.target)} и вернитесь в ${coord(d.map.camp)} за 30 шагов. На броде можно сорваться. Лебёдка в ${coord(d.map.cache)} открывает мост и защищает груз.`;
+  return "Доставьте два груза за 13 дней. Числа на карте — расход топлива. При срыве перехода вы теряете день и топливо, судно остаётся в порту.";
 }
 
 function instruments(game) {
@@ -411,20 +412,16 @@ export function mountNavMission(el, route, config = {}) {
     actions: game.history.map((r) => r.a),
   });
   function emit() {
-    const metrics = [
-      { label: "Итог", value: game.score, unit: "балл." },
-      {
-        label: "Длительность",
-        value: game.domain.days - game.left,
-        unit: route === "grid" ? "шагов" : "дней",
-      },
-    ];
+    const metrics = missionMetrics(route, game);
     el.dispatchEvent(
       new CustomEvent("rl:result", {
         bubbles: true,
         detail: { ...el.rlSnapshot(), metrics, conclusion: conclusion(game) },
       }),
     );
+  }
+  function progress() {
+    el.dispatchEvent(new Event("rl:progress"));
   }
   function render() {
     const d = game.domain,
@@ -433,7 +430,7 @@ export function mountNavMission(el, route, config = {}) {
       rec = game.history.at(-1),
       opts = game.done ? [] : d.options(game.state);
     el.innerHTML = `<article class="nm"><div class="nm-intro"><div><h1>${grid ? "Доставка с перевала" : "Снабжение архипелага"}</h1><p>${brief(game)}</p></div><div class="nm-weather"><small>Ветер сейчас</small><strong>${weather(s)}</strong></div></div>
-  <div class="nm-board"><div class="nm-chart"><div class="nm-scale"><span>${grid ? "Схема перевала" : "Морская карта"}</span><b>${game.done ? "Финиш" : grid ? "Шаг" : "День"} ${Math.min(d.days, d.days - game.left + 1)} / ${d.days}</b></div>
+  <div class="nm-board"><div class="nm-chart"><div class="nm-scale"><span>${grid ? "Схема перевала" : "Морская карта"}</span><b>${game.done ? "Финиш" : grid ? "Шаг" : "День"} ${game.done ? game.history.length : d.days - game.left + 1} / ${d.days}</b></div>
     <canvas aria-label="${grid ? "Карта, агент в " + coord(s.pos) : "Акватория, судно в точке " + ports[s.port]}"></canvas>${instruments(game)}</div>
   <div class="nm-console"><div class="nm-status">${stateText(game)
     .map(([v, k]) => `<div><small>${k}</small><strong>${v}</strong></div>`)
@@ -463,6 +460,7 @@ export function mountNavMission(el, route, config = {}) {
       render();
       el.querySelector(".nm-console h3").focus({ preventScroll: true });
       if (game.done) emit();
+      else progress();
       return;
     }
     if (b.hasAttribute("data-nav-branch")) {
@@ -473,6 +471,7 @@ export function mountNavMission(el, route, config = {}) {
         index < game.history.length
       ) {
         while (game.history.length > index) game.rewind();
+        progress();
         showBench = showPlan = false;
         render();
         el.querySelector(".nm-console h3").focus({ preventScroll: true });
@@ -482,6 +481,7 @@ export function mountNavMission(el, route, config = {}) {
     }
     if (b.hasAttribute("data-nav-rewind")) {
       game.rewind();
+      progress();
       showBench = false;
       showPlan = false;
       render();
@@ -496,12 +496,13 @@ export function mountNavMission(el, route, config = {}) {
         seed,
         el.querySelector("[data-nav-scenario]").value,
       );
+      progress();
       showPlan = showBench = false;
       render();
       return;
     }
     if (b.hasAttribute("data-nav-export") && study.length) {
-      const { downloadStudy } = await import("./study-export.js?v=9bb68806b16e");
+      const { downloadStudy } = await import("./study-export.js?v=7034fe93f325");
       downloadStudy(route, navigationStudyData(game, study));
       return;
     }

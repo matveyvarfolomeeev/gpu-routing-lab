@@ -38,7 +38,7 @@
 .field-map {
   position: relative;
   aspect-ratio: 1.53;
-  background: url("./atlas-contours.webp?v=9bb68806b16e") center/100% 100% no-repeat;
+  background: url("./atlas-contours.webp?v=7034fe93f325") center/100% 100% no-repeat;
   isolation: isolate;
 }
 .map-site {
@@ -117,19 +117,34 @@
   font: 450 clamp(31px, 3vw, 46px) / 1.15 var(--display);
   letter-spacing: -0.05em;
 }
-.catalog-heading > p {
-  width: 38ch;
-  max-width: 55%;
+.catalog-mode {
+  width: min(45%, 52ch);
+}
+.catalog-mode label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  color: #264d3e;
+  cursor: pointer;
+  font: 550 16px/1.35 var(--body);
+}
+.catalog-mode input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+}
+.catalog-mode p {
   color: var(--muted);
   font-size: 0.87rem;
   line-height: 1.5;
 }
 .field-catalog .catalog-item {
   display: grid;
-  grid-template-columns: minmax(70px, 0.4fr) minmax(145px, 1fr) minmax(
-      240px,
-      1.65fr
-    ) minmax(140px, 0.85fr) auto;
+  grid-template-columns:
+    minmax(70px, 0.4fr) minmax(145px, 1fr) minmax(240px, 1.65fr)
+    minmax(140px, 0.85fr) auto;
   gap: 22px;
   border: 0;
   border-top: 1px solid var(--line);
@@ -142,7 +157,7 @@
   height: 66px;
   object-fit: contain;
 }
-.field-catalog .catalog-item h3 {
+.field-catalog .catalog-item h2 {
   margin: 0;
   font: 500 clamp(20px, 1.65vw, 27px) / 1.2 var(--display);
 }
@@ -163,6 +178,15 @@
 }
 .catalog-item:hover {
   background: #edf0e6;
+}
+.mission-state {
+  display: block;
+  margin-top: 5px;
+  color: #854326;
+  font: 550 13px/1.3 var(--body);
+}
+.sandbox:has(.mission-switch:not([hidden])) {
+  padding-top: 18px;
 }
 .field-page {
   width: min(1140px, 100%);
@@ -260,20 +284,22 @@
 .foundation .world-back {
   display: none;
 }
-.protocol-drawer {
+.protocol-drawer,
+.sandbox .protocol-drawer {
   font-size: 0.86rem;
   border: 1px solid #ced5c7;
   border-radius: 7px;
-  margin: 9px 0 16px;
+  margin: 5px 0 12px;
   padding: 0 13px;
   background: #f3f4eb;
 }
 .protocol-drawer summary,
+.sandbox .protocol-drawer summary,
 .run-admin summary {
   cursor: pointer;
   color: #395242;
   font-weight: 550;
-  padding: 9px 0;
+  padding: 8px 0;
 }
 .protocol-columns {
   display: grid;
@@ -320,6 +346,67 @@
 }
 .mission-receipt p {
   margin: 0.5em 0 0;
+}
+.challenge-panel {
+  color: #203d31;
+  background: #e6ecdf;
+  border-radius: 12px;
+  padding: 14px 18px;
+  font-size: 15px;
+  margin-bottom: 12px;
+  scroll-margin: 20px;
+}
+.challenge-panel a {
+  color: #24523e;
+  text-underline-offset: 3px;
+}
+.challenge-panel a + a {
+  display: inline-block;
+  margin-inline-start: 10px;
+}
+.challenge-panel h2 {
+  font: 500 1.65rem/1.25 var(--display);
+  margin-bottom: 6px;
+}
+.challenge-panel .scroll {
+  max-width: 640px;
+}
+.challenge-panel table {
+  font-size: 14px;
+}
+.challenge-panel td,
+.challenge-panel th {
+  border-color: #bac9b6;
+}
+.challenge-panel tr th:first-child {
+  white-space: normal;
+}
+.book-actions:has([data-invite]) {
+  margin-top: 12px;
+}
+.book-actions [data-invite] {
+  color: #264d3e;
+  background: #fffdf6;
+  border: 1px solid #9cad97;
+  font-size: 14px;
+  min-height: 40px;
+}
+.book-actions [data-invite]:hover {
+  background: #e1ebdf;
+}
+.book-actions output:empty {
+  display: none;
+}
+.book-actions output {
+  color: #264d3e;
+  font-size: 14px;
+  max-width: 100%;
+}
+.book-actions output:not(:empty) + small {
+  display: none;
+}
+.book-actions small {
+  flex: 1 1 15em;
 }
 #gpu-protocol,
 #lab > .mission-receipt {
@@ -477,8 +564,7 @@ body:not([data-tab="episode"]) #lab > .mission-receipt {
     flex-direction: column;
     gap: 8px;
   }
-  .catalog-heading > p {
-    max-width: none;
+  .catalog-mode {
     width: auto;
   }
   .field-catalog .catalog-item {
@@ -518,7 +604,14 @@ body:not([data-tab="episode"]) #lab > .mission-receipt {
     margin-top: 12px;
   }
   .mission-switch {
-    font-size: 12px;
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+  .mission-switch > a {
+    display: none;
+  }
+  .sandbox:has(.mission-switch:not([hidden])) {
+    padding-top: 9px;
   }
   .mission-switch > div a {
     padding: 6px 10px;

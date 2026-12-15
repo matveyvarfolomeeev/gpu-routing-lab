@@ -1,12 +1,15 @@
-import references from "./reference-runs.mjs?v=9bb68806b16e";
+import references from "./reference-runs.mjs?v=7034fe93f325";
+import { clearDraft, saveDraft } from "./drafts.mjs?v=7034fe93f325";
+import { challengeResult, replayOpponent } from "./challenge.mjs?v=7034fe93f325";
 import {
   missions,
   record,
   linkTo,
+  challengeLink,
   sameConditions,
   firstDifference,
   compareRuns,
-} from "./experiment-record.mjs?v=9bb68806b16e";
+} from "./experiment-record.mjs?v=7034fe93f325";
 
 const prefix = "rl-notebook.1.";
 const cache = new Map();
@@ -30,7 +33,7 @@ const date = (x) =>
 const slug = /^[a-z0-9-]{1,60}$/;
 let storageAvailable = true;
 
-function readStored() {
+export function readStored() {
   try {
     const disk = new Map();
     for (let i = 0; i < localStorage.length; i++) {
@@ -96,7 +99,14 @@ function exportRows(rows) {
   setTimeout(() => URL.revokeObjectURL(u), 1000);
 }
 
-export function predictionBox(parent, route, getState) {
+export function predictionBox(
+  parent,
+  route,
+  getState,
+  draft,
+  opponent,
+  onPredict,
+) {
   const m = missions[route];
   parent.innerHTML = `<details class="protocol-drawer"><summary>Условия сравнения и мой прогноз</summary>
     <div class="protocol-columns"><div><h3>Что проверять</h3><p>${esc(m.question)}</p><p>${esc(m.protocol)}</p><a href="${m.source[1]}" target="_blank" rel="noopener noreferrer">${esc(m.source[0])} ↗</a></div>
@@ -105,7 +115,43 @@ export function predictionBox(parent, route, getState) {
   const form = parent.querySelector("form"),
     result = form.querySelector("output");
   form.elements.dir.value = m.direction;
-  let prediction = null;
+  let prediction = draft?.forecast ?? null;
+  const summary = parent.querySelector("summary");
+  const originalTitle = summary.textContent;
+  function displayPrediction() {
+    if (prediction) {
+      form.elements.dir.value = prediction.direction;
+      form.elements.target.value = prediction.target;
+      summary.textContent = `Мой прогноз · ${m.metric} ${prediction.direction === "max" ? "≤" : "≥"} ${fmt(prediction.target)}`;
+    } else {
+      summary.textContent = originalTitle;
+      form.reset();
+      form.elements.dir.value = m.direction;
+    }
+  }
+  function against(state) {
+    if (opponent?.seed === state.seed && opponent.scenario === state.scenario)
+      return opponent.actions;
+  }
+  function progress() {
+    const state = getState();
+    if (!state) return;
+    if (
+      !state.actions.length ||
+      state.seed !== prediction?.seed ||
+      state.scenario !== prediction?.scenario
+    ) {
+      prediction = null;
+      displayPrediction();
+      result.textContent = "";
+    }
+    if (!state.actions.length) clearDraft(route, draft);
+    draft = saveDraft(route, state, prediction, against(state));
+    if (draft?.memory)
+      summary.textContent = originalTitle + " · Только в этой вкладке";
+    return draft;
+  }
+  displayPrediction();
   form.onsubmit = (e) => {
     e.preventDefault();
     const st = getState();
@@ -123,15 +169,22 @@ export function predictionBox(parent, route, getState) {
       direction: form.elements.dir.value,
       target,
     };
-    result.textContent = `Записано для seed ${st.seed}: ${m.metric.toLowerCase()} ${prediction.direction === "max" ? "≤" : "≥"} ${fmt(target)}.`;
+    draft = saveDraft(route, st, prediction, against(st));
+    displayPrediction();
+    onPredict(draft);
+    result.textContent = draft.memory
+      ? "Прогноз сохранён только в этой вкладке."
+      : "Прогноз сохранён для этой попытки.";
   };
   return {
+    progress,
     result(detail) {
       const run = storeRun(route, detail, prediction);
+      clearDraft(route, draft);
+      draft = null;
       prediction = null;
+      displayPrediction();
       result.textContent = "Опыт завершён.";
-      form.reset();
-      form.elements.dir.value = m.direction;
       return run;
     },
   };
@@ -143,8 +196,63 @@ function forecastText(r) {
   return `<p class="notebook-evidence"><b>${f.met ? "Прогноз выдержал проверку." : "Прогноз разошёлся с результатом."}</b> ${esc(f.metric)} ${f.direction === "min" ? "≥" : "≤"} ${fmt(f.target)}. Факт — ${fmt(f.actual)}.</p>`;
 }
 
+function invite(run) {
+  return `<button data-invite="${challengeLink(run.route, run)}">Скопировать вызов</button><output aria-live="polite"></output>`;
+}
+
 export function showReceipt(el, entry) {
-  el.innerHTML = `<span>${entry.memory ? "Запись доступна только в этой вкладке." : "Эпизод сохранён в вашем журнале."}</span> <a href="#journal?entry=${entry.id}">Разобрать результат →</a>${forecastText(entry)}`;
+  el.innerHTML = `<span>${entry.memory ? "Запись доступна только в этой вкладке." : "Эпизод сохранён в вашем журнале."}</span> <a href="#journal?entry=${entry.id}">Разобрать результат →</a>${forecastText(entry)}<div class="book-actions">${invite(entry)}<small>Другой игрок получит те же условия. Итог откроется после игры.</small></div>`;
+}
+
+export function challengeNotice(parent, route, opponent, request) {
+  const panel = document.createElement("div");
+  panel.className = "challenge-panel";
+  panel.setAttribute("role", "status");
+  parent.prepend(panel);
+  const start = linkTo(route, opponent, 0);
+  const same = (state) =>
+    state.seed === opponent.seed && state.scenario === opponent.scenario;
+  let generation = 0;
+  function update(state) {
+    generation++;
+    const text = same(state)
+      ? "<b>Вызов принят.</b> Играйте на тех же условиях, что и соперник. Его результат откроется на финише."
+      : `Условия изменились. <a href="${challengeLink(route, opponent)}">Вернуться к вызову</a>`;
+    panel.innerHTML = `${text} <a href="${start}">Играть без соперника</a>`;
+  }
+  async function finish(run) {
+    if (!same(run)) return;
+    const current = ++generation;
+    panel.textContent = "Проверяем ходы соперника…";
+    if (panel.getClientRects().length)
+      panel.scrollIntoView({ block: "nearest" });
+    try {
+      const replay = await replayOpponent(route, opponent, request);
+      if (!panel.isConnected || current !== generation) return;
+      const { title, rule, fork, rows } = challengeResult(
+        run,
+        opponent,
+        replay,
+      );
+      const branch =
+        fork === null
+          ? "Все ходы совпали."
+          : `Первое отличие — ход ${fork + 1}. <a href="${linkTo(route, run, fork)}">Переиграть отсюда</a>`;
+      panel.innerHTML = `<h2>${title}</h2><p>${rule}</p>
+        <div class="scroll"><table><thead><tr><th>Показатель</th><th>Вы</th><th>Соперник</th></tr></thead>
+        <tbody>${rows.map((row) => `<tr><th>${esc(row.label)} · ${esc(row.unit)}</th><td>${fmt(row.player)}</td><td>${fmt(row.value)}</td></tr>`).join("")}</tbody></table></div>
+        <p>${branch} <a href="${linkTo(route, opponent)}">Открыть партию соперника</a></p>`;
+    } catch (error) {
+      if (!panel.isConnected || current !== generation) return;
+      panel.textContent = "Сравнение недоступно. " + error.message + " ";
+      const retry = document.createElement("button");
+      retry.textContent = "Повторить проверку";
+      retry.onclick = () => finish(run);
+      panel.append(retry);
+    }
+  }
+  update(opponent);
+  return { update, finish };
 }
 
 function workedExample(route) {
@@ -162,7 +270,7 @@ export function renderJournal(el, requested) {
   const storage = storageAvailable
     ? "Журнал хранится в этом браузере."
     : "Хранилище браузера недоступно. Экспортируйте записи до закрытия страницы.";
-  el.innerHTML = `<header class="folio-head"><div><a href="#home">← К миссиям</a><h1>Журнал опытов</h1><p>Вернитесь к развилке, измените одно решение и сравните два прогона при одинаковых условиях.</p></div>${runs.length ? "<button data-export>Скачать JSON</button>" : ""}</header>`;
+  el.innerHTML = `<header class="folio-head"><div><a href="#experiments">← К миссиям</a><h1>Журнал опытов</h1><p>Вернитесь к развилке, измените одно решение и сравните два прогона при одинаковых условиях.</p></div>${runs.length ? "<button data-export>Скачать JSON</button>" : ""}</header>`;
   const requestedSample = new URLSearchParams(location.hash.split("?")[1]).get(
     "sample",
   );
@@ -216,6 +324,7 @@ export function renderJournal(el, requested) {
   report.innerHTML = `<div class="run-title"><h2>${esc(missions[r.route].title)}</h2><small>Сценарий ${esc(r.scenario)} · seed ${r.seed} · ходов ${r.actions.length}</small></div>
    <div class="run-measures">${r.metrics.map((m) => `<div><span>${esc(m.label)}</span><strong>${fmt(m.value)}</strong><small>${esc(m.unit)}</small></div>`).join("")}</div>
    <p>${esc(r.conclusion)}</p>${forecastText(r)}
+   <div class="book-actions">${invite(r)}<small>Ссылка передаёт условия и ходы без личного прогноза. Баллы соперника появятся на финише.</small></div>
    <div class="branch-control"><h3>Изменить решение</h3><p>Выберите ход. Предыдущие действия будут воспроизведены на прежнем потоке. После выбранной развилки вы снова управляете агентом.</p>
    <label>Начать перед ходом <output data-turn>1</output> из ${r.actions.length}<input aria-label="Ход для развилки" type="range" min="1" max="${r.actions.length}" value="1"></label>
    <div class="book-actions"><a class="atlas-start" data-branch href="${linkTo(r.route, r, 0)}">Сыграть с этой точки →</a><a href="${linkTo(r.route, r)}">Открыть весь протокол</a></div></div>

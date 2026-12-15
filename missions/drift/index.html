@@ -4,7 +4,7 @@
     <base href="../../" />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link rel="icon" href="./mark.png?v=9bb68806b16e" />
+    <link rel="icon" href="./mark.png?v=7034fe93f325" />
     <meta
       name="description"
       content="Выполните почасовой контракт. Распределите запас батареи и выясните, когда полезно заказать радар."
@@ -45,36 +45,38 @@
       content="Ветропарк — интерактивная миссия RL Лаборатории"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="./style.css?v=9bb68806b16e" />
-    <link data-workspace-css href="./lesson.css?v=9bb68806b16e" />
+    <link rel="stylesheet" href="./style.css?v=7034fe93f325" />
+    <link data-workspace-css href="./lesson.css?v=7034fe93f325" />
     <link
       rel="preload"
-      href="./Lora.woff2?v=9bb68806b16e"
+      href="./Lora.woff2?v=7034fe93f325"
       as="font"
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="./atlas.css?v=9bb68806b16e" />
-    <link data-workspace-css href="./environments.css?v=9bb68806b16e" />
-    <link data-workspace-css href="./course.css?v=9bb68806b16e" />
-    <link data-workspace-css href="./gpu.css?v=9bb68806b16e" />
-    <link data-workspace-css href="./gpu-game.css?v=9bb68806b16e" />
-    <link data-workspace-css href="./episode-game.css?v=9bb68806b16e" />
-    <link data-workspace-css href="./worlds.css?v=9bb68806b16e" />
-    <link rel="stylesheet" href="./publication.css?v=9bb68806b16e" />
-    <link rel="stylesheet" href="./first-lesson.css?v=9bb68806b16e" />
-    <link data-workspace-css href="./nav-missions.css?v=9bb68806b16e" />
-    <link data-workspace-css href="./uncertainty-missions.css?v=9bb68806b16e" />
-    <link data-workspace-css href="./fieldbook.css?v=9bb68806b16e" />
+    <link rel="stylesheet" href="./atlas.css?v=7034fe93f325" />
+    <link data-workspace-css href="./environments.css?v=7034fe93f325" />
+    <link data-workspace-css href="./course.css?v=7034fe93f325" />
+    <link data-workspace-css href="./gpu.css?v=7034fe93f325" />
+    <link data-workspace-css href="./gpu-game.css?v=7034fe93f325" />
+    <link data-workspace-css href="./episode-game.css?v=7034fe93f325" />
+    <link data-workspace-css href="./worlds.css?v=7034fe93f325" />
+    <link rel="stylesheet" href="./publication.css?v=7034fe93f325" />
+    <link rel="stylesheet" href="./first-lesson.css?v=7034fe93f325" />
+    <link data-workspace-css href="./nav-missions.css?v=7034fe93f325" />
+    <link data-workspace-css href="./uncertainty-missions.css?v=7034fe93f325" />
+    <link data-workspace-css href="./fieldbook.css?v=7034fe93f325" />
   </head>
   <body class="learning-first">
     <header class="masthead">
       <a class="wordmark" href="#home" aria-label="RL Лаборатория, главная"
-        ><img src="./mark.png?v=9bb68806b16e" width="32" height="32" alt="" />RL Лаборатория</a
+        ><img src="./mark.png?v=7034fe93f325" width="32" height="32" alt="" />RL Лаборатория</a
       >
+      <span class="mast-subject">Практикум по обучению с подкреплением</span>
       <div class="page-links">
-        <a id="home-link" href="#experiments">Все миссии</a
-        ><a href="#method">Метод</a
+        <a href="./llm.html" class="language-link">RL для LLM</a>
+        <a id="home-link" href="#experiments"><span>Все </span>миссии</a
+        ><a id="method-link" href="#method">Метод</a
         ><a id="journal-link" href="#journal">Журнал</a>
       </div>
     </header>
@@ -83,24 +85,58 @@
       ><p>Для интерактивных опытов включите JavaScript в браузере.</p></noscript
     >
     <main id="welcome" hidden></main>
+    <aside id="llm-invite">
+      <a href="./llm.html">
+        <img src="./press.webp?v=7034fe93f325" alt="" width="840" height="620" />
+        <div>
+          <h2>Как обучают языковые модели?</h2>
+          <p>
+            Оцените ответы и сравните PPO и GRPO. Узнайте, как работает RLHF и
+            почему награда может расти вместе с числом ошибок.
+          </p>
+        </div>
+        <strong
+          >Пройти практикум
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+          >
+            <path d="M2 10h15m-6-6 6 6-6 6" /></svg
+        ></strong>
+      </a>
+    </aside>
+    <aside
+      id="next-missions"
+      aria-label="Исследовательские миссии"
+      hidden
+    ></aside>
     <main hidden id="hub" class="atlas">
       <div id="experiments" class="field-catalog">
         <div class="catalog-heading">
           <div>
-            <h1>Самостоятельные миссии</h1>
-            <a href="#home">Начать с первого опыта без формул →</a>
+            <h1>Ваши миссии</h1>
+            <a href="#home">Первый опыт с кафе →</a>
+            <a href="./llm.html">RLHF, PPO и GRPO →</a>
           </div>
-          <p>
-            Выберите задачу по вопросу, который хотите исследовать. Внутри можно
-            сравнить свой ход с решениями агентов.
-          </p>
+          <div class="catalog-mode">
+            <label
+              ><input id="challenge-mode" type="checkbox" /> Сыграть против
+              готовой партии</label
+            >
+            <p id="mission-progress" aria-live="polite"></p>
+          </div>
         </div>
         <div class="catalog-list">
           <a class="catalog-item study-entry" href="./missions/bandit/" data-open-mission="bandit"
-            ><img src="./radio.webp?v=9bb68806b16e" alt="" loading="lazy" />
+            ><img src="./radio.webp?v=7034fe93f325" alt="" loading="lazy" />
             <div>
               <small>Контекстные бандиты</small>
-              <h3>Радиорубка</h3>
+              <h2>Радиорубка</h2>
             </div>
             <p>
               Передайте пакеты через три канала. Решите, за какую квитанцию
@@ -109,10 +145,10 @@
             <span class="catalog-method">LinUCB · линейный Томпсон</span
             ><b aria-hidden="true">↗</b></a
           ><a class="catalog-item study-entry" href="./missions/drift/" data-open-mission="drift"
-            ><img src="./drift.webp?v=9bb68806b16e" alt="" loading="lazy" />
+            ><img src="./drift.webp?v=7034fe93f325" alt="" loading="lazy" />
             <div>
               <small>Частичная наблюдаемость</small>
-              <h3>Ветропарк</h3>
+              <h2>Ветропарк</h2>
             </div>
             <p>
               Выполните почасовой контракт. Распределите запас батареи и
@@ -121,10 +157,10 @@
             <span class="catalog-method">Байесовский фильтр · планирование</span
             ><b aria-hidden="true">↗</b></a
           ><a class="catalog-item study-entry" href="./missions/grid/" data-open-mission="grid"
-            ><img src="./trail.webp?v=9bb68806b16e" alt="" loading="lazy" />
+            ><img src="./trail.webp?v=7034fe93f325" alt="" loading="lazy" />
             <div>
               <small>Стохастический маршрут</small>
-              <h3>Перевал</h3>
+              <h2>Перевал</h2>
             </div>
             <p>
               Доберитесь до регистратора и вернитесь в лагерь. Лебёдка открывает
@@ -133,10 +169,10 @@
             <span class="catalog-method">Уравнение Беллмана · fitted Q</span
             ><b aria-hidden="true">↗</b></a
           ><a class="catalog-item study-entry" href="./missions/horizon/" data-open-mission="horizon"
-            ><img src="./cargo.webp?v=9bb68806b16e" alt="" loading="lazy" />
+            ><img src="./cargo.webp?v=7034fe93f325" alt="" loading="lazy" />
             <div>
               <small>Ограниченное планирование</small>
-              <h3>Архипелаг</h3>
+              <h2>Архипелаг</h2>
             </div>
             <p>
               Выберите контракт, порт заправки и маршрут судна. Один трюм и
@@ -146,10 +182,10 @@
               >Ожидаемая прибыль · вероятность доставки</span
             ><b aria-hidden="true">↗</b></a
           ><a class="catalog-item study-entry" href="./missions/lab/" data-open-mission="lab"
-            ><img src="./accelerator.webp?v=9bb68806b16e" alt="" loading="lazy" />
+            ><img src="./accelerator.webp?v=7034fe93f325" alt="" loading="lazy" />
             <div>
               <small>Проверка переноса</small>
-              <h3>Диспетчер GPU</h3>
+              <h2>Диспетчер GPU</h2>
             </div>
             <p>
               Соберите правило выбора батча и проверьте, выдержит ли оно лимит
@@ -166,7 +202,7 @@
     <main id="method" class="field-page" hidden>
       <header class="folio-head">
         <div>
-          <a href="#home">← К миссиям</a>
+          <a href="#experiments">← К миссиям</a>
           <h1>Как поставить эксперимент</h1>
           <p>
             Хороший вопрос даёт два исхода, которые можно различить измерением.
@@ -249,7 +285,7 @@
     <div id="school" hidden class="school" tabindex="-1">
       <div class="story-top">
         <a id="lab-link" href="./missions/lab/" data-open-mission="lab">К миссии GPU →</a>
-        <a href="#home">← Все среды</a><span>Общая GPU</span
+        <a href="#experiments">← Все миссии</a><span>Общая GPU</span
         ><output id="progress"></output>
       </div>
       <div id="course"></div>
@@ -540,10 +576,11 @@
     </main>
     <footer class="author-footer">
       <div class="byline">
-        <img src="./mark.png?v=9bb68806b16e" width="32" height="32" alt="" />
+        <img src="./mark.png?v=7034fe93f325" width="32" height="32" alt="" />
         <div><span>Автор проекта</span><strong>Матвей Варфоломеев</strong></div>
       </div>
       <div class="author-links">
+        <a class="method-footer" href="#method">Метод</a>
         <a
           href="https://t.me/matveyvarfolomeev"
           target="_blank"
@@ -558,6 +595,6 @@
         ><output id="share-note" aria-live="polite"></output>
       </div>
     </footer>
-    <script type="module" src="./entry.js?v=9bb68806b16e"></script>
+    <script type="module" src="./entry.js?v=7034fe93f325"></script>
   </body>
 </html>
