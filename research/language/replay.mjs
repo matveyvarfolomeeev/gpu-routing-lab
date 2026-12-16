@@ -1,4 +1,4 @@
-/** Run a local RLM checkpoint or recompute a studio protocol without a browser. */
+/** Run or compare local RLM checkpoints, or recompute a studio protocol. */
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { resolve, join } from "node:path";
@@ -8,21 +8,33 @@ const { values } = parseArgs({
   options: {
     web: { type: "string", default: "." },
     model: { type: "string" },
+    compare: { type: "string" },
     prompt: { type: "string" },
     seed: { type: "string", default: "42" },
     protocol: { type: "string" },
     help: { type: "boolean" },
   },
 });
-if (values.help || (!values.protocol && !values.prompt)) {
+const comparing = values.compare !== undefined;
+if (values.help || (!comparing && !values.protocol && !values.prompt)) {
   console.error(
     'node replay.mjs --web <папка сайта> [--model веса.rlm] --prompt "Что такое награда?" [--seed 42]\n' +
+      'node replay.mjs --web <папка сайта> [--model первые.rlm] --compare другие.rlm --prompt "Что такое награда?" [--seed 42]\n' +
       "node replay.mjs --web <папка сайта> [--model начальные-веса.rlm] --protocol опыт.json",
   );
   process.exit(values.help ? 0 : 2);
 }
+if (comparing) {
+  if (values.protocol !== undefined)
+    throw Error("Нельзя сочетать --compare и --protocol.");
+  if (!values.prompt?.trim())
+    throw Error("Для сравнения нужен непустой --prompt.");
+  if (!values.compare || values.model === "")
+    throw Error("Укажите путь к файлу весов.");
+}
 const web = (file) => import(pathToFileURL(resolve(values.web, file)).href);
-const { Decoder, tokenize, textPieces } = await web("decoder.mjs");
+const { Decoder, cumulative, sampleInterval, tokenize, textPieces } =
+  await web("decoder.mjs");
 const { fingerprint, decodeCheckpoint } = await web("decoder-checkpoint.mjs");
 const { draws, generateGroup, tune } = await web("decoder-training.mjs");
 
@@ -56,12 +68,17 @@ const start = values.model
       model: base,
       critic: new Float32Array(config.width + 1),
       id: config.sha256,
+      method: "base",
       round: 0,
     };
 
-function sample(model, prompt, seed) {
+function validateSeed(seed) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 2147483647)
     throw Error("Недопустимый seed.");
+}
+
+function sample(model, prompt, seed) {
+  validateSeed(seed);
   const { prefix, unknown } = tokenize(model, prompt);
   const tokens = model.sample(prefix, draws(seed)());
   return {
@@ -73,7 +90,49 @@ function sample(model, prompt, seed) {
   };
 }
 
-if (!data) {
+function compare(left, right, prompt, seed) {
+  validateSeed(seed);
+  const { prefix } = tokenize(base, prompt);
+  const tape = draws(seed)();
+  const row = ({ model, id, method, round }) => {
+    const tokens = model.sample(prefix, tape);
+    return {
+      id,
+      method,
+      round,
+      tokens,
+      text: textPieces(config.vocab, tokens).join(""),
+    };
+  };
+  const rows = { left: row(left), right: row(right) };
+  // Both runs stop only at EOS or the same limit, so unequal lengths
+  // already imply a differing token at the earlier EOS.
+  const at = rows.left.tokens.findIndex((id, i) => id !== rows.right.tokens[i]);
+  let fork = null;
+  if (at !== -1) {
+    const draw = tape[at];
+    // forward predicts before seeing the token at `at`, so both policies
+    // see only the prompt and the shared generated prefix at this step.
+    const throughFork = rows.left.tokens.slice(0, at + 1);
+    const interval = (model) => {
+      const { logProbs } = model.forward(prefix, throughFork);
+      return sampleInterval(cumulative(logProbs[at]), draw);
+    };
+    fork = {
+      at,
+      draw,
+      intervals: { left: interval(left.model), right: interval(right.model) },
+    };
+  }
+  return { prompt, seed, rows, fork };
+}
+
+if (comparing) {
+  const seed = values.seed.trim() ? Number(values.seed) : NaN;
+  const right = await decodeCheckpoint(base, binary(values.compare));
+  const report = compare(start, right, values.prompt, seed);
+  console.log(JSON.stringify(report, null, 2));
+} else if (!data) {
   console.log(
     JSON.stringify(
       sample(start.model, values.prompt, Number(values.seed)),
